@@ -6,6 +6,34 @@ lane) and in the README's status.
 
 ## Unreleased
 
+- **A special built-in's redirections come before its prefix
+  assignments, as in dash and bash --posix.** pelt made a special
+  built-in's prefix assignments first, so its redirection words and
+  here-document bodies saw them: `x=old; x=new : > "$x"` made `new` where
+  both reference shells make `old`. POSIX lets the two steps be taken in
+  either order for a special built-in; pelt now takes the reference
+  shells' order. The values are still expanded first, in order, each
+  seeing the ones before it. On the fast path, a program with two or more
+  prefix assignments no longer keeps the earlier ones in place through
+  its redirections (`x=new y=1 cat > "$x"` now makes `old`, as one
+  prefix always did). Three behaviours change where dash and bash
+  --posix disagree; pelt now gives dash's answer in each, and a row pins
+  each one: an assignment-only command with two prefixes makes `old`
+  for `x=new y=1 > "$x"`; a readonly name as a prefix to a special
+  built-in with a failing redirection reports the redirection after
+  performing the ones before it; and the message about that readonly
+  name goes where the command's own `2>` sends it. Seven new differential cases, recorded
+  from the oracle image, cover every special built-in and the three
+  pinned behaviours.
+- **A temporary file goes to /tmp when TMPDIR's directory cannot hold one
+  (pelt#165).** A here-document larger than a pipe is sure to hold reaches
+  its command through a temporary file, made in TMPDIR's directory. When
+  that directory existed but could not hold a file, pelt said so and the
+  command read nothing; for a special built-in the shell ended. The file
+  is now made in /tmp instead, and the command fails only when neither
+  directory can hold it. Three new differential cases, recorded from the
+  oracle image, cover every kind of command under a TMPDIR set for the
+  shell and as a prefix.
 - **Arithmetic reads each token once.** Every operand of an arithmetic
   expansion used to descend through ten precedence levels and try each
   level's operators by slicing the text and comparing strings, so `i+1` made
