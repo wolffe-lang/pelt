@@ -1581,6 +1581,7 @@ fn fast_shadow(sh: Sh, a: Ast, n: int, nowait: bool, bg: bool, mut t: Sh) -> Fas
     var names = List[str]()
     var values = List[str]()
     var ai = 0
+    var kept = 0
     for a in assigns {
         let (name, raw) = split_assign(a)
         let v = expand_one(mut t, raw, X_TILDE | X_ASSIGN)
@@ -1599,12 +1600,25 @@ fn fast_shadow(sh: Sh, a: Ast, n: int, nowait: bool, bg: bool, mut t: Sh) -> Fas
         ai += 1
         if ai < assigns.len {
             t.vals[name] = v
+            kept = ai
         }
         if fields.len == 0 {
             put_op(mut enc, '=', name, v)
         }
         (mut names).push(name)
         (mut values).push(v)
+    }
+    // the redirections see none of them (XCU 2.9.1.1: step 3 before
+    // step 4), so what the shadow kept for the expansions goes back
+    var kb = 0
+    while kb < kept {
+        let kn = names[kb]
+        kb += 1
+        let was = sh.vals[kn] else {
+            let _v = (mut t.vals).remove(kn) else ""
+            continue
+        }
+        t.vals[kn] = was
     }
     if a.nodes[n].redirs.len > 0 {
         let rds = redirs_of(a, n)
