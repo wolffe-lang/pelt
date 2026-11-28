@@ -6,6 +6,21 @@ lane) and in the README's status.
 
 ## Unreleased
 
+- **A readonly variable assigned as a prefix to a program is refused
+  (pelt#168).** `r=2 cmd` with `r` readonly used to run `cmd` with the
+  prefix's value in its environment, where POSIX makes the assignment a
+  variable assignment error and dash and bash --posix refuse it. pelt
+  now refuses it for a program as it already did for every other kind
+  of command: the command does not run, the diagnostic is
+  `r: is read-only`, and the status is 2. This is a visible change: a
+  script that relied on the program running now stops at that line
+  with status 2, as in dash; an interactive shell says so and returns to
+  the prompt. For a function or a regular built-in, the same diagnostic
+  now goes where the command's own `2>` sends it, as dash's does, rather
+  than to the shell's standard error. Four new differential cases and a
+  session case, recorded from the oracle image, cover a program in every
+  form and context, the status, the redirections and the interactive
+  prompt.
 - **A special built-in's redirections come before its prefix
   assignments, as in dash and bash --posix.** pelt made a special
   built-in's prefix assignments first, so its redirection words and
