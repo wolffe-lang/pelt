@@ -2290,6 +2290,17 @@ fn run_fields(mut sh: Sh, n: int, na: int, fields: List[str], nowait: bool) -> i
             k -= 1
         }
     } else {
+        // a prefix assignment to a readonly name is a variable
+        // assignment error for a program too (XCU 2.9.1.2, pelt#168):
+        // refused after the redirections, before the program is looked
+        // up, and said where its 2> sends it
+        for nm in names {
+            if is_ronly(sh, nm) {
+                fatal(mut sh, "{nm}: is read-only", 2)
+                end_redirs(mut sh)
+                return 2
+            }
+        }
         // a forked child's last command, a program, takes the child's
         // place (`sh.fork`'s `last_simple`)
         sh.exec_here = n == sh.exec_last
