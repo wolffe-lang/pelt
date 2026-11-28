@@ -3748,3 +3748,16 @@ fn run_stage(mut sh: Sh, node: int, input: int, nowait: bool) -> int {
     fd_set(mut sh, 0, saved_in)
     st
 }
+
+// A layout control (pelt#170), never called: it changes how the module is
+// laid out and nothing pelt does. A count take builds it beside base and
+// head, so that base against this shows the layout noise of a build.
+fn layout_control_other(n: int) -> int {
+    var s = 0
+    var k = 0
+    while k < n {
+        s += k * 3 + 1
+        k += 1
+    }
+    s
+}
