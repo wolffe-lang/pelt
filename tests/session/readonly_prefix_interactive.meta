@@ -1,0 +1,2 @@
+bash=differs
+why=pelt#168: an interactive shell does not exit on a variable assignment error. A readonly name assigned as a prefix to a program is refused as for a function: the prompt comes back, $? is 2 and the next command runs. The two shells differ on the status (dash 2, bash --posix 1); pelt follows dash.
