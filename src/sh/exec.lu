@@ -2269,8 +2269,9 @@ fn run_fields(mut sh: Sh, n: int, na: int, fields: List[str], nowait: bool) -> i
             (mut had).push(has_var(sh, names[k]))
             (mut old).push(value_of(sh, names[k]))
             if !set_var(mut sh, names[k], values[k]) {
-                end_redirs(mut sh)
+                // said where the command's own 2> sends it, as dash
                 fatal(mut sh, "{names[k]}: is read-only", 2)
+                end_redirs(mut sh)
                 return 2
             }
             k += 1
