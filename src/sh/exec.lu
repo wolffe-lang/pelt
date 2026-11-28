@@ -3748,3 +3748,6 @@ fn run_stage(mut sh: Sh, node: int, input: int, nowait: bool) -> int {
     fd_set(mut sh, 0, saved_in)
     st
 }
+
+// A layout control (pelt#170) that is only this comment: the build should
+// not change at all.
