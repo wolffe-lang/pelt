@@ -2222,12 +2222,16 @@ fn run_fields(mut sh: Sh, n: int, na: int, fields: List[str], nowait: bool) -> i
         return run_exec(mut sh, fields, names, values, rds)
     }
     if is_special_builtin(cmd) {
-        if !assign_all(mut sh, names, values) {
-            return 2
-        }
+        // the redirections, then the assignments, as for any command:
+        // XCU 2.9.1.1 lets a special built-in take them the other way
+        // round, and dash and bash --posix do not
         if !apply_redirs(mut sh, rds) {
             end_redirs(mut sh)
             return special_redir_failed(mut sh)
+        }
+        if !assign_all(mut sh, names, values) {
+            end_redirs(mut sh)
+            return 2
         }
         let st = builtin(mut sh, fields)
         end_redirs(mut sh)
@@ -3284,12 +3288,15 @@ fn run_exec(
     values: List[str],
     rds: List[Rd],
 ) -> int {
-    if !assign_all(mut sh, names, values) {
-        return 2
-    }
+    // the redirections first, as `run_fields` does for any special
+    // built-in
     if !apply_redirs(mut sh, rds) {
         end_redirs(mut sh)
         return special_redir_failed(mut sh)
+    }
+    if !assign_all(mut sh, names, values) {
+        end_redirs(mut sh)
+        return 2
     }
     let args = args_of(fields)
     var here = sh.sub > 0 || sh.caps.len > 0
