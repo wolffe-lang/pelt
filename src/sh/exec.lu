@@ -1610,16 +1610,7 @@ fn fast_shadow(sh: Sh, a: Ast, n: int, nowait: bool, bg: bool, mut t: Sh) -> Fas
     }
     // the redirections see none of them (XCU 2.9.1.1: step 3 before
     // step 4), so what the shadow kept for the expansions goes back
-    var kb = 0
-    while kb < kept {
-        let kn = names[kb]
-        kb += 1
-        let was = sh.vals[kn] else {
-            let _v = (mut t.vals).remove(kn) else ""
-            continue
-        }
-        t.vals[kn] = was
-    }
+    let _kept = kept
     if a.nodes[n].redirs.len > 0 {
         let rds = redirs_of(a, n)
         if !apply_redirs(mut t, rds) || t.bail {
