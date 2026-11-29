@@ -1037,9 +1037,13 @@ fn run_simple(mut sh: Sh, n: int) -> int {
     sh.fk_mode = FK_NONE
     let fk_keep = sh.fk_keep
     sh.fk_keep = false
-    // an assignment-only command in the shell's own environment: not a
+    // an assignment-only command in the shell's own environment: its
+    // shape first, which every other command fails at once; then not a
     // pipeline's stage, not after `&`, not a subshell's one command
-    if !nowait &&
+    if sh.ast.nodes[n].ints[0] == 1 &&
+        sh.ast.nodes[n].words.len == 1 &&
+        sh.ast.nodes[n].redirs.len == 0 &&
+        !nowait &&
         !last &&
         !bg &&
         fk == FK_NONE &&
