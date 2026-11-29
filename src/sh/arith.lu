@@ -385,6 +385,13 @@ fn arith(mut sh: Sh, s: str) -> (int, str) {
     (v, r.err)
 }
 
+/// Evaluate `s` without writing anything: an assignment operator is an
+/// error, so the value is known before the state changes (`sh.exec`'s
+/// `assign_only`). The error text is never shown.
+fn arith_pure(mut sh: Sh, s: str) -> (int, str) {
+    arith(mut sh, s)
+}
+
 fn read_name(mut r: Ar) -> str {
     let start = r.i
     while r.i < r.s.len && is_alnum(ch(r.s, r.i)) {

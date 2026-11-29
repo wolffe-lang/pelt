@@ -48,6 +48,40 @@ fn want_arith_error(mut bad: List[str], expr: str) {
     }
 }
 
+/// `arith_pure`: the value, or a refusal, and `y` (1 before) untouched.
+fn want_arith_pure(mut bad: List[str], expr: str, ok: bool, want: int) {
+    var sh = new_sh("selftest")
+    sh.vals["y"] = "1"
+    let (v, err) = arith_pure(mut sh, expr)
+    let y = sh.vals["y"] else "(unset)"
+    if (err.len == 0) != ok || ok && v != want || y != "1" {
+        (mut bad).push("arith_pure({expr}) = {v} err={err} y={y}, want ok={ok} {want} y=1")
+    }
+}
+
+/// `assign_only` on one command: whether it was taken, and `i` after
+/// (1 before); `y` (1 before) is never written.
+fn want_assign_only(mut bad: List[str], src: str, nounset: bool, readonly: bool, want: bool, want_i: str) {
+    var sh = new_sh("selftest")
+    sh.vals["i"] = "1"
+    sh.vals["y"] = "1"
+    sh.opt_u = nounset
+    if readonly {
+        sh.ronly["i"] = true
+    }
+    var a = new_ast()
+    let k = simple_in(mut a, src, 1)
+    sh.ast = a
+    let took = k >= 0 && assign_only(mut sh, k)
+    let i = sh.vals["i"] else "(unset)"
+    let y = sh.vals["y"] else "(unset)"
+    if took != want || i != want_i || y != "1" || took && sh.status != 0 {
+        (mut bad).push(
+            "assign_only {escaped(src)}: took {took} i={i} y={y} status {sh.status}, want {want} i={want_i} y=1",
+        )
+    }
+}
+
 fn joined(xs: List[str]) -> str {
     var o = buf()
     for x in xs {
@@ -917,6 +951,24 @@ pub fn self_test() -> List[str] {
     want_arith_error(mut bad, "1/0")
     want_arith_error(mut bad, "1 +")
     want_arith_error(mut bad, "09")
+    // the evaluator that writes nothing: values as `arith`'s, and every
+    // assignment operator refused, even where it would not be evaluated
+    want_arith_pure(mut bad, "y+1", true, 2)
+    want_arith_pure(mut bad, "y==1", true, 1)
+    want_arith_pure(mut bad, "y!=1", true, 0)
+    want_arith_pure(mut bad, "y<=1", true, 1)
+    want_arith_pure(mut bad, "y>=2", true, 0)
+    want_arith_pure(mut bad, "y<<2", true, 4)
+    want_arith_pure(mut bad, "y>>1", true, 0)
+    want_arith_pure(mut bad, "y<1?10:20", true, 20)
+    want_arith_pure(mut bad, "y=5", false, 0)
+    want_arith_pure(mut bad, "y+=1", false, 0)
+    want_arith_pure(mut bad, "y<<=1", false, 0)
+    want_arith_pure(mut bad, "y>>=1", false, 0)
+    want_arith_pure(mut bad, "y|=2", false, 0)
+    want_arith_pure(mut bad, "(y=5)+1", false, 0)
+    want_arith_pure(mut bad, "0 && (y=5)", false, 0)
+    want_arith_pure(mut bad, "1/0", false, 0)
     want_split(mut bad, " \t\n", "  a  b ", "[a][b]")
     want_split(mut bad, ":", "::a::", "[][][a][]")
     want_split(mut bad, " :", " :a : b: ", "[][a][b]")
@@ -1011,6 +1063,26 @@ pub fn self_test() -> List[str] {
     want_canon(mut bad, "/a/b/../../..", "/")
     // inside the region: a test, an assignment, output to a file
     want_route(mut bad, "[ 1 -lt 2 ]\n", false, R_DONE, "")
+    // an assignment-only command without the shadow: taken for one plain
+    // value, refused with no effect otherwise
+    want_assign_only(mut bad, "i=$((i+1))\n", false, false, true, "2")
+    want_assign_only(mut bad, "i=90000\n", false, false, true, "90000")
+    want_assign_only(mut bad, "i=\"$((i+5))\"\n", false, false, true, "6")
+    want_assign_only(mut bad, "i=$((i<<2))\n", false, false, true, "4")
+    want_assign_only(mut bad, "i=$((i<=1))\n", false, false, true, "1")
+    want_assign_only(mut bad, "i=$((y+=1))\n", false, false, false, "1")
+    want_assign_only(mut bad, "i=$((y<<=1))\n", false, false, false, "1")
+    want_assign_only(mut bad, "i=$(( (y=5) + 1 ))\n", false, false, false, "1")
+    want_assign_only(mut bad, "i=$((1/0))\n", false, false, false, "1")
+    want_assign_only(mut bad, "i=$((nope+1))\n", true, false, false, "1")
+    want_assign_only(mut bad, "i=$((i+1))\n", false, true, false, "1")
+    want_assign_only(mut bad, "i=5\n", false, true, false, "1")
+    want_assign_only(mut bad, "i=$(($i+1))\n", false, false, false, "1")
+    want_assign_only(mut bad, "i=$((i+1))x\n", false, false, false, "1")
+    want_assign_only(mut bad, "i=~\n", false, false, false, "1")
+    want_assign_only(mut bad, "i=$((i+1)) y=2\n", false, false, false, "1")
+    want_assign_only(mut bad, "i=$((i+1)) >/dev/null\n", false, false, false, "1")
+    want_assign_only(mut bad, ": i=2\n", false, false, false, "1")
     want_route(mut bad, "true\n", false, R_DONE, "")
     want_route(mut bad, "i=$((i+1))\n", false, R_DONE, enc1("i", "2"))
     want_route(mut bad, "echo hi >/dev/null\n", false, R_DONE, "")

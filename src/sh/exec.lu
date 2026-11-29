@@ -894,6 +894,15 @@ fn split_assign(a: str) -> (str, str) {
     (a[0..eq], a[eq + 1..a.len])
 }
 
+/// An assignment-only command run without the fast path's shadow: not
+/// yet taken.
+fn assign_only(mut sh: Sh, n: int) -> bool {
+    if n < 0 {
+        sh.status = 0
+    }
+    false
+}
+
 /// A simple command (XCU 2.9.1). The common case runs inside
 /// `copy region` (`run_fast`) and only its result is kept; anything the
 /// fast path cannot finish without writing the state runs the ordinary
