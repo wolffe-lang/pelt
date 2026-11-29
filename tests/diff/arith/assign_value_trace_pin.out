@@ -1,0 +1,4 @@
++ x=3 sh -c echo "traced prefix: $x"
+traced prefix: 3
++ x=3 y=4 sh -c echo "traced prefixes: $x $y"
+traced prefixes: 3 4

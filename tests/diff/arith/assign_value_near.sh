@@ -1,0 +1,13 @@
+x=$((1))x; echo "text after: $x"
+x=x$((1)); echo "text before: $x"
+x=$((1))$((2)); echo "two expansions: $x"
+x='$((1))'; echo "single quoted: $x"
+x="\$((1))"; echo "escaped dollar: $x"
+x=$( (echo 1) ); echo "command substitution of a subshell: $x"
+x="$((1))"x; echo "quoted, then text: $x"
+x="x$((1))"; echo "text inside the quotes: $x"
+x="$((1))""$((2))"; echo "two quoted: $x"
+x=$((1))""; echo "empty quotes after: $x"
+HOME=/home/row
+x=~$((1)); echo "tilde before: $x"
+x=$((1)):~; echo "colon tilde after: $x"
