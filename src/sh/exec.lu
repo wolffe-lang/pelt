@@ -2270,9 +2270,7 @@ fn run_fields(mut sh: Sh, n: int, na: int, fields: List[str], nowait: bool) -> i
             (mut old).push(value_of(sh, names[k]))
             if !set_var(mut sh, names[k], values[k]) {
                 // said where the command's own 2> sends it, as dash
-                fatal(mut sh, "{names[k]}: is read-only", 2)
-                end_redirs(mut sh)
-                return 2
+                return refuse_temps(mut sh, names, had, old, k)
             }
             k += 1
         }
@@ -2281,15 +2279,7 @@ fn run_fields(mut sh: Sh, n: int, na: int, fields: List[str], nowait: bool) -> i
         } else {
             st = builtin(mut sh, fields)
         }
-        k = names.len - 1
-        while k >= 0 {
-            if had[k] {
-                let _ok = set_var(mut sh, names[k], old[k])
-            } else {
-                let _ok = unset_var(mut sh, names[k])
-            }
-            k -= 1
-        }
+        undo_temps(mut sh, names, had, old, names.len - 1)
     } else {
         // a prefix assignment to a readonly name is a variable
         // assignment error for a program too (XCU 2.9.1.2, pelt#168):
@@ -2464,6 +2454,37 @@ fn unassign(mut sh: Sh, names: List[str], had: List[bool], old: List[str]) {
             } else {
                 vdel(mut sh, names[k])
             }
+        }
+        k -= 1
+    }
+}
+
+/// The prefix assignment `names[k]` names a read-only variable: a
+/// variable assignment error (XCU 2.9.1.2), said where the command's own
+/// 2> sends it, before its redirections are undone. An interactive shell
+/// goes on (XCU 2.8.1), so the assignments made before it are undone, as
+/// after a command that runs (pelt#172); a shell or subshell that the
+/// error ends keeps them for its EXIT trap, as dash and bash --posix do.
+/// `sh.sub` counts the subshells and command substitutions run in
+/// process, which the error ends.
+fn refuse_temps(mut sh: Sh, names: List[str], had: List[bool], old: List[str], k: int) -> int {
+    fatal(mut sh, "{names[k]}: is read-only", 2)
+    if sh.interactive && sh.sub == 0 {
+        undo_temps(mut sh, names, had, old, k - 1)
+    }
+    end_redirs(mut sh)
+    2
+}
+
+/// Put a command's temporary assignments back, `names[last]` down to
+/// `names[0]`: the value each had, or unset if it had none (XCU 2.9.1).
+fn undo_temps(mut sh: Sh, names: List[str], had: List[bool], old: List[str], last: int) {
+    var k = last
+    while k >= 0 {
+        if had[k] {
+            let _ok = set_var(mut sh, names[k], old[k])
+        } else {
+            let _ok = unset_var(mut sh, names[k])
         }
         k -= 1
     }
