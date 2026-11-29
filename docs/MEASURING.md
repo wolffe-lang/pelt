@@ -84,3 +84,73 @@ A plant that removes the change's effect must miss the judged lines in the
 same take as the head. If a flip can void its row line, the freeze names a
 second witness that inlining cannot void, and says which of the two judges
 when both are readable.
+
+A flip, for this rule, is a function on the row's path that calls a different
+set of functions out of line than it does in base, or calls one of them from
+a different number of call sites. A change in its size alone is not a flip.
+
+## The second reading
+
+The arithmetic bypass (2026-11-29, trunk 5289a82, Linux x86-64) was counted
+with the same three controls, put on its base, beside the change and its
+plant. The plant is the change with the bypass never taken. Moves in
+instructions a turn, against base:
+
+| row | base | A | D | E | the change | its plant |
+|---|---|---|---|---|---|---|
+| `:` | 973.1 | 0 | 0 | 0 | 0 | +1 |
+| assignment | 6401.2 | +2 | +2 | +2 | 0 | +3 |
+| `i=$((i+1))` | 10308.2 | +2 | +2 | +2 | −931 | −5 |
+| eight `+1` | 15817.1 | +2 | +2 | +2 | −2,562 | +23 |
+| long arithmetic | 20439.3 | +2 | +2 | +2 | −3,876 | −9 |
+| quoted test | 2257.2 | 0 | 0 | 0 | 0 | +1 |
+| unquoted words | 8658.2 | +6 | +15 | +6 | +6 | +1 |
+| 64-byte assignment | 8441.7 | +2 | +2 | +2 | 0 | +3 |
+| loop alone, per turn | 1228.3 | 0 | 0 | 0 | −1 | −1 |
+
+No sample flipped `xw` this time. Each of the three controls flipped
+`fast_shadow`, the fast path's executor, on the arithmetic rows' path: it now
+calls a signal helper that it had inlined. The change and its plant both flipped six of the
+arithmetic evaluator's functions, whose whitespace and token helpers moved in
+or out of line.
+
+Under the rule above, a flip in `fast_shadow` voids the arithmetic rows, so
+none of the change's moves on them was judged. Yet the controls moved the arithmetic rows by
+2 instructions a turn. The plant carries the evaluator's flips without the
+bypass, and moved them by −9 to +23. The change moved them by −931 to
+−3,876. The plant was judged instead by the second witness: the expander's
+share of the profile samples, times the row's count.
+
+## Open question: flips are the norm
+
+Flips on a row's path are the usual case, not the exception:
+- on x86-64, every control build in both readings flipped `fast_shadow`, six
+  of six;
+- on macOS arm64, the three controls of the second reading did the same.
+
+A rule that voids a row on any flip therefore leaves the headline number of
+every speed change reported and never judged. Most of these flips are small:
+in the second reading the controls moved the arithmetic rows by 2. The one
+large flip seen so far, `xw` in the first reading, moved them by up to 325.
+
+A proposal, for a later decision and a later change. It is not applied to the
+arithmetic bypass. Use the controls as the measure of noise, instead of
+voiding:
+- **A row is judged** when the head's move on it exceeds a stated multiple
+  of the largest move any control makes on that row in the same take, and a
+  stated floor where no control moves it. For example: three times, with a
+  floor of 20 instructions a turn.
+- **A flip no longer voids a row by itself.** The take's shapes are still
+  reported beside the counts.
+- **A plant is judged the same way:** its move must stay inside the same
+  limit. A plant that carries the head's flips but not its effect then reads
+  as no move.
+
+With those example numbers, the long arithmetic row in the second reading
+would have needed a move larger than 20, and the change's −3,876 would have
+been judged against its band. Had a control flipped `xw` as D did in the
+first reading (−325), the row would have needed more than 975.
+
+The multiple and the floor must cover the jitter the controls miss. In the
+first reading, a change that reached no row moved them by up to 31, outside
+all three controls' span.
