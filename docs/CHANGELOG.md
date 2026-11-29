@@ -6,6 +6,24 @@ lane) and in the README's status.
 
 ## Unreleased
 
+- **The prefix assignments before a refused readonly one are undone at
+  the prompt, and made for a program too (pelt#172).** In
+  `a=1 b=1 r=2 cmd` with `r` readonly, the assignment to `r` is refused,
+  but `a` and `b` come before it. Typed at the prompt after a function
+  or a regular built-in, pelt used to leave `a=1 b=1` behind; it now
+  puts back the values they had, as after a command that runs, and as
+  dash and bash --posix do. For a program, pelt used to refuse before
+  making any of them, so an EXIT trap in a subshell or command
+  substitution that the refusal ended saw the old values; it now makes
+  them in order first, as for a function, and that trap sees `a=1 b=1`
+  as in both reference shells. One visible change where the two shells
+  differ: at a script's top level, the refusal after a program now ends
+  the shell with `a` and `b` made, so an EXIT trap there sees them, as
+  in dash (bash --posix goes on instead, with them undone); after a
+  function or built-in it already did. Four new differential cases and a
+  session case, recorded from the oracle image, cover the subshell and
+  command-substitution traps for every kind of command, both top-level
+  cases, and the prompt.
 - **A readonly variable assigned as a prefix to a program is refused
   (pelt#168).** `r=2 cmd` with `r` readonly used to run `cmd` with the
   prefix's value in its environment, where POSIX makes the assignment a
