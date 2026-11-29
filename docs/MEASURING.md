@@ -154,3 +154,32 @@ first reading (−325), the row would have needed more than 975.
 The multiple and the floor must cover the jitter the controls miss. In the
 first reading, a change that reached no row moved them by up to 31, outside
 all three controls' span.
+
+### Predicted bands have missed twice
+
+The bands a change freezes come from a pilot reading at trunk. In the two
+changes measured so far under this rule, they missed on the favourable side:
+- **The arithmetic bypass** froze its per-call term from the expander
+  helpers' static sizes, at 150 to 400 instructions a call. About 700 was
+  measured.
+- **The assignment-value bypass** froze its bands from the work its pilot
+  charged, by call chain, to the functions it judged the change would
+  remove. That left out `emit_val`, which writes an expansion's result into
+  the expander's buffer, and which the change removes too. The head saved
+  1,068 instructions a turn on the 5-digit rows, where the band allowed at
+  most 950.
+
+Both bands rested on a hand choice of which work the change removes. Three
+proposals, for a later decision:
+- **Bands from the removed calls' inclusive cost.** From a call-stack
+  profile, take every call the change deletes, with everything below it,
+  less what the new path still calls. Then no set of functions is picked by
+  hand.
+- **One-sided claims where the method can only undercount:** the head saves
+  at least a stated amount, with the controls as the measure of noise, as
+  above.
+- **Plants that test their never-true condition first,** so that a plant
+  costs only a constant and its band comes from its own size. A plant whose
+  condition still runs the change's checks costs what those checks cost. In
+  the assignment-value bypass that was a second scan of the expression,
+  about 10 instructions a byte.
