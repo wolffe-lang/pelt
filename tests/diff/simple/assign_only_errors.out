@@ -1,0 +1,10 @@
+set -e, division by zero: refused
+set -e, zero: yes
+set -e, literal: yes
+readonly refused
+substitution 6 0
+substitution status 1 3
+after false 0
+after false, literal 0
+bad expression refused
+set -u, set 5

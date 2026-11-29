@@ -1,0 +1,18 @@
+set -a: 2
+export: 4
+loop 11
+loop 12
+after loop 12
+IFS: 2 a b
+OPTIND: a 2
+PATH: 1
+positional 6
+empty 1
+octal 8
+hex 17
+past 32 bits 2147483648
+minimum -9223372036854775808
+quoted 3
+suffix 3y
+prefix y3
+chain 2
