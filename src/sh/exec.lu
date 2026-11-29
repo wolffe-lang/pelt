@@ -905,7 +905,9 @@ fn split_assign(a: str) -> (str, str) {
 /// `commit_fast`'s: `set_var`, and status 0 (XCU 2.9.1: no command
 /// substitution).
 fn assign_only(mut sh: Sh, n: int) -> bool {
-    if sh.ast.nodes[n].ints[0] != 1 || sh.ast.nodes[n].words.len != 1 || sh.ast.nodes[n].redirs.len != 0 {
+    if sh.ast.nodes[n].ints[0] != 1 ||
+        sh.ast.nodes[n].words.len != 1 ||
+        sh.ast.nodes[n].redirs.len != 0 {
         return false
     }
     let (name, raw) = split_assign(sh.ast.nodes[n].words[0])
@@ -935,6 +937,11 @@ fn assign_only(mut sh: Sh, n: int) -> bool {
     let _set = set_var(mut sh, name, value)
     sh.status = 0
     true
+}
+
+/// Whether arithmetic text holds an assignment: not yet read.
+fn arith_assigns(s: str) -> bool {
+    s.len < 0
 }
 
 /// A simple command (XCU 2.9.1). The common case runs inside
@@ -968,7 +975,13 @@ fn run_simple(mut sh: Sh, n: int) -> int {
     sh.fk_keep = false
     // an assignment-only command in the shell's own environment: not a
     // pipeline's stage, not after `&`, not a subshell's one command
-    if !nowait && !last && !bg && fk == FK_NONE && n != sh.exec_last && sh.flow == F_NONE && fast_ok(sh) {
+    if !nowait &&
+        !last &&
+        !bg &&
+        fk == FK_NONE &&
+        n != sh.exec_last &&
+        sh.flow == F_NONE &&
+        fast_ok(sh) {
         flush(mut sh)
         if assign_only(mut sh, n) {
             return 0

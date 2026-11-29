@@ -59,9 +59,32 @@ fn want_arith_pure(mut bad: List[str], expr: str, ok: bool, want: int) {
     }
 }
 
+/// `arith_assigns` on one text, and the evaluator itself: whenever
+/// `arith` writes a variable for the text, the test must say so.
+fn want_arith_assigns(mut bad: List[str], expr: str, want: bool) {
+    let got = arith_assigns(expr)
+    // `y` readonly: any write the evaluator attempts fails, and says so,
+    // whatever value it would have written
+    var sh = new_sh("selftest")
+    sh.vals["y"] = "1"
+    sh.ronly["y"] = true
+    let (_v, err) = arith(mut sh, expr)
+    let wrote = (err.find("read-only") else -1) >= 0
+    if got != want || wrote && !got {
+        (mut bad).push("arith_assigns({expr}) = {got}, want {want}; arith wrote: {wrote}")
+    }
+}
+
 /// `assign_only` on one command: whether it was taken, and `i` after
 /// (1 before); `y` (1 before) is never written.
-fn want_assign_only(mut bad: List[str], src: str, nounset: bool, readonly: bool, want: bool, want_i: str) {
+fn want_assign_only(
+    mut bad: List[str],
+    src: str,
+    nounset: bool,
+    readonly: bool,
+    want: bool,
+    want_i: str,
+) {
     var sh = new_sh("selftest")
     sh.vals["i"] = "1"
     sh.vals["y"] = "1"
@@ -968,6 +991,66 @@ pub fn self_test() -> List[str] {
     want_arith_pure(mut bad, "y|=2", false, 0)
     want_arith_pure(mut bad, "(y=5)+1", false, 0)
     want_arith_pure(mut bad, "0 && (y=5)", false, 0)
+    // the route's textual test: an assignment token anywhere, read as
+    // the evaluator's tokenizer reads operator characters; `++` and `--`
+    // written together; and nothing else
+    for e in [
+        "y=5",
+        "y = 5",
+        "y+=1",
+        "y-=1",
+        "y*=2",
+        "y/=1",
+        "y%=2",
+        "y^=1",
+        "y&=1",
+        "y|=2",
+        "y<<=1",
+        "y>>=1",
+        "(y=5)+1",
+        "1 ? y=3 : 4",
+        "0 ? 4 : y=3",
+        "0 && (y=5)",
+        "1 || (y=5)",
+        "y++",
+        "++y",
+        "y--",
+        "--y",
+        "y+++1",
+        "y---1",
+        "y--1",
+        "y==1=2",
+    ] {
+        want_arith_assigns(mut bad, e, true)
+    }
+    for e in [
+        "y+1",
+        "y==1",
+        "y!=1",
+        "y<=1",
+        "y>=1",
+        "y<1",
+        "y>1",
+        "y<<1",
+        "y>>1",
+        "y<1?10:20",
+        "(y)==1",
+        "y - -1",
+        "y + +1",
+        "+-y",
+        "y+-+1",
+        "-(-y)",
+        "!y",
+        "~y",
+        "y&&1",
+        "y||0",
+        "y&1|2^3",
+        "",
+        " 1 == 1 ",
+        "y<=1==1",
+    ] {
+        want_arith_assigns(mut bad, e, false)
+    }
     want_arith_pure(mut bad, "1/0", false, 0)
     want_split(mut bad, " \t\n", "  a  b ", "[a][b]")
     want_split(mut bad, ":", "::a::", "[][][a][]")
@@ -1083,6 +1166,9 @@ pub fn self_test() -> List[str] {
     want_assign_only(mut bad, "i=$((i+1)) y=2\n", false, false, false, "1")
     want_assign_only(mut bad, "i=$((i+1)) >/dev/null\n", false, false, false, "1")
     want_assign_only(mut bad, ": i=2\n", false, false, false, "1")
+    want_assign_only(mut bad, "i=$((i - -1))\n", false, false, true, "2")
+    want_assign_only(mut bad, "i=$((i--1))\n", false, false, false, "1")
+    want_assign_only(mut bad, "i=$((i==1))\n", false, false, true, "1")
     want_route(mut bad, "true\n", false, R_DONE, "")
     want_route(mut bad, "i=$((i+1))\n", false, R_DONE, enc1("i", "2"))
     want_route(mut bad, "echo hi >/dev/null\n", false, R_DONE, "")
