@@ -6,6 +6,17 @@ lane) and in the README's status.
 
 ## Unreleased
 
+- **Arithmetic text with nothing to expand goes straight to the
+  evaluator.** An arithmetic expansion's text is expanded as if in double
+  quotes, where only `$`, the backquote and the backslash do anything;
+  pelt passed every text through its word expander first, byte by byte.
+  A text with none of the three is now handed to the evaluator as it is.
+  Nothing pelt prints or does changes. Four new differential cases,
+  recorded from the oracle image, guard the bytes that must still be
+  expanded and those that must not be: a tilde, a newline, nested
+  parentheses, quotes, and the expander's own marks. The repository's
+  measuring notes, with the layout controls and the rule that judges a
+  count, are new in `docs/MEASURING.md`.
 - **The prefix assignments before a refused readonly one are undone at
   the prompt, and made for a program too (pelt#172).** In
   `a=1 b=1 r=2 cmd` with `r` readonly, the assignment to `r` is refused,
