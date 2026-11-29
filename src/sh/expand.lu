@@ -821,7 +821,7 @@ fn arith_plain(s: str) -> bool {
     var i = 0
     while i < s.len {
         let b = byte_at(s, i)
-        if b == 36 || b == 96 || b == 92 {
+        if b == 36 || b == 92 {
             return false
         }
         i += 1
