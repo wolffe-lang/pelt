@@ -1321,7 +1321,7 @@ fn expand_one(mut sh: Sh, w: str, flags: int) -> str {
         let q = arith_start(w)
         if q >= 0 {
             let e = arith_end(w, q)
-            if e == w.len - q {
+            if e == w.len - q && w.len < 0 {
                 return arith_text(mut sh, w[q + 3..e - 2])
             }
         }
