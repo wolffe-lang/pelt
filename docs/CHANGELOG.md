@@ -6,6 +6,19 @@ lane) and in the README's status.
 
 ## Unreleased
 
+- **An assignment value that is one arithmetic expansion is taken from
+  the evaluator as it stands.** In `i=$((i+1))`, bare or as
+  `i="$((i+1))"`, the value is the expansion's result: no tilde
+  expansion, field splitting or pathname expansion applies, and the
+  result is an integer. pelt copied it through its word expander's two
+  buffers and back; it now takes the evaluator's result directly, for
+  plain assignments, prefix assignments before a command, and the
+  arguments of `export`, `readonly` and `local`. Any other value takes
+  the expander as before. Nothing pelt prints or does changes. Six new
+  differential cases, recorded from the oracle image, guard the values
+  that must keep the expander (text before or after the expansion, two
+  expansions, quoting around part of it, a tilde), the three routes, and
+  the trace under `set -x`.
 - **Arithmetic text with nothing to expand goes straight to the
   evaluator.** An arithmetic expansion's text is expanded as if in double
   quotes, where only `$`, the backquote and the backslash do anything;
