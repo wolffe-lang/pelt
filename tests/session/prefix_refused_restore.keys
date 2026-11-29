@@ -1,0 +1,26 @@
+readonly r=1
+f() { echo "in f"; }
+g() { a=1 b=1 r=2 true; echo "in g"; }
+a=0; unset b
+a=1 b=1 r=2 f
+echo "a=$a b=${b-unset}"
+a=0; unset b
+a=1 b=1 r=2 true
+echo "a=$a b=${b-unset}"
+a=0; unset b
+a=1 b=1 r=2 read x </dev/null
+echo "a=$a b=${b-unset}"
+a=0; unset b
+a=1 b=1 r=2 cat </dev/null
+echo "a=$a b=${b-unset}"
+a=0; unset b
+g
+echo "a=$a b=${b-unset}"
+a=0; unset b
+( trap 'echo "sub: a=$a b=${b-unset}"' EXIT; a=1 b=1 r=2 cat </dev/null )
+( trap 'echo "sub: a=$a b=${b-unset}"' EXIT; a=1 b=1 r=2 f )
+echo "a=$a b=${b-unset}"
+echo "[$( trap 'echo "cs: a=$a b=${b-unset}"' EXIT; a=1 b=1 r=2 cat </dev/null )]"
+echo "[$( trap 'echo "cs: a=$a b=${b-unset}"' EXIT; a=1 b=1 r=2 f )]"
+echo "a=$a b=${b-unset}"
+exit
