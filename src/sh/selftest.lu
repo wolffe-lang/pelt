@@ -48,17 +48,6 @@ fn want_arith_error(mut bad: List[str], expr: str) {
     }
 }
 
-/// `arith_pure`: the value, or a refusal, and `y` (1 before) untouched.
-fn want_arith_pure(mut bad: List[str], expr: str, ok: bool, want: int) {
-    var sh = new_sh("selftest")
-    sh.vals["y"] = "1"
-    let (v, err) = arith_pure(mut sh, expr)
-    let y = sh.vals["y"] else "(unset)"
-    if (err.len == 0) != ok || ok && v != want || y != "1" {
-        (mut bad).push("arith_pure({expr}) = {v} err={err} y={y}, want ok={ok} {want} y=1")
-    }
-}
-
 /// `arith_assigns` on one text, and the evaluator itself: whenever
 /// `arith` writes a variable for the text, the test must say so.
 fn want_arith_assigns(mut bad: List[str], expr: str, want: bool) {
@@ -974,23 +963,6 @@ pub fn self_test() -> List[str] {
     want_arith_error(mut bad, "1/0")
     want_arith_error(mut bad, "1 +")
     want_arith_error(mut bad, "09")
-    // the evaluator that writes nothing: values as `arith`'s, and every
-    // assignment operator refused, even where it would not be evaluated
-    want_arith_pure(mut bad, "y+1", true, 2)
-    want_arith_pure(mut bad, "y==1", true, 1)
-    want_arith_pure(mut bad, "y!=1", true, 0)
-    want_arith_pure(mut bad, "y<=1", true, 1)
-    want_arith_pure(mut bad, "y>=2", true, 0)
-    want_arith_pure(mut bad, "y<<2", true, 4)
-    want_arith_pure(mut bad, "y>>1", true, 0)
-    want_arith_pure(mut bad, "y<1?10:20", true, 20)
-    want_arith_pure(mut bad, "y=5", false, 0)
-    want_arith_pure(mut bad, "y+=1", false, 0)
-    want_arith_pure(mut bad, "y<<=1", false, 0)
-    want_arith_pure(mut bad, "y>>=1", false, 0)
-    want_arith_pure(mut bad, "y|=2", false, 0)
-    want_arith_pure(mut bad, "(y=5)+1", false, 0)
-    want_arith_pure(mut bad, "0 && (y=5)", false, 0)
     // the route's textual test: an assignment token anywhere, read as
     // the evaluator's tokenizer reads operator characters; `++` and `--`
     // written together; and nothing else
@@ -1051,7 +1023,6 @@ pub fn self_test() -> List[str] {
     ] {
         want_arith_assigns(mut bad, e, false)
     }
-    want_arith_pure(mut bad, "1/0", false, 0)
     want_split(mut bad, " \t\n", "  a  b ", "[a][b]")
     want_split(mut bad, ":", "::a::", "[][][a][]")
     want_split(mut bad, " :", " :a : b: ", "[][a][b]")

@@ -898,10 +898,11 @@ fn split_assign(a: str) -> (str, str) {
 /// region or its commit: one assignment, no command word and no
 /// redirection, whose value is a literal or one arithmetic expansion
 /// with nothing to expand (the two shapes `sh.expand`'s `expand_one`
-/// takes straight). The value is computed before anything is written,
-/// by the evaluator that writes nothing. A value it refuses, or a
-/// readonly name, leaves the state as it was, and the fast path then
-/// runs the command as before. Otherwise the one write is
+/// takes straight). The value is computed before anything is written:
+/// a text that holds an assignment (`arith_assigns`) is refused, and
+/// any other cannot write, so the ordinary evaluator computes it. A
+/// refused value, an evaluation error or a readonly name leaves the
+/// state as it was, and the fast path then runs the command as before. Otherwise the one write is
 /// `commit_fast`'s: `set_var`, and status 0 (XCU 2.9.1: no command
 /// substitution).
 fn assign_only(mut sh: Sh, n: int) -> bool {
@@ -928,7 +929,10 @@ fn assign_only(mut sh: Sh, n: int) -> bool {
         if !arith_plain(inner) {
             return false
         }
-        let (v, err) = arith_pure(mut sh, inner)
+        if arith_assigns(inner) {
+            return false
+        }
+        let (v, err) = arith(mut sh, inner)
         if err.len > 0 {
             return false
         }
@@ -939,9 +943,69 @@ fn assign_only(mut sh: Sh, n: int) -> bool {
     true
 }
 
-/// Whether arithmetic text holds an assignment: not yet read.
+/// Whether arithmetic text `s` holds an assignment, read as the
+/// evaluator's tokenizer (`sh.arith`'s `ar_scan`) reads operator
+/// characters, longest match first: `=` not followed by `=`, `op=` for
+/// `+ - * / % ^ & |`, and `<<=` and `>>=`, wherever they stand, evaluated
+/// or not. Names, numbers, blanks, parentheses, `?`, `:` and `~` hold
+/// none of those characters, so they never move a token's edge. A `+`
+/// written after a `+`, or a `-` after a `-`, counts too: the evaluator
+/// has no increment or decrement, and the test does not rely on that.
 fn arith_assigns(s: str) -> bool {
-    s.len < 0
+    if (s.find("++") else -1) >= 0 || (s.find("--") else -1) >= 0 {
+        return true
+    }
+    if (s.find("=") else -1) < 0 {
+        return false
+    }
+    var p = 0
+    while p < s.len {
+        let c = ch(s, p)
+        var c1 = ' '
+        if p + 1 < s.len {
+            c1 = ch(s, p + 1)
+        }
+        if c == '=' {
+            if c1 != '=' {
+                return true
+            }
+            p += 2
+        } else if c == '!' {
+            if c1 == '=' {
+                p += 2
+            } else {
+                p += 1
+            }
+        } else if c == '<' || c == '>' {
+            if c1 == c {
+                if p + 2 < s.len && ch(s, p + 2) == '=' {
+                    return true
+                }
+                p += 2
+            } else if c1 == '=' {
+                p += 2
+            } else {
+                p += 1
+            }
+        } else if c == '+' || c == '-' || c == '*' || c == '/' || c == '%' || c == '^' {
+            if c1 == '=' {
+                return true
+            }
+            p += 1
+        } else if c == '|' || c == '&' {
+            if c1 == '=' {
+                return true
+            }
+            if c1 == c {
+                p += 2
+            } else {
+                p += 1
+            }
+        } else {
+            p += 1
+        }
+    }
+    false
 }
 
 /// A simple command (XCU 2.9.1). The common case runs inside

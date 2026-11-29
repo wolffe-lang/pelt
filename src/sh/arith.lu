@@ -27,8 +27,6 @@ struct Ar {
     pk_at: int,
     pk: int,
     pk_end: int,
-    /// Refuse every assignment operator (`arith_pure`).
-    pure: bool,
 }
 
 fn ar_err(mut r: Ar, msg: str) {
@@ -374,11 +372,7 @@ fn var_value(vals: Map[str, str], opt_u: bool, mut r: Ar, name: str) -> int {
 
 /// Evaluate `s`. The error, when there is one, is in the second field.
 fn arith(mut sh: Sh, s: str) -> (int, str) {
-    arith_in(mut sh, s, false)
-}
-
-fn arith_in(mut sh: Sh, s: str, pure: bool) -> (int, str) {
-    var r = Ar { s: s, i: 0, err: "", skip: 0, pk_at: -1, pk: AT_END, pk_end: 0, pure: pure }
+    var r = Ar { s: s, i: 0, err: "", skip: 0, pk_at: -1, pk: AT_END, pk_end: 0 }
     ws(mut r)
     if r.i >= r.s.len {
         return (0, "")
@@ -389,13 +383,6 @@ fn arith_in(mut sh: Sh, s: str, pure: bool) -> (int, str) {
         ar_err(mut r, "syntax error in \"{s}\"")
     }
     (v, r.err)
-}
-
-/// Evaluate `s` without writing anything: an assignment operator is an
-/// error, so the value is known before the state changes (`sh.exec`'s
-/// `assign_only`). The error text is never shown.
-fn arith_pure(mut sh: Sh, s: str) -> (int, str) {
-    arith_in(mut sh, s, true)
 }
 
 fn read_name(mut r: Ar) -> str {
@@ -413,10 +400,6 @@ fn assign_expr(mut sh: Sh, mut r: Ar) -> int {
         let name = read_name(mut r)
         let k = ar_peek(mut r)
         if k == AT_ASSIGN || k > AT_SET && ar_level(k - AT_SET) >= 2 {
-            if r.pure {
-                ar_err(mut r, "an assignment, refused")
-                return 0
-            }
             ar_take(mut r)
             let rhs = assign_expr(mut sh, mut r)
             if r.err.len > 0 {
