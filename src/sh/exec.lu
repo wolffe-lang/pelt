@@ -2481,9 +2481,7 @@ fn unassign(mut sh: Sh, names: List[str], had: List[bool], old: List[str]) {
 /// process, which the error ends.
 fn refuse_temps(mut sh: Sh, names: List[str], had: List[bool], old: List[str], k: int) -> int {
     fatal(mut sh, "{names[k]}: is read-only", 2)
-    if sh.interactive && sh.sub == 0 {
-        undo_temps(mut sh, names, had, old, k - 1)
-    }
+    undo_temps(mut sh, names, had, old, k - 1)
     end_redirs(mut sh)
     2
 }
