@@ -926,7 +926,7 @@ fn assign_only(mut sh: Sh, n: int) -> bool {
         if !arith_plain(inner) {
             return false
         }
-        let (v, err) = arith_pure(mut sh, inner)
+        let (v, err) = arith(mut sh, inner)
         if err.len > 0 {
             return false
         }
