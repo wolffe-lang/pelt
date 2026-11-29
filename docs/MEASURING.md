@@ -1,9 +1,11 @@
 # Measuring pelt's instruction counts
 
 How a change that claims a speed effect is counted, and the rule that decides
-which numbers judge it. The rule was written after two count falsifiers fired
-on moves the changes did not make (pelt#166, pelt#169); pelt#170 has the
-history.
+which numbers judge it. A first rule was written after two count falsifiers
+fired on moves the changes did not make (pelt#166, pelt#169); pelt#170 has the
+history. The two changes measured under it showed that it left every headline
+number unjudged, and that two-sided bands from a pilot miss. The rule below
+replaces it; the last section says why.
 
 ## What is counted
 
@@ -67,27 +69,59 @@ every row.
 
 ## The rule
 
-1. **The judged count line** is the instruction counts and call sites of the
-   functions the change edits, on x86-64, read from the same take's
-   binaries.
-2. **Every row's count is reported,** with controls A, D and E and the null
-   control C beside it.
-3. **A row is judged only** when its predicted move is well above the jitter
-   measured here, and the same take's shapes show no flip in a function on
-   that row's path.
-4. **The arithmetic rows** (`i=$((i+1))`, eight `+1`, the long expression) are
-   judged only when no sample in the take flips `xw`.
-5. **The take carries the four controls:** four extra release builds, and
-   their rows counted with the rest.
+1. **The count lines** are the instruction counts and call sites of the
+   functions the change edits, on x86-64, and every row's count, all read
+   from the same take's binaries. Every row's count is reported with controls
+   A, D and E and the null control C beside it; the take carries all four.
+2. **A row's noise limit** is the larger of three times the largest move any
+   of controls A, D and E makes on that row in the same take, and 20
+   instructions a turn.
+3. **A speed claim is one-sided:** the head saves at least X instructions a
+   turn on a row. It holds when the measured saving is at least X less the
+   row's noise limit. The measured saving is always reported beside X.
+4. **X comes from the removed work's inclusive cost,** in a call-stack
+   profile of the row taken at trunk before the freeze (below). Where a full
+   call-stack profile exists, a saving above that inclusive cost plus the
+   noise limit is reported as unexplained: work the profile did not see.
+5. **A flip does not void a row.** The take's shapes are reported beside the
+   counts. A flip is a function on the row's path that calls a different set
+   of functions out of line than it does in base, or calls one of them from a
+   different number of call sites. A change in its size alone is not a flip.
+6. **A plant tests its never-true condition first,** before any of the
+   change's own checks, so that it costs only that test. Its move on every
+   row must stay within the noise limit plus that test's cost, which the
+   freeze states. A plant that removes the change's effect must miss the
+   head's claims in the same take.
 
-A plant that removes the change's effect must miss the judged lines in the
-same take as the head. If a flip can void its row line, the freeze names a
-second witness that inlining cannot void, and says which of the two judges
-when both are readable.
+A claim that a row does not move, or grows by no more than a stated amount,
+is judged against the same noise limit.
 
-A flip, for this rule, is a function on the row's path that calls a different
-set of functions out of line than it does in base, or calls one of them from
-a different number of call sites. A change in its size alone is not a flip.
+## The call-stack profile
+
+X is computed from a profile of trunk's release binary, taken before the
+freeze, beside exact counts of every row.
+- **The probe.** Before anything is recorded, the take asks the host's perf
+  for the hardware call stack (`perf record --call-graph lbr`: the last-branch
+  records kept as a stack, which need neither frame pointers nor unwind
+  tables). It is accepted only when the probe's record carries the call-stack
+  mode in its own attributes and perf reports nothing else. If it is refused,
+  the take falls back to the call-filtered branch stack (`-j any_call,u`, the
+  last 32 calls), and then to plain samples.
+- **The charge.** Each sample is charged by its stack to the innermost of the
+  functions the change removes or keeps. The removed work's inclusive cost
+  is everything below the calls the change deletes, less what the new path
+  still calls. No set of functions is picked by hand.
+- **The frame check.** A stack's frames are checked in pairs. Each call's
+  target must be the start of the function holding the frame below, or the
+  start of a function that jumps there without a call (a tail jump, read from
+  the disassembly). A sample with a pair that fails below the function that
+  decides its charge is unchecked, and its share of the removed cost is
+  subtracted.
+- **X** is the removed cost, less the unchecked share, less three standard
+  errors, less a stated allowance for the new path's own new work.
+- **Without the call stack,** the branch stack gives a lower bound, which
+  still serves a one-sided claim; the unexplained-saving line is then not
+  reported.
 
 ## The second reading
 
@@ -114,51 +148,34 @@ calls a signal helper that it had inlined. The change and its plant both flipped
 arithmetic evaluator's functions, whose whitespace and token helpers moved in
 or out of line.
 
-Under the rule above, a flip in `fast_shadow` voids the arithmetic rows, so
+Under the first rule, a flip in `fast_shadow` voided the arithmetic rows, so
 none of the change's moves on them was judged. Yet the controls moved the arithmetic rows by
 2 instructions a turn. The plant carries the evaluator's flips without the
 bypass, and moved them by −9 to +23. The change moved them by −931 to
 −3,876. The plant was judged instead by the second witness: the expander's
 share of the profile samples, times the row's count.
 
-## Open question: flips are the norm
+## Why the rule changed
 
+**Flips are the norm.** The first rule voided a row on any flip on its path.
 Flips on a row's path are the usual case, not the exception:
 - on x86-64, every control build in both readings flipped `fast_shadow`, six
   of six;
 - on macOS arm64, the three controls of the second reading did the same.
 
-A rule that voids a row on any flip therefore leaves the headline number of
-every speed change reported and never judged. Most of these flips are small:
-in the second reading the controls moved the arithmetic rows by 2. The one
-large flip seen so far, `xw` in the first reading, moved them by up to 325.
+So that rule left the headline number of every speed change reported and
+never judged. Most flips are small: in the second reading the controls moved
+the arithmetic rows by 2. The one large flip seen so far, `xw` in the first
+reading, moved them by up to 325. With the noise limit, the long arithmetic
+row in the second reading needed a move larger than 20. Had a control
+flipped `xw` as D did in the first reading, it would have needed more than
+975. The limit must also cover jitter the controls miss: in the first
+reading, a change that reached no row moved them by up to 31, outside all
+three controls' span.
 
-A proposal, for a later decision and a later change. It is not applied to the
-arithmetic bypass. Use the controls as the measure of noise, instead of
-voiding:
-- **A row is judged** when the head's move on it exceeds a stated multiple
-  of the largest move any control makes on that row in the same take, and a
-  stated floor where no control moves it. For example: three times, with a
-  floor of 20 instructions a turn.
-- **A flip no longer voids a row by itself.** The take's shapes are still
-  reported beside the counts.
-- **A plant is judged the same way:** its move must stay inside the same
-  limit. A plant that carries the head's flips but not its effect then reads
-  as no move.
-
-With those example numbers, the long arithmetic row in the second reading
-would have needed a move larger than 20, and the change's −3,876 would have
-been judged against its band. Had a control flipped `xw` as D did in the
-first reading (−325), the row would have needed more than 975.
-
-The multiple and the floor must cover the jitter the controls miss. In the
-first reading, a change that reached no row moved them by up to 31, outside
-all three controls' span.
-
-### Predicted bands have missed twice
-
-The bands a change freezes come from a pilot reading at trunk. In the two
-changes measured so far under this rule, they missed on the favourable side:
+**Predicted bands missed twice.** The bands a change froze came from a pilot
+reading at trunk. In the two changes measured under the first rule, they
+missed on the favourable side:
 - **The arithmetic bypass** froze its per-call term from the expander
   helpers' static sizes, at 150 to 400 instructions a call. About 700 was
   measured.
@@ -169,17 +186,16 @@ changes measured so far under this rule, they missed on the favourable side:
   1,068 instructions a turn on the 5-digit rows, where the band allowed at
   most 950.
 
-Both bands rested on a hand choice of which work the change removes. Three
-proposals, for a later decision:
-- **Bands from the removed calls' inclusive cost.** From a call-stack
-  profile, take every call the change deletes, with everything below it,
-  less what the new path still calls. Then no set of functions is picked by
-  hand.
-- **One-sided claims where the method can only undercount:** the head saves
-  at least a stated amount, with the controls as the measure of noise, as
-  above.
-- **Plants that test their never-true condition first,** so that a plant
-  costs only a constant and its band comes from its own size. A plant whose
-  condition still runs the change's checks costs what those checks cost. In
-  the assignment-value bypass that was a second scan of the expression,
-  about 10 instructions a byte.
+Both bands rested on a hand choice of which work the change removes. The
+inclusive cost from a call stack removes that choice. A one-sided claim
+cannot miss on the favourable side, and the reported saving keeps a larger
+gain in view.
+
+**The plants.** The assignment-value bypass's plant B cost what its condition
+cost: it scanned the expression before falling through to the old route,
+which scanned it again, about 10 instructions a byte. With its never-true
+test first, it would have cost only that test.
+
+Applied to those two changes, with each frozen band's lower edge as X and the
+controls' moves as the noise limits, this rule would have judged every row
+of both, and every claim would have held.
