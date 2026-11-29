@@ -1,0 +1,5 @@
+a=7; b=2; x=$((a - -b)); echo "minus a negative $x"
+a=7; b=2; x=$((a + +b)); echo "plus a positive $x"
+a=7; x=$((+-a)); echo "signs $x"
+a=7; b=2; x=$((a+-+b)); echo "mixed $x"
+a=7; x=$((-(-a))); echo "nested $x $a"
