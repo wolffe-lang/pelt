@@ -6,6 +6,21 @@ lane) and in the README's status.
 
 ## Unreleased
 
+- **An assignment-only command with one plain value is run without the
+  fast path's shadow state.** A command such as `i=90000` or
+  `i=$((i+1))` (one assignment, no command word, no redirection, and a
+  value that is a literal or one arithmetic expansion with nothing to
+  expand) is now computed and written directly. pelt ran every simple
+  command in a shadow copy of its state and then replayed the command's
+  writes. The value is computed before anything is written, by an
+  evaluator that refuses any assignment operator. A refused value, a
+  readonly name, a pipeline's stage, the command after `&` and a
+  subshell's one command take the shadow as before. Nothing pelt prints
+  or does changes. Seven new differential cases, recorded from the
+  oracle image, guard what could be seen between computing the value and
+  writing it: traps and signals, errors under `set -e`, assignment
+  operators inside the expression, a refusal after the expression has
+  written, the special variables, and the scopes.
 - **An assignment value that is one arithmetic expansion is taken from
   the evaluator as it stands.** In `i=$((i+1))`, bare or as
   `i="$((i+1))"`, the value is the expansion's result: no tilde
