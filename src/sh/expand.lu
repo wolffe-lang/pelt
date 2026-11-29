@@ -1306,9 +1306,25 @@ fn declares(fields: List[str]) -> bool {
 
 /// One word expanded without splitting or pathname expansion: a `case`
 /// word, a here-document delimiter's sibling, an assignment's value.
+///
+/// An assignment value that is exactly one arithmetic expansion, bare or
+/// wholly inside double quotes, is that expansion's result as it stands
+/// (XCU 2.9.1): a tilde prefix cannot start at `$`, quote removal takes
+/// only the enclosing quotes, and the result is an integer, which holds
+/// nothing the expander marks. It is taken from the evaluator as `dollar`
+/// would take it, without the expander's two buffers.
 fn expand_one(mut sh: Sh, w: str, flags: int) -> str {
-    if flags & X_ASSIGN != 0 && literal_value(w) {
-        return w
+    if flags & X_ASSIGN != 0 {
+        if literal_value(w) {
+            return w
+        }
+        let q = arith_start(w)
+        if q >= 0 {
+            let e = arith_end(w, q)
+            if e == w.len - q {
+                return arith_text(mut sh, w[q + 3..e - 2])
+            }
+        }
     }
     var o = buf()
     xw(mut sh, w, 0, w.len, flags | X_NOSPLIT, mut o)
@@ -1330,6 +1346,21 @@ fn literal_field(w: str, noglob: bool) -> bool {
 /// globbed.
 fn literal_value(w: str) -> bool {
     plain_lit(w) && (w.find("~") else -1) < 0
+}
+
+/// Where an assignment value's arithmetic expansion would begin: 0 when
+/// the value starts with `$((`, 1 when it is wholly inside double quotes
+/// and starts with `"$((`, and -1 otherwise. Whether the expansion is the
+/// whole value is `arith_end`'s answer.
+fn arith_start(w: str) -> int {
+    var q = 0
+    if w.len >= 2 && ch(w, 0) == '"' && ch(w, w.len - 1) == '"' {
+        q = 1
+    }
+    if w.len >= q + 5 && ch(w, q) == '$' && ch(w, q + 1) == '(' && ch(w, q + 2) == '(' {
+        return q
+    }
+    -1
 }
 
 /// A word as a pattern (a `case` pattern): expanded, quoting kept.
