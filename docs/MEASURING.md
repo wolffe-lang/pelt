@@ -202,3 +202,18 @@ of both, and every claim on the head would have held. The assignment-value
 bypass's plant B moved the claimed rows by +56 to +224, past the noise limit
 of 20. That is the cost of its condition's scan, which the never-true test
 first removes.
+
+## What a plant and the controls cannot bound
+
+Two limits showed in the count takes of a route for assignment-only commands that runs without the fast path's shadow state (Linux x86-64, 2026-11-29). The route was not merged; its heads and plants stay on the remote by sha.
+
+**A plant nulls only what sits behind its condition.** A never-true plant switches off what its condition guards, and nothing else. When a change's cost includes a new call into a hot part of the program, the plant still carries that call site, and the compiler's whole-module inliner reshapes the callee for every caller.
+- In the route's second take (head 4af86ef), the arithmetic evaluator's source was byte for byte the base's. Its plant B (0e8f92d) never took the route. Yet in plant B's binary the evaluator was re-made:
+  - its whitespace helper ran out of line in four functions;
+  - the word expander grew from 567 to 747 instructions.
+- Plant B then moved the arithmetic rows by +58 to +329 instructions a turn, growing with the expression's length.
+- The first version of the change also edited the evaluator, and its plant B (c484a44) did the same.
+
+Such a change needs its shared cost measured from a pilot that builds it, and claimed as a line of its own. A plant line cannot hold it.
+
+**The layout controls bound an uncalled function's noise, not a new caller's.** Controls A, D and E add a function nothing calls. Across both takes they moved every row by at most 4 instructions a turn, and never re-made the evaluator. A change that adds a caller to a hot function can reshape that function and its callees in a way no uncalled function does. The controls remain the measure of jitter; a change of that kind must predict its own re-made cost.
