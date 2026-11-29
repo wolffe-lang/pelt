@@ -2299,7 +2299,6 @@ fn run_fields(mut sh: Sh, n: int, na: int, fields: List[str], nowait: bool) -> i
             while k < ri {
                 (mut had).push(has_var(sh, names[k]))
                 (mut old).push(value_of(sh, names[k]))
-                let _ok = set_var(mut sh, names[k], values[k])
                 k += 1
             }
             return refuse_temps(mut sh, names, had, old, ri)
