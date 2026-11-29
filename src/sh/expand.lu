@@ -789,19 +789,44 @@ fn dollar(mut sh: Sh, w: str, i: int, to: int, dq: bool, ns: bool, mut o: Buf) -
     i + 1
 }
 
+/// An arithmetic expansion's value. Its text is expanded as if in double
+/// quotes, a double quote not special (XCU 2.6.4): only `$`, the backquote
+/// and the backslash do anything there, so a text with none of them is its
+/// own expansion and goes to the evaluator as it is, without the expander's
+/// pass over every byte.
 fn arith_text(mut sh: Sh, inner: str) -> str {
-    var o = buf()
-    xw(mut sh, inner, 0, inner.len, X_DQ, mut o)
+    var expr = inner
+    if !arith_plain(inner) {
+        var o = buf()
+        xw(mut sh, inner, 0, inner.len, X_DQ, mut o)
+        if sh.flow != F_NONE {
+            return ""
+        }
+        expr = unmark(text(o))
+    }
     if sh.flow != F_NONE {
         return ""
     }
-    let expr = unmark(text(o))
     let (v, err) = arith(mut sh, expr)
     if err.len > 0 {
         fatal(mut sh, "arithmetic: {err}", 2)
         return ""
     }
     "{v}"
+}
+
+/// Whether arithmetic text holds none of `$`, the backquote and the
+/// backslash, the only bytes the expander acts on inside double quotes.
+fn arith_plain(s: str) -> bool {
+    var i = 0
+    while i < s.len {
+        let b = byte_at(s, i)
+        if b == 36 || b == 96 || b == 92 {
+            return false
+        }
+        i += 1
+    }
+    true
 }
 
 /// `` `…` `` at `i` (XCU 2.6.3): inside, a backslash quotes only `$`,
