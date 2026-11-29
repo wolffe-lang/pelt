@@ -198,4 +198,7 @@ test first, it would have cost only that test.
 
 Applied to those two changes, with each frozen band's lower edge as X and the
 controls' moves as the noise limits, this rule would have judged every row
-of both, and every claim would have held.
+of both, and every claim on the head would have held. The assignment-value
+bypass's plant B moved the claimed rows by +56 to +224, past the noise limit
+of 20. That is the cost of its condition's scan, which the never-true test
+first removes.
