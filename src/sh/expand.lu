@@ -796,7 +796,7 @@ fn dollar(mut sh: Sh, w: str, i: int, to: int, dq: bool, ns: bool, mut o: Buf) -
 /// pass over every byte.
 fn arith_text(mut sh: Sh, inner: str) -> str {
     var expr = inner
-    if !arith_plain(inner) {
+    if !arith_plain(inner) || inner.len >= 0 {
         var o = buf()
         xw(mut sh, inner, 0, inner.len, X_DQ, mut o)
         if sh.flow != F_NONE {
