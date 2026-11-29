@@ -12,15 +12,22 @@ lane) and in the README's status.
   value that is a literal or one arithmetic expansion with nothing to
   expand) is now computed and written directly. pelt ran every simple
   command in a shadow copy of its state and then replayed the command's
-  writes. The value is computed before anything is written, by an
-  evaluator that refuses any assignment operator. A refused value, a
-  readonly name, a pipeline's stage, the command after `&` and a
-  subshell's one command take the shadow as before. Nothing pelt prints
-  or does changes. Seven new differential cases, recorded from the
-  oracle image, guard what could be seen between computing the value and
-  writing it: traps and signals, errors under `set -e`, assignment
-  operators inside the expression, a refusal after the expression has
-  written, the special variables, and the scopes.
+  writes. The value is computed before anything is written. An
+  expression that holds an assignment, or a `++` or `--` written
+  together, is refused by reading its operator characters as the
+  evaluator's tokenizer does, before it is evaluated. A refused value, an
+  evaluation error, a readonly name, a pipeline's stage, the command
+  after `&` and a subshell's one command take the shadow as before. Any
+  other command fails the shape test at once. Nothing pelt prints or does
+  changes. Ten new differential cases, recorded from the oracle image,
+  guard what could be seen between computing the value and writing it:
+  - traps and signals;
+  - errors under `set -e`;
+  - every assignment operator inside the expression, and the comparisons;
+  - signs, increments and decrements;
+  - a refusal after the expression has written;
+  - the special variables;
+  - the scopes.
 - **An assignment value that is one arithmetic expansion is taken from
   the evaluator as it stands.** In `i=$((i+1))`, bare or as
   `i="$((i+1))"`, the value is the expansion's result: no tilde
