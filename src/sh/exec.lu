@@ -968,7 +968,7 @@ fn run_simple(mut sh: Sh, n: int) -> int {
     sh.fk_keep = false
     // an assignment-only command in the shell's own environment: not a
     // pipeline's stage, not after `&`, not a subshell's one command
-    if !nowait && !last && !bg && fk == FK_NONE && n != sh.exec_last && sh.flow == F_NONE && fast_ok(sh) {
+    if n < 0 && !nowait && !last && !bg && fk == FK_NONE && n != sh.exec_last && sh.flow == F_NONE && fast_ok(sh) {
         flush(mut sh)
         if assign_only(mut sh, n) {
             return 0
