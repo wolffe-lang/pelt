@@ -2284,13 +2284,25 @@ fn run_fields(mut sh: Sh, n: int, na: int, fields: List[str], nowait: bool) -> i
         // a prefix assignment to a readonly name is a variable
         // assignment error for a program too (XCU 2.9.1.2, pelt#168):
         // refused after the redirections, before the program is looked
-        // up, and said where its 2> sends it
-        for nm in names {
-            if is_ronly(sh, nm) {
-                fatal(mut sh, "{nm}: is read-only", 2)
-                end_redirs(mut sh)
-                return 2
+        // up, and said where its 2> sends it. The assignments before it
+        // are made first, in order, as for a function (pelt#172): a
+        // shell that the refusal ends shows them to its EXIT trap, as
+        // dash and bash --posix do
+        var ri = 0
+        while ri < names.len && !is_ronly(sh, names[ri]) {
+            ri += 1
+        }
+        if ri < names.len {
+            var old = List[str]()
+            var had = List[bool]()
+            var k = 0
+            while k < ri {
+                (mut had).push(has_var(sh, names[k]))
+                (mut old).push(value_of(sh, names[k]))
+                let _ok = set_var(mut sh, names[k], values[k])
+                k += 1
             }
+            return refuse_temps(mut sh, names, had, old, ri)
         }
         // a forked child's last command, a program, takes the child's
         // place (`sh.fork`'s `last_simple`)
