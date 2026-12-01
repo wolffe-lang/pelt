@@ -10,9 +10,10 @@ makes it pass.
 | primitive pelt waits on | where it comes from | cases |
 |---|---|---|
 | **user database** — `~login` | no `getpwnam` surface in wolf 0.2.27; not filed until a lane needs it beyond this case | `tilde/user` |
-| **call-depth** — a shell function, `eval` or `.` recursion as deep as dash and bash --posix take it | pelt keeps about 6.5 KB of native stack a call level on the release tier and about 57 KB on the native tier, so at an 8 MiB stack it ends near 1,200 function levels (release, with the runtime's stack-overflow report) or 144 (native, by SIGSEGV), where the oracle image's dash completes 10,671 and bash 5,230. The rows fix the stack at 8 MiB themselves. A pelt issue, and an upstream one for the native tier's guard | `func/depth_deep`, `builtin/eval_depth_deep`, `builtin/dot_depth_deep` |
-| **lineno-unset** — LINENO after `unset LINENO` | dash and bash --posix treat it as an ordinary unset variable; pelt keeps expanding the line, in `$LINENO` and `$((LINENO))`. A fix needs one more bit of shell state | a pelt issue | `param/lineno_unset` |
-| **lineno-word-lines** — LINENO in a command of assignments only whose word runs onto a later line | dash and bash --posix give the later line; pelt gives the first | a pelt issue | `param/lineno_assign_only` |
+| **lineno-arith** — a bare `LINENO` in arithmetic | `$((LINENO))` reads 0, where `$LINENO` gives the line (pelt#177). The fix is written; at the current toolchain pin it changes how the release build packs the arithmetic evaluator into compile units, so it waits for a pin that keeps hot call cycles in one unit (wolf-lang#1253) | `arith/lineno_bare`, `param/lineno_arith_function`, `param/lineno_assigned` |
+| **call-depth** — a shell function, `eval` or `.` recursion as deep as dash and bash --posix take it | pelt keeps about 6.5 KB of native stack a call level on the release tier and about 57 KB on the native tier, so at an 8 MiB stack it ends near 1,200 function levels (release, with the runtime's stack-overflow report) or 144 (native, often by SIGSEGV, wolf-lang#1280), where the oracle image's dash completes 10,671 and bash 5,230. The rows fix the stack at 8 MiB themselves (pelt#184) | `func/depth_deep`, `builtin/eval_depth_deep`, `builtin/dot_depth_deep` |
+| **lineno-unset** — LINENO after `unset LINENO` | dash and bash --posix treat it as an ordinary unset variable; pelt keeps expanding `$LINENO` to the line. A fix needs one more bit of shell state (pelt#185) | `param/lineno_unset` |
+| **lineno-word-lines** — LINENO in a command of assignments only whose word runs onto a later line | dash and bash --posix give the later line; pelt gives the first (pelt#186) | `param/lineno_assign_only` |
 
 <!-- census:begin -->
 ## The census cases (sh06)
