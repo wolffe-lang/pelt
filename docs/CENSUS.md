@@ -467,7 +467,7 @@ Not counted: 43 statements recorded for what dash does where POSIX leaves the be
 | 2.6.4/1 | $((expression)) is replaced by the value of the expression | met | `arith/basic` |  |
 | 2.6.4/2 | The expression is treated as if double-quoted: parameter expansion and command substitution apply, and a double quote is not special | met | `arith/variables`, `arith/nested`, `arith/c_expand_first` |  |
 | 2.6.4/3 | Decimal, octal (leading 0) and hexadecimal (0x) constants are recognized | met | `arith/hex_octal`, `arith/c_constants` |  |
-| 2.6.4/4 | The C operators apply with C precedence: unary + - ~ !, * / %, + -, << >>, relational, equality, & ^ \|, && \|\|, ?:, assignment | met | `arith/precedence`, `arith/unary`, `arith/shifts_bits`, `arith/logical`, `arith/compare`, `arith/ternary`, `arith/short_circuit`, `arith/c_operators` |  |
+| 2.6.4/4 | The C operators apply with C precedence: unary + - ~ !, * / %, + -, << >>, relational, equality, & ^ \|, && \|\|, ?:, assignment | met | `arith/precedence`, `arith/unary`, `arith/shifts_bits`, `arith/logical`, `arith/compare`, `arith/ternary`, `arith/short_circuit`, `arith/c_operators`, `arith/ternary_else_assign`, `arith/ternary_else_pins` |  |
 | 2.6.4/5 | Assignment operators change the variable, and the change is in effect after the expansion | met | `arith/assign_ops`, `arith/assign_var`, `arith/c_assign` |  |
 | 2.6.4/6 | A variable name in an expression is read as its value: $((x)) equals $(($x)) for an integer value, signs included | met | `arith/c_variable_value` |  |
 | 2.6.4/7 | Arithmetic is signed long, at least; wrap-around does not stop the shell | met | `arith/overflow`, `arith/c_long` |  |
