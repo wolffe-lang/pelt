@@ -422,6 +422,10 @@ fn assign_expr(mut sh: Sh, mut r: Ar) -> int {
     cond_expr(mut sh, mut r)
 }
 
+/// `c ? a : b`. The middle operand is any expression; the third is a
+/// conditional expression (ISO C 6.5.15, which XCU 1.1.2.1 adopts), so an
+/// assignment there is left over and refused as a syntax error, whichever
+/// operand the condition picks: `0 ? 4 : y=3` is `(0 ? 4 : y) = 3`.
 fn cond_expr(mut sh: Sh, mut r: Ar) -> int {
     let c = binary(mut sh, mut r, 0)
     if ar_peek(mut r) != AT_QUEST {
@@ -436,7 +440,7 @@ fn cond_expr(mut sh: Sh, mut r: Ar) -> int {
         }
         ar_take(mut r)
         r.skip += 1
-        let _b = assign_expr(mut sh, mut r)
+        let _b = cond_expr(mut sh, mut r)
         r.skip -= 1
         return a
     }
@@ -448,7 +452,7 @@ fn cond_expr(mut sh: Sh, mut r: Ar) -> int {
         return 0
     }
     ar_take(mut r)
-    assign_expr(mut sh, mut r)
+    cond_expr(mut sh, mut r)
 }
 
 /// The operators at `least` and tighter, left to right: each right side
