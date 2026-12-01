@@ -64,7 +64,7 @@ id	kind	statement	cases	note
 2.5.3/4	T	ENV is not read by a non-interactive shell	env/c_env_not_read	
 2.5.3/5	T	IFS is set to space, tab, newline when the shell is invoked, whatever the environment held	env/c_ifs_reset	
 2.5.3/6	T	With IFS unset, splitting and read behave as if it were space, tab, newline	split/unset_ifs split/c_unset_ifs_read	
-2.5.3/7	T	LINENO is the current line number within the script or function	param/lineno param/c_lineno	dash 0.5.13.4 counts from the function's first line inside a function; bash --posix and pelt count lines of the script. The standard's words allow either; the script's line is what a diagnostic needs, so bash is the oracle
+2.5.3/7	T	LINENO is the current line number within the script or function	param/lineno param/c_lineno param/lineno_arith_function param/lineno_assigned	dash 0.5.13.4 counts from the function's first line inside a function; bash --posix and pelt count lines of the script. The standard's words allow either; the script's line is what a diagnostic needs, so bash is the oracle
 2.5.3/8	T	PPID is the parent's process ID, the same in a subshell	env/c_ppid env/ppid_variable	
 2.5.3/9	S	PS1 is parameter-expanded and written to standard error before each command is read; default "$ "	session:echo_hi session:ps1_param	
 2.5.3/10	S	In PS1 each ! is replaced by the history number of the next command, and !! by one !	session:c_ps1_bang session:c_ps1_bang_number	
@@ -119,9 +119,9 @@ id	kind	statement	cases	note
 2.6.4/1	T	$((expression)) is replaced by the value of the expression	arith/basic	
 2.6.4/2	T	The expression is treated as if double-quoted: parameter expansion and command substitution apply, and a double quote is not special	arith/variables arith/nested arith/c_expand_first	
 2.6.4/3	T	Decimal, octal (leading 0) and hexadecimal (0x) constants are recognized	arith/hex_octal arith/c_constants	
-2.6.4/4	T	The C operators apply with C precedence: unary + - ~ !, * / %, + -, << >>, relational, equality, & ^ |, && ||, ?:, assignment	arith/precedence arith/unary arith/shifts_bits arith/logical arith/compare arith/ternary arith/short_circuit arith/c_operators	
+2.6.4/4	T	The C operators apply with C precedence: unary + - ~ !, * / %, + -, << >>, relational, equality, & ^ |, && ||, ?:, assignment	arith/precedence arith/unary arith/shifts_bits arith/logical arith/compare arith/ternary arith/short_circuit arith/c_operators arith/ternary_else_assign arith/ternary_else_pins	
 2.6.4/5	T	Assignment operators change the variable, and the change is in effect after the expansion	arith/assign_ops arith/assign_var arith/c_assign	
-2.6.4/6	T	A variable name in an expression is read as its value: $((x)) equals $(($x)) for an integer value, signs included	arith/c_variable_value	
+2.6.4/6	T	A variable name in an expression is read as its value: $((x)) equals $(($x)) for an integer value, signs included	arith/c_variable_value arith/lineno_bare	
 2.6.4/7	T	Arithmetic is signed long, at least; wrap-around does not stop the shell	arith/overflow arith/c_long	
 2.6.4/8	T	An invalid expression fails with a diagnostic; a non-interactive shell exits	arith/syntax_error arith/illegal_value arith/divzero arith/c_invalid	
 2.6.4/9	T	White space and newlines are allowed in an expression	arith/spaces_newlines	

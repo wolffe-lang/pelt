@@ -407,7 +407,7 @@ Not counted: 43 statements recorded for what dash does where POSIX leaves the be
 | 2.5.3/4 | ENV is not read by a non-interactive shell | met | `env/c_env_not_read` |  |
 | 2.5.3/5 | IFS is set to space, tab, newline when the shell is invoked, whatever the environment held | met | `env/c_ifs_reset` |  |
 | 2.5.3/6 | With IFS unset, splitting and read behave as if it were space, tab, newline | met | `split/unset_ifs`, `split/c_unset_ifs_read` |  |
-| 2.5.3/7 | LINENO is the current line number within the script or function | met | `param/lineno`, `param/c_lineno` | dash 0.5.13.4 counts from the function's first line inside a function; bash --posix and pelt count lines of the script. The standard's words allow either; the script's line is what a diagnostic needs, so bash is the oracle |
+| 2.5.3/7 | LINENO is the current line number within the script or function | met | `param/lineno`, `param/c_lineno`, `param/lineno_arith_function`, `param/lineno_assigned` | dash 0.5.13.4 counts from the function's first line inside a function; bash --posix and pelt count lines of the script. The standard's words allow either; the script's line is what a diagnostic needs, so bash is the oracle |
 | 2.5.3/8 | PPID is the parent's process ID, the same in a subshell | met | `env/c_ppid`, `env/ppid_variable` |  |
 | 2.5.3/9 | PS1 is parameter-expanded and written to standard error before each command is read; default "$ " | met | `session:echo_hi`, `session:ps1_param` |  |
 | 2.5.3/10 | In PS1 each ! is replaced by the history number of the next command, and !! by one ! | met | `session:c_ps1_bang`, `session:c_ps1_bang_number` |  |
@@ -467,9 +467,9 @@ Not counted: 43 statements recorded for what dash does where POSIX leaves the be
 | 2.6.4/1 | $((expression)) is replaced by the value of the expression | met | `arith/basic` |  |
 | 2.6.4/2 | The expression is treated as if double-quoted: parameter expansion and command substitution apply, and a double quote is not special | met | `arith/variables`, `arith/nested`, `arith/c_expand_first` |  |
 | 2.6.4/3 | Decimal, octal (leading 0) and hexadecimal (0x) constants are recognized | met | `arith/hex_octal`, `arith/c_constants` |  |
-| 2.6.4/4 | The C operators apply with C precedence: unary + - ~ !, * / %, + -, << >>, relational, equality, & ^ \|, && \|\|, ?:, assignment | met | `arith/precedence`, `arith/unary`, `arith/shifts_bits`, `arith/logical`, `arith/compare`, `arith/ternary`, `arith/short_circuit`, `arith/c_operators` |  |
+| 2.6.4/4 | The C operators apply with C precedence: unary + - ~ !, * / %, + -, << >>, relational, equality, & ^ \|, && \|\|, ?:, assignment | met | `arith/precedence`, `arith/unary`, `arith/shifts_bits`, `arith/logical`, `arith/compare`, `arith/ternary`, `arith/short_circuit`, `arith/c_operators`, `arith/ternary_else_assign`, `arith/ternary_else_pins` |  |
 | 2.6.4/5 | Assignment operators change the variable, and the change is in effect after the expansion | met | `arith/assign_ops`, `arith/assign_var`, `arith/c_assign` |  |
-| 2.6.4/6 | A variable name in an expression is read as its value: $((x)) equals $(($x)) for an integer value, signs included | met | `arith/c_variable_value` |  |
+| 2.6.4/6 | A variable name in an expression is read as its value: $((x)) equals $(($x)) for an integer value, signs included | met | `arith/c_variable_value`, `arith/lineno_bare` |  |
 | 2.6.4/7 | Arithmetic is signed long, at least; wrap-around does not stop the shell | met | `arith/overflow`, `arith/c_long` |  |
 | 2.6.4/8 | An invalid expression fails with a diagnostic; a non-interactive shell exits | met | `arith/syntax_error`, `arith/illegal_value`, `arith/divzero`, `arith/c_invalid` |  |
 | 2.6.4/9 | White space and newlines are allowed in an expression | met | `arith/spaces_newlines` |  |
