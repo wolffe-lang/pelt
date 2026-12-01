@@ -452,7 +452,7 @@ fn cond_expr(mut sh: Sh, mut r: Ar) -> int {
         return 0
     }
     ar_take(mut r)
-    cond_expr(mut sh, mut r)
+    assign_expr(mut sh, mut r)
 }
 
 /// The operators at `least` and tighter, left to right: each right side
