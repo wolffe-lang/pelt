@@ -13,9 +13,11 @@ Written and committed before any row was recorded: `af383ab`, amended
 once in `e3b02da` before the recording, when the floor rule as first
 written gave no depth for the native tier. Its packing check stopped a
 first head that also carried the LINENO fix; that fix is held (below).
-One prediction missed as worded: the native tier's else-chain depth rose
-(16,620 to 40,000 and more), as the change's own description said it
-would, where the ceilings were predicted not to move.
+Two predictions missed as worded, where the ceilings were predicted not
+to move: the native tier's else-chain depth rose (16,620 to 40,000 and
+more), as the change's own description said it would; and the release
+tier's depth for nested parentheses fell by about 5%, which the
+description did not foresee (the cost is under the fix below).
 
 ## Fixed
 
@@ -32,6 +34,27 @@ operand is unchanged (`1 ? y=3 : 4` assigns in all three shells), and
 so is an assignment in parentheses (`0 ? 4 : (y=3)`). An else-chain
 (`0 ? 0 : 0 ? 0 : …`) now recurses through one function a level rather
 than two.
+
+The cost, on the release tier only: nested parentheses in arithmetic
+reach about 5% less deep. The third operand is now a call of `cond_expr`
+in its own tail, which the release backend turns into a loop, and the
+whitespace test's constant mask is then kept in a saved register across
+that loop. That makes `cond_expr`'s frame 16 bytes larger, and its frame
+is on the stack at every level of parentheses (`primary`, `cond_expr`,
+`binary` and `unary` stay; `assign_expr` jumps to `cond_expr` and does
+not). No other frame on that path changed. At an 8 MiB stack (bytes;
+depths are the deepest bisection step that completed, to 1%):
+
+| release tier | `cond_expr` frame | frames a level | nested parentheses |
+|---|---|---|---|
+| Linux x86-64, before / after | 64 / 80 | 272 / 288 | 30,625 / 28,906 |
+| macOS arm64, before / after | 80 / 96 | 352 / 368 | 23,750 / 22,656 |
+
+The native tier keeps the same depth for parentheses (8,281 on Linux
+x86-64, before and after). Every other depth in the table below is
+unchanged by the fix on both tiers, but for the native else-chain, which
+rose. bash --posix stops at 15,335 levels of parentheses; dash went past
+20,000, the most it was asked for.
 
 Rows: `arith/ternary_else_assign` (red before the change),
 `arith/ternary_else_pins` (green before and after), and the selftest's
