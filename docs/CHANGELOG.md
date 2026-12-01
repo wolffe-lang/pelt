@@ -6,6 +6,22 @@ lane) and in the README's status.
 
 ## Unreleased
 
+- **An assignment as `?:`'s third operand is refused (pelt#178).** In
+  arithmetic, `0 ? 4 : y=3` is `(0 ? 4 : y) = 3` by C's grammar, which
+  POSIX arithmetic follows; dash and bash --posix refuse it whichever
+  operand the condition picks. pelt assigned `y` when the condition was
+  false and accepted the text when it was true. The middle operand
+  (`1 ? y=3 : 4`) and an assignment in parentheses (`0 ? 4 : (y=3)`)
+  are unchanged.
+- **Rows for how deep a call can go, and for LINENO.** pelt's stack
+  holds a shell function recursing about 1,200 levels on the release
+  tier and about 140 on the native tier at an 8 MiB stack, where dash
+  and bash --posix go past 5,000 (pelt#184). Floor rows hold what pelt
+  reaches today; three deeper rows are pending. So are a bare `LINENO`
+  in arithmetic, which reads 0 (pelt#177; its fix waits for a toolchain
+  pin), `LINENO` after `unset LINENO` (pelt#185) and in a command of
+  assignments that spans lines (pelt#186). `notes/evaluator-corners.md`
+  has the measurements.
 - **An assignment value that is one arithmetic expansion is taken from
   the evaluator as it stands.** In `i=$((i+1))`, bare or as
   `i="$((i+1))"`, the value is the expansion's result: no tilde
