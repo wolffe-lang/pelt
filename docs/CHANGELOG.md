@@ -12,7 +12,10 @@ lane) and in the README's status.
   operand the condition picks. pelt assigned `y` when the condition was
   false and accepted the text when it was true. The middle operand
   (`1 ? y=3 : 4`) and an assignment in parentheses (`0 ? 4 : (y=3)`)
-  are unchanged.
+  are unchanged. The cost: on the release tier, arithmetic nested in
+  parentheses reaches about 5% less deep (28,906 levels at an 8 MiB stack
+  on Linux x86-64, from 30,625), because the frame of the function that
+  reads `?:` is 16 bytes larger; `notes/evaluator-corners.md` says why.
 - **Rows for how deep a call can go, and for LINENO.** pelt's stack
   holds a shell function recursing about 1,200 levels on the release
   tier and about 140 on the native tier at an 8 MiB stack, where dash
