@@ -119,7 +119,7 @@ id	kind	statement	cases	note
 2.6.4/1	T	$((expression)) is replaced by the value of the expression	arith/basic	
 2.6.4/2	T	The expression is treated as if double-quoted: parameter expansion and command substitution apply, and a double quote is not special	arith/variables arith/nested arith/c_expand_first	
 2.6.4/3	T	Decimal, octal (leading 0) and hexadecimal (0x) constants are recognized	arith/hex_octal arith/c_constants	
-2.6.4/4	T	The C operators apply with C precedence: unary + - ~ !, * / %, + -, << >>, relational, equality, & ^ |, && ||, ?:, assignment	arith/precedence arith/unary arith/shifts_bits arith/logical arith/compare arith/ternary arith/short_circuit arith/c_operators	
+2.6.4/4	T	The C operators apply with C precedence: unary + - ~ !, * / %, + -, << >>, relational, equality, & ^ |, && ||, ?:, assignment	arith/precedence arith/unary arith/shifts_bits arith/logical arith/compare arith/ternary arith/short_circuit arith/c_operators arith/ternary_else_assign arith/ternary_else_pins	
 2.6.4/5	T	Assignment operators change the variable, and the change is in effect after the expansion	arith/assign_ops arith/assign_var arith/c_assign	
 2.6.4/6	T	A variable name in an expression is read as its value: $((x)) equals $(($x)) for an integer value, signs included	arith/c_variable_value	
 2.6.4/7	T	Arithmetic is signed long, at least; wrap-around does not stop the shell	arith/overflow arith/c_long	
