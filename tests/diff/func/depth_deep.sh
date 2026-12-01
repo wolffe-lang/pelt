@@ -1,6 +1,11 @@
 # The shell under test (../sh) runs a shell function that calls itself
 # 3000 levels deep. /bin/sh's ulimit fixes its stack at 8 MiB before the
-# exec, so that a host's default stack cannot move the depth.
+# exec, so that a host's default stack cannot move the depth. Where
+# /bin/sh is pelt (PAX) the row cannot run: pelt has no ulimit yet.
+# In the oracle image at 8 MiB, dash completes 10671 levels of this and
+# bash --posix 5230. If a later image's shell stops short of 3000, the
+# recording is that shell's limit, not pelt's: re-record at a depth
+# both complete.
 cat > deep.sh <<'EOT'
 f() { if [ "$1" -gt 0 ]; then f $(($1 - 1)); else echo bottom; fi; }
 f 3000
