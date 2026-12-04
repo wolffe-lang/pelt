@@ -1,0 +1,5 @@
+//! Ranked completion entry point. Kept separate from prefix-only suggestions.
+
+fn completion_ranked_find(c: Ctx, fnames: List[str], vnames: List[str], path: str, home: str) -> Found {
+    comp_find(c, fnames, vnames, path, home)
+}

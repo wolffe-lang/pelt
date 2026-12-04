@@ -1,0 +1,14 @@
+//! Candidate goldens recorded from controlled fish examples; byte ordering is
+//! pelt's own, ASCII folding only. Prefix-only suggestions remain separate.
+
+fn want_ranked_completion(mut bad: List[str], row: str, line: str, commands: List[str], vars: List[str], expected: str) {
+    let c = comp_ctx(cps_of(line))
+    let found = completion_ranked_find(c, commands, vars, "", "")
+    if joined(found.names) != expected {
+        (mut bad).push("FAIL {row}: {joined(found.names)} != {expected}")
+    }
+}
+
+fn want_completion_matches(mut bad: List[str]) {
+    want_ranked_completion(mut bad, "completion_match_casefold", "ZZREPORT-F", ["zzreport-final"], List[str](), "[zzreport-final]")
+}
