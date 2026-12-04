@@ -6,6 +6,19 @@ lane) and in the README's status.
 
 ## Unreleased
 
+- **History reads past defined crash-shaped damage and reports failures.**
+  NUL runs ending at a newline, a 512-byte boundary or the end of the
+  file no longer disable history permanently: the lines they touch are
+  dropped, other valid entries are read, and new commands keep appending.
+  Other NUL shapes and invalid UTF-8 outside that damage remain refused
+  without rewriting the file. A requested file that cannot be used is
+  named once on standard error; an append failure is reported once and
+  its entries are retained for retry. With no HOME or HISTFILE, no file
+  was requested and nothing is said. Startup compaction now uses the
+  running shell's twice-HISTSIZE threshold rather than replacing the
+  file on every start above HISTSIZE. Append-before-run, end sync and
+  the prompt path are unchanged. This is robustness for damaged files,
+  not a claim that every real power cut preserves history.
 - **`fc` works in a subshell, a pipeline stage or a command substitution
   of an interactive shell.** `fc -l | tail`, `(fc -ln -1)` and
   `$(fc -ln -1)` were refused with "the shell is not interactive".
