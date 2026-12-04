@@ -56,9 +56,13 @@
 //! they run. Before each prompt the bytes another shell appended are
 //! read and entered too, so a command typed in one shell is in the
 //! other's list at its next prompt; when the file holds twice `HISTSIZE`
-//! entries (or more than `HISTSIZE` when it is first read) the newest
-//! `HISTSIZE` are written to a new file that is renamed over it, before
-//! a prompt and never just before a command runs.
+//! entries, read at the start or before a prompt, the newest `HISTSIZE`
+//! are written to a new file that is renamed over it, never just before
+//! a command runs. A file of fewer is kept as it is (its newest
+//! `HISTSIZE` are the list), so a shell's start does not replace the
+//! whole file each time once it holds more than `HISTSIZE`: on a root
+//! file system without a journal, each replacement is a moment a crash
+//! can cost the file.
 //!
 //! **`fc`** sees the line it was typed on as the newest entry: `-1` is
 //! the command before it, `-0` the `fc` itself, `0` the previous
@@ -526,7 +530,7 @@ fn hist_init(mut sh: Sh) {
     for e in r.entries {
         ring_push(mut sh.ed.h, cap, e)
     }
-    if r.count > cap {
+    if r.count >= 2 * cap {
         hist_rewrite(mut sh)
     }
 }
