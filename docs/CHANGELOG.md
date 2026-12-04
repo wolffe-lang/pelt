@@ -6,6 +6,13 @@ lane) and in the README's status.
 
 ## Unreleased
 
+- **Friendly Tab finds more than exact prefixes.** Command, variable and final
+  filename components match ASCII-folded prefixes, then substrings, then ordered
+  subsequences. Non-prefix matches replace the literal component while keeping
+  typed path and parameter roots, quoting and the remaining line. Acceptance is
+  one undoable edit. Suggestions and friendly-off completion remain prefix-only;
+  Unicode folding, natural sorting, command providers and pager search are not
+  part of this change.
 - **Completion respects literal delimiters and tilde prefixes.** Tab leaves
   here-document delimiter words alone rather than expanding variables in
   them. Quoted or escaped tilde prefixes complete literal directories,

@@ -194,7 +194,10 @@ equivalents are in [`docs/FRIENDLY.md`](docs/FRIENDLY.md).
 **Words at the prompt.** `friendly` also enables `abbr`,
 `complete` and `histexpand`. `abbr add/erase/list` persists abbreviations
 under `$HOME/.pelt/abbr`; a whole unquoted command word expands on Space
-or Enter. Tab offers descriptions in a bounded pager; selecting a row
+or Enter. Friendly Tab matches ASCII-folded prefixes, then substrings and
+ordered subsequences, replacing only the literal component while preserving path
+roots and quoting. Suggestions and friendly-off completion stay prefix-only.
+Tab offers descriptions in a bounded pager; selecting a row
 never executes, and Enter accepts it without running the line. An explicit
 option-completion Tab may run a literal command's `--help` under a 50 ms
 collection budget, cached per prompt. At Enter, `!!` recalls the previous
