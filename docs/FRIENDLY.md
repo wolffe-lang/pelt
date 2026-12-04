@@ -92,11 +92,24 @@ What that keeps and what it gives up:
   over it. On a journalled file system that writes data before the
   metadata naming it (PAX's ext3, ext4's default `data=ordered`) a crash
   leaves the old file or the new one. On ext2 without a journal a crash
-  during a replacement can leave the file empty or lost.
+  during a replacement can leave the file empty or lost. A file holding
+  fewer than twice `HISTSIZE` entries is not replaced when a shell
+  starts, so on such a file system a new shell or terminal pane does not
+  open that window each time.
+- A crash on a file system without a journal can also leave zeros in the
+  file: a block of them where a block's pointer was lost, or a run at its
+  end where the file's size reached the disk before its data. pelt passes
+  over the lines such a run touches when it ends at a newline, a 512-byte
+  boundary or the end of the file; it reads the rest and keeps appending.
+  Other NUL shapes and invalid UTF-8 outside the damage remain refused.
 
 A file system that cannot be written cannot keep history at all; a live
-system's memory-only home is lost at reboot. An empty `HISTFILE` disables
-the file. Editing `fc` invocations are removed, while the commands they
+system's memory-only home is lost at reboot. When the history file cannot
+be created or opened, or is not a history file (bytes that are not text,
+such as a binary named by mistake), pelt says so once on standard error,
+naming the file, and keeps that shell's history in memory; it says so
+once too when an append fails. An empty `HISTFILE` disables the file.
+Editing `fc` invocations are removed, while the commands they
 run are saved. Simultaneous appends racing a replacement are not
 serialized.
 
