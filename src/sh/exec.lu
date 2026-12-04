@@ -2079,6 +2079,18 @@ fn commit_fast(mut sh: Sh, r: Fast) -> int {
 
 // ---------------------------------------------------- the ordinary path
 
+/// Keep the by-value read shadow in a frame that ends before a function
+/// body is called recursively. run_slow retains only the small Pre result.
+fn pre_expand_here(mut sh: Sh, n: int, na: int) -> Pre {
+    let pre = copy region pe {
+        pre_expand(sh, sh.ast, n, na)
+    }
+    if pre.ok {
+        sh.dir_reads += pre.reads
+    }
+    pre
+}
+
 fn run_slow(mut sh: Sh, n: int, nowait: bool) -> int {
     let na = sh.ast.nodes[n].ints[0]
     let nw = sh.ast.nodes[n].words.len
@@ -2094,11 +2106,8 @@ fn run_slow(mut sh: Sh, n: int, nowait: bool) -> int {
     }
     // the words after the assignments, expanded inside a region when
     // that writes nothing (pelt#19), else here
-    let pre = copy region pe {
-        pre_expand(sh, sh.ast, n, na)
-    }
+    let pre = pre_expand_here(mut sh, n, na)
     if pre.ok {
-        sh.dir_reads += pre.reads
         if pre.count == 0 {
             return run_assign_only(mut sh, n, na)
         }
