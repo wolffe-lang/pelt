@@ -1,0 +1,4 @@
+oracle=bash
+compare=stdout
+dash=differs
+why=fc -s in a subshell or a pipeline stage re-executes from the copy of the history the subshell inherited (XCU 2.13); the interactive shell's own list, listed after, holds what was typed at its prompt and none of what the subshells re-executed; dash lists the same entries but drops the tab XCU gives -n's format, as it does at top level

@@ -1,0 +1,4 @@
+oracle=bash
+compare=stdout
+dash=agree
+why=fc -s in a subshell of an interactive shell re-executes from the history the subshell inherited (a copy of the shell environment, XCU 2.13), as bash and dash both do

@@ -93,6 +93,47 @@ def history_fc(binary, home):
         sh.close()
 
 
+def history_fc_sub(binary, home):
+    """fc in a subshell, a pipeline stage and a command substitution of an
+    interactive shell: it re-executes from the history it inherited, as
+    bash and dash do, and enters nothing, so the interactive shell's list
+    and file hold exactly what was typed at its prompt."""
+    history = home/'history'
+    sh = start(binary, home, history)
+    try:
+        typed = [b'echo first', b'(fc -s first=second echo)', b'fc -s first=third echo | cat',
+                 b'x=$(fc -s first=fourth echo); echo "[$x]"']
+        outs = [command(sh, t) for t in typed]
+        lines = [o.split(b'\r\n') for o in outs[1:]]
+        assert b'second' in lines[0] and b'third' in lines[1] and b'[fourth]' in lines[2], outs
+        listed = command(sh, b'fc -ln -4 -1')
+        assert all(b'\t' + t in listed.split(b'\r\n') for t in typed), listed
+        got = history.read_bytes().split(b'\n')
+        assert got == typed + [b'fc -ln -4 -1', b''], got
+    finally:
+        sh.close()
+
+
+def history_fc_sub_chain(binary, home):
+    """`fc -s` with no operand re-executes the command before it; when that
+    is itself an `fc -s` in a subshell, each re-execution re-executes the
+    next, in a new subshell each time. bash forks without end there; pelt
+    stops at its re-execution depth (32), says so, and returns to the
+    prompt with the file holding only what was typed."""
+    history = home/'history'
+    sh = start(binary, home, history)
+    try:
+        typed = [b'echo first', b'(fc -s first=second)', b'fc -s first=third | cat']
+        outs = [command(sh, t) for t in typed]
+        assert b'second' in outs[1].split(b'\r\n'), outs[1]
+        assert b're-executed too deeply' in outs[2], outs[2][-400:]
+        assert outs[2].count(b'(fc -s ') <= 40, outs[2][-400:]
+        got = history.read_bytes().split(b'\n')
+        assert got == typed + [b''], got
+    finally:
+        sh.close()
+
+
 def history_fc_peer(binary, home):
     history = home/'history'
     sh = start(binary, home, history)
@@ -344,7 +385,8 @@ def boundary_case(binary, home, typed, want):
 def main():
     binary = Path(sys.argv[1]).resolve()
     only = sys.argv[2] if len(sys.argv) > 2 else 'all'
-    rows = [('history-running', history_running), ('history-exec', history_exec), ('history-fc', history_fc), ('history-fc-peer', history_fc_peer),
+    rows = [('history-running', history_running), ('history-exec', history_exec), ('history-fc', history_fc), ('history-fc-sub', history_fc_sub),
+            ('history-fc-sub-chain', history_fc_sub_chain), ('history-fc-peer', history_fc_peer),
             ('history-launch-unsynced', history_launch_unsynced), ('history-prompt-unsynced', history_prompt_unsynced),
             ('history-exit-sync', history_exit_sync), ('history-hangup-sync', history_hangup_sync),
             ('history-hangup-job-sync', history_hangup_job_sync)]

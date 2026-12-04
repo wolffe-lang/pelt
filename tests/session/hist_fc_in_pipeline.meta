@@ -1,0 +1,4 @@
+oracle=bash
+compare=stdout
+dash=differs
+why=XCU fc lists the commands entered to an interactive sh, and a subshell is a copy of the shell environment (XCU 2.13), so a subshell or a pipeline stage of an interactive shell lists the same history; dash lists the same entries but drops the tab XCU gives -n's format, as it does at top level

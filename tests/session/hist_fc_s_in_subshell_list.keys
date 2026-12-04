@@ -1,0 +1,6 @@
+PS1='$ '
+echo first
+(fc -s first=second echo)
+fc -s first=third echo | cat
+fc -ln -3 -1
+exit
