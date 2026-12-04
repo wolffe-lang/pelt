@@ -13,10 +13,28 @@ fn want_ranked_completion(
     let found = completion_ranked_find(c, commands, vars, "", "")
     if joined(found.names) != expected {
         (mut bad).push("FAIL {row}: {joined(found.names)} != {expected}")
+    } else {
+        print("PASS {row}")
     }
 }
 
 fn want_completion_matches(mut bad: List[str]) {
+    want_ranked_completion(
+        mut bad,
+        "completion_match_unicode_literal",
+        "zzé",
+        ["zzété"],
+        List[str](),
+        "[zzété]",
+    )
+    want_ranked_completion(
+        mut bad,
+        "completion_match_unicode_no_fold",
+        "zzÉ",
+        ["zzété"],
+        List[str](),
+        "",
+    )
     want_ranked_completion(
         mut bad,
         "completion_match_variable",
