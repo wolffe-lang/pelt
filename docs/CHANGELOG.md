@@ -6,6 +6,16 @@ lane) and in the README's status.
 
 ## Unreleased
 
+- **`fc` works in a subshell, a pipeline stage or a command substitution
+  of an interactive shell.** `fc -l | tail`, `(fc -ln -1)` and
+  `$(fc -ln -1)` were refused with "the shell is not interactive".
+  These contexts now list and re-execute the history inherited from the
+  interactive shell. Re-executed commands are not entered there, so the
+  parent shell's list and history file retain what was typed at its
+  prompt. A self-re-executing chain still stops at the existing depth
+  bound of 32. Noninteractive scripts still have no history. dash lists
+  the same entries without the tab XCU gives `-n`'s format, here as at
+  top level.
 - **The toolchain is wolf 0.2.44 with lupin 0.1.63.** The standard
   library follows the compiler archive. Compared with the previous
   0.2.36 pin, release code generation keeps hot call cycles together,
