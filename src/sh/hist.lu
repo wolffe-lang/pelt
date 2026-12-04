@@ -872,11 +872,19 @@ fn bi_fc(mut sh: Sh, args: List[str]) -> int {
         redo = true
         have_e = false
     }
-    if !sh.interactive {
+    if !sh.interactive && !sh.sub_of_i {
         diag(mut sh, "fc: no history: the shell is not interactive")
         return 2
     }
-    hist_init(mut sh)
+    // In a subshell or a pipeline stage of an interactive shell (a copy
+    // of its environment, XCU 2.13) `fc` lists and re-executes from the
+    // history it inherited, as bash and dash do, and enters nothing: the
+    // list and the file stay the interactive shell's, which writes each
+    // entry as it is entered.
+    let sub = sh.sub > 0 || !sh.interactive
+    if !sub {
+        hist_init(mut sh)
+    }
     var ops = List[str]()
     while i < args.len {
         (mut ops).push(args[i])
@@ -968,7 +976,7 @@ fn bi_fc(mut sh: Sh, args: List[str]) -> int {
         (mut texts).push(hist_at(h, k - oldest))
     }
     // the `fc` that edits is never entered (XCU `fc`)
-    if sh.ed.h.cur {
+    if sh.ed.h.cur && !sub {
         let current = hist_at(sh.ed.h, sh.ed.h.n - 1)
         let pending = sh.ed.h.unsaved.len > 0
         ring_drop_newest(mut sh.ed.h)
@@ -977,7 +985,7 @@ fn bi_fc(mut sh: Sh, args: List[str]) -> int {
     }
     if redo {
         let one = replace_once(texts[0], old, new)
-        return fc_rerun(mut sh, "{one}\n")
+        return fc_rerun(mut sh, "{one}\n", !sub)
     }
     var body = buf()
     for t in texts {
@@ -994,7 +1002,7 @@ fn bi_fc(mut sh: Sh, args: List[str]) -> int {
     if st != 0 {
         return st
     }
-    fc_rerun(mut sh, edited)
+    fc_rerun(mut sh, edited, !sub)
 }
 
 /// `body` in a new file, `editor file` run as a command, the file read
@@ -1050,9 +1058,10 @@ fn fc_temp(sh: Sh, body: str) -> str {
     ""
 }
 
-/// Run what `fc` re-executes: written to standard error, entered, then
-/// run as `eval` runs text (XCU `fc`; bash writes it, as a user sees).
-fn fc_rerun(mut sh: Sh, edited: str) -> int {
+/// Run what `fc` re-executes: written to standard error, entered (`enter`:
+/// not in a subshell), then run as `eval` runs text (XCU `fc`; bash
+/// writes it, as a user sees).
+fn fc_rerun(mut sh: Sh, edited: str, enter: bool) -> int {
     if all_blank(edited) {
         return 0
     }
@@ -1061,9 +1070,11 @@ fn fc_rerun(mut sh: Sh, edited: str) -> int {
         shown = shown + "\n"
     }
     write_fd(mut sh, 2, shown)
-    hist_enter_text(mut sh, chomp(shown))
-    sh.ed.h.cur = true
-    hist_save(mut sh)
+    if enter {
+        hist_enter_text(mut sh, chomp(shown))
+        sh.ed.h.cur = true
+        hist_save(mut sh)
+    }
     sh.ed.h.depth += 1
     let st = eval_string(mut sh, shown, "fc")
     sh.ed.h.depth -= 1
@@ -1089,7 +1100,7 @@ fn hist_visual(mut sh: Sh, line: str, num: int) -> int {
         sh.status = st
         return st
     }
-    let r = fc_rerun(mut sh, edited)
+    let r = fc_rerun(mut sh, edited, true)
     sh.ed.h.cur = false
     sh.status = r
     r
