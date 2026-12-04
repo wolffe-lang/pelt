@@ -50,7 +50,7 @@ Do not replace your system shell to try this preview. `pelt --version` prints
 | typed sessions through a pseudo-terminal | 593 recorded expectations, none pending; POSIX sessions compare against dash (pelt invoked as `sh` there, so friendly is off), editor keys against recorded references and pelt-owned screens (`tests/session/`) |
 | real `sh` scripts that run as under dash | 78 of 80, the other two not pelt's to change (`tools/script-census`: configure, automake and libtool helpers, git's test library, Debian and Alpine package and init scripts): `configure-sed` prints a timestamp resolution it measures from the shell's own speed, a coin that flips for dash itself and is counted apart, and `pfetch`'s memory line differs between dash's own runs |
 | memory per command at a prompt or in a loop | almost nothing (`tools/loop-rss`, `tools/shape-rss`) |
-| toolchain | the wolf and lupin pinned by digest in `wolf-toolchain.toml` |
+| toolchain | wolf 0.2.44 and lupin 0.1.63, pinned by digest in `wolf-toolchain.toml` |
 
 The two documents behind the numbers: [`docs/CENSUS.md`](docs/CENSUS.md)
 measures what pelt lacks (POSIX clause by clause, real scripts, the
@@ -273,12 +273,11 @@ pending case still runs on every pass and is reported, never skipped.
   read is torn by a signal in wolf, and those reads do not wait on one.
 - A byte that is not UTF-8 cannot reach a program: a `$'…'` that would
   make one is refused, and a command substitution's becomes `?`.
-- wolf 0.2.36's signal drain thread can end during the forks of several
-  `cmd &` while earlier children end (pelt#98, pelt#114; the runtime's fix
-  is in wolf 0.2.37, not yet pinned). pelt's waits for a job no longer
-  depend on that thread: they park in their own `poll(2)` and look again
-  once a second, so the forks' `wait` and a foreground command answer
-  where they once waited for ever (`tools/wait-replay`).
+- Waits for a job still use pelt's own `poll(2)` bridge and look again
+  once a second (`tools/wait-replay`). It was added for wolf 0.2.36's
+  signal drain thread, which could end during concurrent forks and child
+  exits (pelt#98, pelt#114). The pinned runtime includes the later drain
+  fix; the bridge remains until its removal is measured (pelt#117).
 - `test -r`, `-w` and `-x` read the mode bits for the shell's own ids
   rather than asking `access(2)`, so a read-only or `noexec` mount and
   ACLs are not seen.
