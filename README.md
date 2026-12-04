@@ -140,9 +140,11 @@ including `exec`, `reboot` and `poweroff`. Nothing at the prompt waits for
 the disk; the file and its directory are synced once, when the shell ends
 (by `exit`, the end of input or a hangup). A clean reboot, poweroff or
 logout loses nothing; a power cut or crash can lose the last few seconds
-the kernel had not written back. Persistence still needs a writable home on
+the kernel had not written back, and the zeros such a crash can leave in
+the file are passed over. Persistence still needs a writable home on
 a persistent filesystem: a live system's memory-only home cannot survive a
-reboot. An idle prompt costs nothing: it
+reboot, and a history file pelt cannot use is named once on standard
+error. An idle prompt costs nothing: it
 waits for a key or a signal without waking.
 
 **Friendly, on by default.** At an interactive terminal prompt (standard
