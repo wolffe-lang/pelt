@@ -136,31 +136,41 @@
 # (wolf-interp#307). The std pin follows the archive's bundled wolf-std
 # 78b9d3cb.
 
+# ## The eleventh pin: 0.2.44 / 0.1.63
+#
+# All six archive digests were read twice from the release API. The
+# downloaded macOS pair matches those digests and the identities below.
+# Since 0.2.36, the compiler keeps hot call cycles together and avoids
+# reshuffling codegen units after an unrelated edit. Small mut helpers
+# also inline before partitioning. A literal-path spawn now preserves
+# ENOTDIR rather than treating it as a missing PATH candidate.
+# No shell source or recorded expectation changes with this pin.
+# The interpreter is the release's named pairing, and std is the tree
+# bundled in the compiler archive, checked by content and std/STD-REV.
+
 [wolf]
-version = "0.2.36"
+version = "0.2.44"
 repo = "wolffe-lang/wolf-lang"
-rev = "5adf3d91f75b3545ff8d38e5b6693b0b9f367a05"
-version_line = "wolf 0.2.36 (wolfgang, pin 5adf3d9)"
-aarch64-apple-darwin = "b79d55845f349d56789d9d1cb057ee88b5a7128d3b6dd77ca070707cfa4aa632"
-x86_64-unknown-linux-gnu = "d383c74c8cd123b9d9dfaa268271d4f004294f85c2b230237d0ef07027d9500d"
-aarch64-unknown-linux-gnu = "3d5bd9ef47d3d198dd67fb3f995dff3ef7b169097529fa0e7ae8524e723be3d4"
+rev = "ee205c208a6d39c0b2a247a15fc117e36e67611e"
+version_line = "wolf 0.2.44 (wolfgang, pin ee205c2)"
+aarch64-apple-darwin = "602b7887e9462a7911858e7e21b3bb80633e4fb838f17e3c2f82459798369aa0"
+x86_64-unknown-linux-gnu = "2e241838169b101af336ed047301f9e56b6534c256a85f96b7d9ee001d6b85a1"
+aarch64-unknown-linux-gnu = "b85b90c063131ed83739ca2f7abea21dcc54c42399c6e19d0f0a9bdb2d104766"
 
 [lupin]
-# The reference interpreter wolf 0.2.36 declares as its pairing:
-# `wolf --version` line 2 reads "paired with lupin 0.1.58 (reference
-# interpreter), pin a5378e3".
-version = "0.1.58"
+# The reference interpreter wolf 0.2.44 declares as its pairing:
+# `wolf --version` line 2 reads "paired with lupin 0.1.63 (reference
+# interpreter), pin 5f1f1c949582f53121e4047bc83c86f23ff72240".
+version = "0.1.63"
 repo = "wolffe-lang/wolf-interp"
-rev = "6240efe5570dba1a33ba6269e3ba44bae33dd972"
-version_line = "lupin 0.1.58 (wolf-interp, reference interpreter at pin a5378e3)"
-aarch64-apple-darwin = "c1b0277133c052892be10539062666e873e874997cbb5be300cffe2c309ec055"
-x86_64-unknown-linux-gnu = "34f52792bb59bc7565e0edc1235cd47d9a6ad13d5e6528993627f2e699b62193"
-aarch64-unknown-linux-gnu = "00e40fa22d99046b28357f56092075cdb3e3e36a21cc44bf04d6b46605db432c"
+rev = "2becebc40bfb897de99c8e38f972566a5ae3059b"
+version_line = "lupin 0.1.63 (wolf-interp, reference interpreter at pin 5f1f1c9)"
+aarch64-apple-darwin = "8e6a14d7192170275af558f7258f1705c70ea9b7b7721ef87db9949d20d4482a"
+x86_64-unknown-linux-gnu = "45e71c6f8f577f045312d58be28e70abd5f94f2160740043976da041501df554"
+aarch64-unknown-linux-gnu = "3a8e83f26cf24a3a40450e1508fe66b51abdf53d077107dcac33f3768fd92a6e"
 
 [std]
-# The tree is pinned by commit: git's object hash is the digest. From
-# 0.2.27 to 0.2.28, and again from 0.2.30, this is the commit the wolf
-# archive bundles as `std/`; at 0.2.29 it was wolf-std's own 0.2.29 pin
-# (the header says why).
+# The tree is pinned by commit: git's object hash is the digest. This is
+# the tree the compiler archive bundles, verified by its std/STD-REV.
 repo = "wolffe-lang/wolf-std"
-rev = "78b9d3cbc41d51db44d18c40b6694403644d1c83"
+rev = "20e8daba49745fa56d92bfd3d6a3c76de0457f4d"
