@@ -34,8 +34,9 @@ def insertion(binary,home,typed,expected,output,keys=b'\t'):
     sh=fixture(binary,home)
     try:
         settle(sh,typed);settle(sh,keys)
-        screen='\n'.join(sh.screen.snapshot(0))
-        assert '$ '+expected in screen,('buffer',screen)
+        snapshot=sh.screen.snapshot(0)
+        screen='\n'.join(snapshot)
+        assert snapshot[0]=='| $ '+expected.rstrip() and snapshot[-1]=='cursor 0 '+str(len('$ '+expected)),('buffer',screen)
         before=len(sh.data['out'])
         sh.command(b'\r');settle(sh)
         assert sh.data['out'][before:]==output,('argv',sh.data['out'][before:],output)
