@@ -20,9 +20,17 @@
 //! right after the `ENV` file has run. One entry a line: a backslash is
 //! written `\\` and a newline inside an entry `\n`; a backslash before
 //! anything else reads as itself, so a file of plain lines reads as
-//! written. A file that is not text (a NUL byte, or not UTF-8), or that
-//! cannot be read or created, is left alone and the history is kept in
-//! memory only (POSIX's "unspecified mechanism"), with nothing said.
+//! written. A run of NUL bytes that ends at a newline, at a 512-byte
+//! boundary or at the end of the file is what a crash leaves on a file
+//! system without a journal (a block of zeros where a block pointer was
+//! lost; a zeroed tail where a size reached the disk before its data):
+//! the lines it touches are passed over, the rest are read, and the
+//! shell goes on appending, after a newline when the file ends in such a
+//! run; the next compaction drops it. A file that is not text otherwise
+//! (any other NUL byte, or bytes that are not UTF-8), so not a history
+//! file (a binary, an archive, UTF-16), or that cannot be read or
+//! created, is left alone and the history is kept in memory only
+//! (POSIX's "unspecified mechanism"), with nothing said.
 //! An entry is appended (one write, so shells sharing the file do not
 //! interleave) before it runs, so reboot, poweroff, exec and a command
 //! that never returns to another prompt keep their line. Nothing on the
@@ -322,37 +330,67 @@ fn hread_none() -> HRead {
     HRead { ok: false, entries: List[str](), count: 0, used: 0, need_nl: false }
 }
 
-/// The entries in `bytes[from..]`, the newest `cap` kept. Not ours (a
-/// NUL byte, not UTF-8): `ok` false.
+/// Whether every NUL byte of `bytes[from..]` lies in a run a crash
+/// leaves (module doc): one that ends at a newline, at a 512-byte
+/// boundary of the file, or at its end.
+fn nul_runs_are_damage(bytes: List[byte], from: int) -> bool {
+    let n = bytes.len
+    var i = from
+    while i < n {
+        if bytes[i] as int != 0 {
+            i += 1
+            continue
+        }
+        var j = i
+        while j < n && bytes[j] as int == 0 {
+            j += 1
+        }
+        if j < n && bytes[j] as int != 10 && j % 512 != 0 {
+            return false
+        }
+        i = j
+    }
+    true
+}
+
+/// The entries in `bytes[from..]`, the newest `cap` kept; a line that
+/// holds a NUL byte (a crash's damage) is passed over. Not ours (a NUL
+/// byte in no crash's shape, not UTF-8): `ok` false.
 fn hist_parse(bytes: List[byte], from: int, cap: int) -> HRead {
     var r = hread_none()
-    var i = from
-    while i < bytes.len {
-        if bytes[i] as int == 0 {
-            return r
-        }
-        i += 1
+    if !nul_runs_are_damage(bytes, from) {
+        return r
     }
-    let s = str_from_utf8(bytes[from..bytes.len]) else |_| { return r }
+    let n = bytes.len
     var all = List[str]()
     var used = 0
-    var start = 0
-    var k = 0
-    while k < s.len {
-        if byte_at(s, k) == 10 {
-            if k > start {
-                (mut all).push(decode_entry(s[start..k]))
+    var start = from
+    var damaged = false
+    var k = from
+    while k < n {
+        let c = bytes[k] as int
+        if c == 0 {
+            damaged = true
+        } else if c == 10 {
+            if k > start && !damaged {
+                let line = str_from_utf8(bytes[start..k]) else |_| { return r }
+                (mut all).push(decode_entry(line))
             }
             start = k + 1
-            used = k + 1
+            used = k + 1 - from
+            damaged = false
         }
         k += 1
     }
-    if start < s.len {
-        // a last line with no newline: an entry all the same
-        (mut all).push(decode_entry(s[start..s.len]))
+    if start < n {
+        // a last line with no newline: an entry all the same, unless a
+        // crash's zeros end it; an append starts a new line either way
+        if !damaged {
+            let line = str_from_utf8(bytes[start..n]) else |_| { return r }
+            (mut all).push(decode_entry(line))
+        }
         r.need_nl = true
-        used = s.len
+        used = n - from
     }
     let skip = if all.len > cap then all.len - cap else 0
     var j = skip
