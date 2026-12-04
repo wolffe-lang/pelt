@@ -11,4 +11,5 @@ fn want_ranked_completion(mut bad: List[str], row: str, line: str, commands: Lis
 
 fn want_completion_matches(mut bad: List[str]) {
     want_ranked_completion(mut bad, "completion_match_casefold", "ZZREPORT-F", ["zzreport-final"], List[str](), "[zzreport-final]")
+    want_ranked_completion(mut bad, "completion_match_prefix_priority", "zzal", ["zzalpha", "zzalphabet", "ZZALPHA", "xzzalpha", "zz_a_l"], List[str](), "[ZZALPHA][zzalpha][zzalphabet]")
 }
