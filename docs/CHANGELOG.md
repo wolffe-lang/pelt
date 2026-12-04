@@ -6,6 +6,13 @@ lane) and in the README's status.
 
 ## Unreleased
 
+- **The toolchain is wolf 0.2.44 with lupin 0.1.63.** The standard
+  library follows the compiler archive. Compared with the previous
+  0.2.36 pin, release code generation keeps hot call cycles together,
+  avoids reshuffling units after unrelated edits, and inlines small
+  helpers with mutable parameters before partitioning. Literal-path
+  spawn failures preserve ENOTDIR. This pin changes no shell source
+  or recorded expectation; the separate wait bridge is retained.
 - **An assignment as `?:`'s third operand is refused (pelt#178).** In
   arithmetic, `0 ? 4 : y=3` is `(0 ? 4 : y) = 3` by C's grammar, which
   POSIX arithmetic follows; dash and bash --posix refuse it whichever
