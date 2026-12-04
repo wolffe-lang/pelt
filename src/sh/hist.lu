@@ -79,6 +79,11 @@ struct Hist {
     own: List[str],
     /// Changes this shell made to the file that no sync has covered yet.
     unsynced: bool,
+    /// The shell has said its file is not used, or that an append failed
+    /// (`hist_say`): once a shell. Beside `unsynced`, in the room that
+    /// flag leaves before the next `int`, so the shell state the native
+    /// tier copies by value does not grow.
+    said: bool,
     /// How deep `fc` re-executions are nested.
     depth: int,
 }
@@ -98,6 +103,7 @@ fn new_hist() -> Hist {
         unsaved: List[str](),
         own: List[str](),
         unsynced: false,
+        said: false,
         depth: 0,
     }
 }
