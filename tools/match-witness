@@ -47,7 +47,7 @@ def insertion(binary,home,typed,expected,output,keys=b'\t',suffix=0):
 
 PREFIX=b"printf '<%s>\\n' "
 ROWS=[
- ('completion_replace_substring',lambda b,h: insertion(b,h,PREFIX+b'notes',"printf '<%s>\\n' project_notes.txt ",b'<project_notes.txt>\n')),
+ ('completion_replace_substring',lambda b,h: insertion(b,h,PREFIX+b'ject',"printf '<%s>\\n' project_notes.txt ",b'<project_notes.txt>\n')),
  ('completion_replace_casefold',lambda b,h: insertion(b,h,PREFIX+b'REPORT-F',"printf '<%s>\\n' report-final.txt ",b'<report-final.txt>\n')),
  ('completion_replace_subsequence',lambda b,h: insertion(b,h,PREFIX+b'prjnts',"printf '<%s>\\n' project_notes.txt ",b'<project_notes.txt>\n')),
  ('completion_replace_quotes',lambda b,h: insertion(b,h,PREFIX+b'"SPACE',"printf '<%s>\\n' \"space ;\\$[x].txt\" ",b'<space ;$[x].txt>\n')),
