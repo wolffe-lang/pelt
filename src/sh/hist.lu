@@ -30,7 +30,11 @@
 //! (any other NUL byte, or bytes that are not UTF-8), so not a history
 //! file (a binary, an archive, UTF-16), or that cannot be read or
 //! created, is left alone and the history is kept in memory only
-//! (POSIX's "unspecified mechanism"), with nothing said.
+//! (POSIX's "unspecified mechanism"). The shell says so once, on
+//! standard error, naming the file and the host's reason; it says the
+//! same once when an append fails, keeping the entries for the next
+//! try. With `HISTFILE` and `HOME` both unset no file was asked for, and
+//! nothing is said.
 //! An entry is appended (one write, so shells sharing the file do not
 //! interleave) before it runs, so reboot, poweroff, exec and a command
 //! that never returns to another prompt keep their line. Nothing on the
@@ -324,10 +328,40 @@ struct HRead {
     /// The bytes read up to the last newline.
     used: int,
     need_nl: bool,
+    /// When not `ok`: why (`HW_*`), and the host's error number or 0.
+    why: int,
+    err: int,
 }
 
+/// Why a history file is not used, or an append to it failed
+/// (`hist_say`).
+const HW_OPEN: int = 1
+
+const HW_CREATE: int = 2
+
+const HW_TEXT: int = 3
+
+const HW_STAT: int = 4
+
+const HW_WRITE: int = 5
+
 fn hread_none() -> HRead {
-    HRead { ok: false, entries: List[str](), count: 0, used: 0, need_nl: false }
+    HRead {
+        ok: false,
+        entries: List[str](),
+        count: 0,
+        used: 0,
+        need_nl: false,
+        why: HW_TEXT,
+        err: 0,
+    }
+}
+
+fn hread_why(why: int, err: int) -> HRead {
+    var r = hread_none()
+    r.why = why
+    r.err = err
+    r
 }
 
 /// Whether every NUL byte of `bytes[from..]` lies in a run a crash
@@ -405,20 +439,43 @@ fn hist_parse(bytes: List[byte], from: int, cap: int) -> HRead {
 }
 
 /// Read the whole file at `path`; one that does not exist is created
-/// (mode 0600, empty).
+/// (mode 0600, empty). Not used: why, with the host's error number.
 fn hist_load(path: str, cap: int) -> HRead {
     let bytes = fs_read_bytes(path) else |e| match e {
         not_found => {
-            let fd = fs_open_perm(path, 4, 0o600) else |_| { return hread_none() }
+            let fd = fs_open_perm(path, 4, 0o600) else |_| {
+                return hread_why(HW_CREATE, os_error())
+            }
             fs_close(fd) else |_| {}
             var r = hread_none()
             r.ok = true
             return r
         },
-        denied => { return hread_none() },
-        io => { return hread_none() },
+        denied => { return hread_why(HW_OPEN, os_error()) },
+        io => { return hread_why(HW_OPEN, os_error()) },
     }
     hist_parse(bytes, 0, cap)
+}
+
+/// Say once that the history file is not used, or that an append to it
+/// failed (module doc), with the host's words for `err` when there are
+/// any.
+fn hist_say(mut sh: Sh, path: str, why: int, err: int) {
+    if sh.ed.h.said {
+        return
+    }
+    sh.ed.h.said = true
+    let host = if err != 0 then os_error_text(err) else "it failed"
+    let what = if why == HW_CREATE {
+        "cannot create {path}: {host}; history is kept in memory only"
+    } else if why == HW_TEXT {
+        "{path} is not a history file (bytes that are not text); history is kept in memory only"
+    } else if why == HW_WRITE {
+        "cannot write {path}: {host}; its entries are kept until a write succeeds"
+    } else {
+        "cannot open {path}: {host}; history is kept in memory only"
+    }
+    write_fd(mut sh, 2, "pelt: history: {what}\n")
 }
 
 /// The file's size now, or -1.
@@ -453,10 +510,12 @@ fn hist_init(mut sh: Sh) {
         hist_load(path, cap)
     }
     if !r.ok {
+        hist_say(mut sh, path, r.why, r.err)
         return
     }
     let size = file_size(path)
     if size < 0 {
+        hist_say(mut sh, path, HW_STAT, 0)
         return
     }
     sh.ed.h.state = H_FILE
@@ -549,7 +608,7 @@ fn hist_save(mut sh: Sh) {
 }
 
 /// Append the entries not written yet, in one write; a failed write
-/// keeps them for the next try.
+/// keeps them for the next try, and the first one is said.
 fn hist_write(mut sh: Sh) {
     if sh.ed.h.unsaved.len == 0 {
         return
@@ -560,6 +619,7 @@ fn hist_write(mut sh: Sh) {
         hist_append(path, sh.ed.h.unsaved, sh.ed.h.need_nl)
     }
     if wrote < 0 {
+        hist_say(mut sh, path, HW_WRITE, -1 - wrote)
         return
     }
     sh.ed.h.unsynced = true
@@ -579,7 +639,8 @@ fn hist_write(mut sh: Sh) {
     }
 }
 
-/// Append `xs` to the file in one write; the bytes written, or -1.
+/// Append `xs` to the file in one write; the bytes written, or, when it
+/// failed, -1 less the host's error number.
 fn hist_append(path: str, xs: List[str], nl: bool) -> int {
     var o = buf()
     if nl {
@@ -588,10 +649,11 @@ fn hist_append(path: str, xs: List[str], nl: bool) -> int {
     for x in xs {
         encode_entry(mut o, x)
     }
-    let fd = fs_open_perm(path, 2, 0o600) else |_| { return -1 }
+    let fd = fs_open_perm(path, 2, 0o600) else |_| { return -1 - os_error() }
     fs_write_chunk(fd, o.b) else |_| {
+        let err = os_error()
         fs_close(fd) else |_| {}
-        return -1
+        return -1 - err
     }
     fs_close(fd) else |_| {}
     o.b.len
