@@ -1260,6 +1260,22 @@ fn want_fc_out(mut bad: List[str], lines: List[str], args: List[str], want: str)
     }
 }
 
+fn bs_of(s: str) -> List[byte] {
+    var o = List[byte]()
+    for b in s.bytes() {
+        (mut o).push(b)
+    }
+    o
+}
+
+/// What `hist_parse` makes of `bs`: taken or not, and how many entries.
+fn want_parse(mut bad: List[str], what: str, bs: List[byte], ok: bool, count: int) {
+    let r = hist_parse(bs, 0, 1000)
+    if r.ok != ok || r.ok && r.count != count {
+        (mut bad).push("hist_parse, {what}: ok {r.ok} count {r.count}, want ok {ok} count {count}")
+    }
+}
+
 /// Every expected value here is XCU `fc`'s words, or a black-box run
 /// of bash --posix 5.3 or dash 0.5.13.4 (`notes/sh12-evidence/probe/`).
 fn want_hist(mut bad: List[str]) {
@@ -1329,9 +1345,52 @@ fn want_hist(mut bad: List[str]) {
     if !r.ok || r.count != 3 || r.entries.len != 2 || r.entries[0] != "two" || !r.need_nl {
         (mut bad).push("hist_parse: ok {r.ok} count {r.count} {r.entries} need_nl {r.need_nl}")
     }
+    // a zeroed tail (a size on the disk before its data): the line it
+    // touches is dropped, the rest read, and an append starts a new line
     (mut bs).push(0 as byte)
-    if hist_parse(bs, 0, 2).ok {
-        (mut bad).push("hist_parse took a file with a NUL byte")
+    let z = hist_parse(bs, 0, 2)
+    if !z.ok || z.count != 2 || z.entries.len != 2 || z.entries[1] != "two" || !z.need_nl {
+        (mut bad).push(
+            "hist_parse, a zeroed tail: ok {z.ok} count {z.count} {z.entries} need_nl {z.need_nl}",
+        )
+    }
+    var nl_run = bs_of("a\n")
+    (mut nl_run).push(0 as byte)
+    (mut nl_run).push(0 as byte)
+    for b in "\nb\n".bytes() {
+        (mut nl_run).push(b)
+    }
+    want_parse(mut bad, "a run ending at a newline", nl_run, true, 2)
+    // a NUL byte that is no crash's shape: not a history file
+    var mid = bs_of("one\nt")
+    (mut mid).push(0 as byte)
+    for b in "wo\n".bytes() {
+        (mut mid).push(b)
+    }
+    want_parse(mut bad, "a NUL inside a line", mid, false, 0)
+    var latin = bs_of("a\n")
+    (mut latin).push(255 as byte)
+    (mut latin).push(10 as byte)
+    want_parse(mut bad, "bytes that are not UTF-8", latin, false, 0)
+    // a block of zeros at a 512-byte boundary (a hole): the line it lands
+    // in is dropped, every other line read
+    var hole = List[byte]()
+    var k = 0
+    while k < 256 {
+        (mut hole).push(120 as byte)
+        (mut hole).push(10 as byte)
+        k += 1
+    }
+    k = 0
+    while k < 512 {
+        (mut hole).push(0 as byte)
+        k += 1
+    }
+    (mut hole).push(121 as byte)
+    (mut hole).push(10 as byte)
+    let hr = hist_parse(hole, 0, 1000)
+    if !hr.ok || hr.count != 256 || hr.need_nl {
+        (mut bad).push("hist_parse, a hole: ok {hr.ok} count {hr.count} need_nl {hr.need_nl}")
     }
     // PS1: each ! the next number, !! one ! (XCU 2.5.3)
     if ps1_bang("a!b!!c!", 7) != "a7b!c7" || ps1_bang("$ ", 7) != "$ " {

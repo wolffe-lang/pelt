@@ -22,10 +22,10 @@ def settle(sh, duration=.12):
         sh.pump(.002)
 
 
-def start(binary, home, history=None, extra=None):
+def start(binary, home, history=None, extra=None, opts=None):
     env = dict(SHELL='/bin/sh', HISTFILE=str(history or home/'history'))
     env.update(extra or {})
-    sh = Shell(binary, home, ['-o', 'friendly', '+o', 'suggest', '+o', 'highlight'],
+    sh = Shell(binary, home, opts or ['-o', 'friendly', '+o', 'suggest', '+o', 'highlight'],
                tty_out=True, cols=200, env_overrides=env)
     settle(sh)
     sh.type(b'\x0c')
@@ -334,6 +334,175 @@ def history_hangup_job_sync(binary, home):
     hangup(binary, home, True)
 
 
+# What a crash leaves in a history file on a file system without a journal
+# (docs/FRIENDLY.md): a block of zeros where a lost block pointer
+# was (a hole), a zeroed tail where a size reached the disk before its
+# data, and the same tail after later appends.
+
+GOOD = b''.join(b'echo good-%d\n' % i for i in range(1, 301))
+SAID = b'pelt: history:'
+
+
+def entries(path):
+    """The entries `fc -ln` wrote to `path`: one a line, its tab taken off."""
+    return [ln[1:] for ln in path.read_bytes().decode().split('\n') if ln.startswith('\t')]
+
+
+def lines_of(data):
+    """The entries a damaged file holds: every line without a NUL byte."""
+    return [ln.decode() for ln in data.split(b'\n') if ln and b'\0' not in ln]
+
+
+def session(binary, home, history, typed, listing=None, extra=None):
+    """A shell on `history`: each of `typed` run at a prompt, then, when
+    `listing` is a path, `fc -ln 1` written there; then it exits. Answers
+    what it said about the history file."""
+    sh = start(binary, home, history, extra)
+    try:
+        for t in typed:
+            command(sh, t)
+        if listing is not None:
+            command(sh, b'fc -ln 1 > ' + bytes(listing))
+        return sh.data['tty'].count(SAID)
+    finally:
+        sh.close()
+
+
+def history_damaged_tail(binary, home):
+    history = home/'history'
+    data = GOOD + b'\0' * (4096 - len(GOOD) % 4096)
+    history.write_bytes(data)
+    said = session(binary, home, history, [b'echo new-1'], home/'l1')
+    got = history.read_bytes()
+    first = entries(home/'l1')
+    assert first == lines_of(GOOD) + ['echo new-1'], ('first shell', first[-3:], len(first))
+    assert said == 0, said
+    assert got.startswith(data) and got[len(data):].startswith(b'\necho new-1\n'), got[len(data) - 8:]
+    session(binary, home, history, [], home/'l2')
+    second = entries(home/'l2')
+    want = lines_of(GOOD) + ['echo new-1', 'fc -ln 1 > ' + str(home/'l1'), 'exit']
+    assert second == want, ('second shell', second[-5:], len(second))
+
+
+def history_damaged_hole(binary, home):
+    history = home/'history'
+    data = bytearray(b''.join(b'echo good-%d\n' % i for i in range(1, 1001)))
+    data[4096:8192] = b'\0' * 4096
+    history.write_bytes(bytes(data))
+    session(binary, home, history, [b'echo new-1'], home/'l1')
+    got = entries(home/'l1')
+    want = lines_of(bytes(data)) + ['echo new-1']
+    assert len(want) < 1000 and got == want, (len(got), len(want), got[:2], got[-2:])
+
+
+def history_damaged_appended(binary, home):
+    history = home/'history'
+    data = GOOD + b'echo goo'
+    data += b'\0' * (4096 - len(data) % 4096)
+    history.write_bytes(data)
+    session(binary, home, history, [b'echo new-1'])
+    session(binary, home, history, [b'echo new-2'])
+    session(binary, home, history, [], home/'l3')
+    got = entries(home/'l3')
+    want = lines_of(GOOD) + ['echo new-1', 'exit', 'echo new-2', 'exit']
+    assert got == want, (len(got), got[-6:])
+
+
+def history_not_history_kept(binary, home):
+    # an ELF header, and a tar header's name field padded with NULs
+    blobs = {'elf': b'\x7fELF\x02\x01\x01\x00' + bytes(8) + bytes(range(256)) + b'\n',
+             'tar': b'notes.txt' + b'\0' * 91 + b'0000644\0' + b'0001750\0' + b'echo x\n'}
+    for name, blob in blobs.items():
+        path = home/name
+        path.write_bytes(blob)
+        session(binary, home, path, [b'echo b'])
+        assert path.read_bytes() == blob, (name, path.read_bytes()[:40])
+
+
+def history_unusable_said(binary, home):
+    missing = home/'no-such-dir'/'h'
+    adir = home/'adir'
+    adir.mkdir()
+    latin = home/'latin1'
+    latin.write_bytes(b'echo caf\xe9\n')
+    seen = {}
+    for name, path in (('missing', missing), ('directory', adir), ('not-text', latin)):
+        sh = start(binary, home, path)
+        try:
+            command(sh, b'echo one')
+            command(sh, b'echo two')
+            tty = sh.data['tty']
+            seen[name] = (tty.count(SAID), str(path).encode() in tty)
+        finally:
+            sh.close()
+    sh = start(binary, home, extra={'HISTFILE': None, 'HOME': None})
+    try:
+        command(sh, b'echo one')
+        seen['none-asked'] = (sh.data['tty'].count(SAID), False)
+    finally:
+        sh.close()
+    assert latin.read_bytes() == b'echo caf\xe9\n' and adir.is_dir() and not missing.exists(), seen
+    assert all(seen[k] == (1, True) for k in ('missing', 'directory', 'not-text')), seen
+    assert seen['none-asked'][0] == 0, seen
+
+
+def history_append_fail_said(binary, home):
+    history = home/'history'
+    sh = start(binary, home, history)
+    try:
+        command(sh, b'echo w-0')
+        history.unlink()
+        history.mkdir()
+        command(sh, b'echo w-1')
+        command(sh, b'echo w-2')
+        said = sh.data['tty'].count(SAID)
+        history.rmdir()
+        command(sh, b'echo w-3')
+    finally:
+        sh.close()
+    got = history.read_bytes()
+    assert said == 1, said
+    assert b'echo w-1\necho w-2\necho w-3\n' in got, got
+
+
+def history_start_keeps_file(binary, home):
+    seen = {}
+    for n in (1500, 2000):
+        history = home/f'history-{n}'
+        history.write_bytes(b''.join(b'echo e-%d\n' % i for i in range(1, n + 1)))
+        inode = history.stat().st_ino
+        session(binary, home, history, [], home/f'l-{n}')
+        got = entries(home/f'l-{n}')
+        seen[n] = {'same_inode': history.stat().st_ino == inode, 'oldest': got[:1], 'listed': len(got),
+                   'file_lines': history.read_bytes().count(b'\n')}
+    # below twice HISTSIZE the file is kept as it is; at twice it is cut.
+    # Either way the list is the newest 1000, the `fc` line among them.
+    assert seen[1500] == {'same_inode': True, 'oldest': ['echo e-502'], 'listed': 999,
+                          'file_lines': 1502}, seen
+    assert seen[2000] == {'same_inode': False, 'oldest': ['echo e-1002'], 'listed': 999,
+                          'file_lines': 1002}, seen
+
+
+FRIENDLY_DEFAULT = ['-o', 'friendly', '-o', 'suggest', '-o', 'histsearch', '-o', 'highlight']
+
+
+def friendly_path_case(binary, home, typed, wants, opts, tab):
+    """`$HOME/` under the friendly default's options: the screen's rows
+    after `typed` (and a Tab) hold every one of `wants`."""
+    for d in ('unique-path', 'Pictures', 'Projects'):
+        (home/d).mkdir(exist_ok=True)
+    sh = start(binary, home, opts=opts)
+    try:
+        sh.type(typed + (b'\t' if tab else b''))
+        settle(sh, .3)
+        lines = sh.screen.snapshot(0)
+        assert all(any(w in row for row in lines if row.startswith('| ')) for w in wants), (typed, wants, lines)
+        sh.type(b'\x03')
+        settle(sh)
+    finally:
+        sh.close()
+
+
 def path_case(binary, home, typed, want, extra=None, continuation=None):
     (home/'unique-path').mkdir(exist_ok=True)
     for d in ('absolute path', 'relative path'):
@@ -389,7 +558,13 @@ def main():
             ('history-fc-sub-chain', history_fc_sub_chain), ('history-fc-peer', history_fc_peer),
             ('history-launch-unsynced', history_launch_unsynced), ('history-prompt-unsynced', history_prompt_unsynced),
             ('history-exit-sync', history_exit_sync), ('history-hangup-sync', history_hangup_sync),
-            ('history-hangup-job-sync', history_hangup_job_sync)]
+            ('history-hangup-job-sync', history_hangup_job_sync),
+            ('history-damaged-tail', history_damaged_tail), ('history-damaged-hole', history_damaged_hole),
+            ('history-damaged-appended', history_damaged_appended),
+            ('history-not-history-kept', history_not_history_kept),
+            ('history-unusable-said', history_unusable_said),
+            ('history-append-fail-said', history_append_fail_said),
+            ('history-start-keeps-file', history_start_keeps_file)]
     for name, typed, want in PATHS:
         rows.append((name, lambda b, h, t=typed, w=want: path_case(b, h, t, w)))
     for name, typed, want in [
@@ -402,6 +577,14 @@ def main():
         b, h, b'$HOME/uni', '$HOME/uni', continuation=b"cat <<'EOF'")))
     rows.append(('path-continued-double', lambda b, h: path_case(
         b, h, b'"$HOME/uni', '"$HOME/unique-path/', continuation=b'echo \\')))
+    # the friendly default's options, which the rows above turn partly off
+    rows.append(('path-home-suggest', lambda b, h: friendly_path_case(
+        b, h, b'echo $HOME/uni', ['echo $HOME/unique-path/'], FRIENDLY_DEFAULT, False)))
+    rows.append(('path-home-pager', lambda b, h: friendly_path_case(
+        b, h, b'ls $HOME/P', ['Pictures/', 'Projects/'], FRIENDLY_DEFAULT, True)))
+    rows.append(('path-home-highlight', lambda b, h: friendly_path_case(
+        b, h, b'echo $HOME/uni', ['echo $HOME/unique-path/'],
+        ['-o', 'friendly', '+o', 'suggest', '-o', 'highlight'], True)))
     failed = 0
     for name, row in rows:
         if only not in ('all', name, 'history' if name.startswith('history') else 'paths'):

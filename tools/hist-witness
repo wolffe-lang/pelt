@@ -19,14 +19,15 @@ editor on) with HOME and HISTFILE in a scratch directory, and checks:
             shell has read it, numbered 1 to 5; during the session it is
             cut back to the newest 5 when it reaches twice HISTSIZE
   foreign   a path that cannot be created, and a file that is not text
-            (a NUL byte): the history works in memory, the file is
-            untouched, nothing is said
+            (a NUL byte inside a line): the history works in memory,
+            the file is untouched, and one line names it
   default   HISTFILE unset: $HOME/.sh_history, mode 0600
   cut-default
             HISTSIZE unset: 1001 commands entered keep the newest 1000
             (the oldest listed is the third, the list's own `fc` the
             1000th), the file is not cut below twice that, and the next
-            shell cuts it to the newest 1000 when it reads it
+            shell keeps it as it is when it reads it (a start cuts the
+            file only at twice HISTSIZE too)
 
 Exit 0 when every scenario holds, 1 when one does not, 2 when the
 harness cannot run.
@@ -265,8 +266,11 @@ def s_foreign(pelt, d):
         said2 = sh.said()
     finally:
         sh.close()
-    ok = (mem == b"\techo a\n" and not os.path.exists(nodir) and said1 == b""
-          and listed == b"1\techo b\n" and read(binf) == blob and said2 == b""
+    # one line each, naming the file the history is not kept in
+    ok = (mem == b"\techo a\n" and not os.path.exists(nodir)
+          and said1.count(b"pelt: history:") == 1 and nodir.encode() in said1
+          and listed == b"1\techo b\n" and read(binf) == blob
+          and said2.count(b"pelt: history:") == 1 and binf.encode() in said2
           and rc1 == 0 and rc2 == 0)
     return ok, (f"no directory: fc {mem!r}, said {said1!r}; binary file: fc -l {listed!r}, "
                 f"file kept {read(binf) == blob}, said {said2!r}")
@@ -302,9 +306,8 @@ def s_cut_default(pelt, d):
     two = subprocess.run([pelt, "-i", "+m"], input=b"", env=env, cwd=home,
                          stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=60)
     after_two = read(f) if os.path.exists(f) else b""
-    lines = typed.splitlines(keepends=True)
     ok = (one.returncode == 0 and one.stdout == b"\t: c3\n" and after_one == typed
-          and two.returncode == 0 and after_two == b"".join(lines[2:]))
+          and two.returncode == 0 and after_two == typed)
     return ok, (f"fc -ln 3 3 {one.stdout!r}, rc {one.returncode}; the file after 1002 entries "
                 f"{len(after_one.splitlines())} lines; after the next shell read it "
                 f"{len(after_two.splitlines())} lines, first {after_two.splitlines()[:1]!r}")
