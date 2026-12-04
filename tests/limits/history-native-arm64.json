@@ -1,0 +1,15 @@
+{
+  "schema": "history-native-arm64-exact-v1",
+  "architecture": "Darwin-arm64-native",
+  "compiler_revision": "ee205c208a6d39c0b2a247a15fc117e36e67611e",
+  "baseline_source": "9035325d15119489c26b093cd48d50959e9a4544",
+  "baseline_ceilings": {"func": 143, "eval": 76, "dot": 117, "parens": 7148, "elsechain": 46875},
+  "baseline_exact_function": {"8192": 143, "65000": 1156},
+  "accepted_ceilings": {"func": 151, "eval": 81, "dot": 123, "parens": 7148, "elsechain": 46875},
+  "accepted_exact_function": {"8192": 151, "65000": 1223},
+  "stack_kib": 8192,
+  "run_slow_frame_before": 9280,
+  "run_slow_frame_after": 5904,
+  "comparison": "exact match, not a lower bound or tolerance",
+  "reason": "The read-shadow liveness fix raised the measured native ceilings; the warning-state layout is part of this explicitly prepared foundation."
+}

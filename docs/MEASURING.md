@@ -217,3 +217,19 @@ Two limits showed in the count takes of a route for assignment-only commands tha
 Such a change needs its shared cost measured from a pilot that builds it, and claimed as a line of its own. A plant line cannot hold it.
 
 **The layout controls bound an uncalled function's noise, not a new caller's.** Controls A, D and E add a function nothing calls. Across both takes they moved every row by at most 4 instructions a turn, and never re-made the evaluator. A change that adds a caller to a hot function can reshape that function and its callees in a way no uncalled function does. The controls remain the measure of jitter; a change of that kind must predict its own re-made cost.
+
+
+## Exact native history baseline after the liveness fix
+
+The read-shadow preprocessing helper returns before recursive function dispatch,
+so its by-value shell snapshot is no longer held by `run_slow`. On macOS arm64
+with wolf 0.2.44, the measured `run_slow` frame falls from 9280 to 5904 bytes.
+The explicit foundation also prepares the once-per-shell warning scalar before
+its history behavior is enabled; its padded byte layout does not grow.
+
+The exact frozen native profile is `tests/limits/history-native-arm64.json`.
+At an 8192-KiB stack, function depth rises 143 to 151, eval 76 to 81 and dot
+117 to 123. The exact 65000-KiB function result rises 1156 to 1223. Parentheses
+remain 7148 and else-chains 46875; arithmetic frames and normalized calls stay
+unchanged. The guard compares exact values, not widened tolerances or minima.
+These are measured native-arm64 values, not a release or other-host claim.
