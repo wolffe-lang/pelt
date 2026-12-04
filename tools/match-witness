@@ -19,9 +19,15 @@ def fixture(binary,home,options=()):
         (home/name).write_text('fixture\n')
     (home/'root path').mkdir(exist_ok=True)
     (home/'root path'/'project_notes.txt').write_text('fixture\n')
-    return Shell(binary,home,args=['-o','friendly',*options],cols=120,
-                 env_overrides={'SHELL':'/bin/sh','ROOT':str(home/'root path'),
-                                'ZZVALUE':'variable value','TMPDIR':str(home)})
+    sh=Shell(binary,home,args=['-o','friendly',*options],cols=120,
+             env_overrides={'SHELL':'/bin/sh','ROOT':str(home/'root path'),
+                            'ZZVALUE':'variable value','TMPDIR':str(home)})
+    settle(sh)
+    old=len(sh.data['tty'])
+    sh.type(b'\x0c')
+    sh.until(lambda: b'\x1b[2J' in sh.data['tty'][old:])
+    settle(sh)
+    return sh
 
 
 def insertion(binary,home,typed,expected,output,keys=b'\t'):
@@ -34,6 +40,7 @@ def insertion(binary,home,typed,expected,output,keys=b'\t'):
         sh.command(b'\r');settle(sh)
         assert sh.data['out'][before:]==output,('argv',sh.data['out'][before:],output)
     finally:
+        settle(sh,b'\x03')
         assert sh.close(),'terminal modes not restored'
 
 
