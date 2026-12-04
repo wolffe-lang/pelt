@@ -1537,6 +1537,8 @@ fn want_complete(mut bad: List[str]) {
         exec_only: false,
         lead: false,
         refs: List[CRef](),
+        leaf: 0,
+        leaf_safe: true,
     }
     if comp_unique(v, "ZQV_O", "ZQV_ONE", false, true) != "NE}}\" " {
         (mut bad).push("comp_unique(var) = {comp_unique(v, "ZQV_O", "ZQV_ONE", false, true)}")
@@ -1549,6 +1551,8 @@ fn want_complete(mut bad: List[str]) {
         exec_only: false,
         lead: false,
         refs: List[CRef](),
+        leaf: 0,
+        leaf_safe: true,
     }
     if comp_unique(f, "su", "sub", true, true) != "b/" ||
         comp_unique(f, "su", "sum", false, false) != "m" {
