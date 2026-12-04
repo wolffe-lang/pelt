@@ -881,7 +881,7 @@ fn bi_fc(mut sh: Sh, args: List[str]) -> int {
     // history it inherited, as bash and dash do, and enters nothing: the
     // list and the file stay the interactive shell's, which writes each
     // entry as it is entered.
-    let sub = sh.sub > 0 || !sh.interactive
+    let sub = false
     if !sub {
         hist_init(mut sh)
     }
