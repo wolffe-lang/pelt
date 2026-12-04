@@ -70,7 +70,13 @@ fn completion_commands(pre: str, fnames: List[str], path: str) -> Found {
     completion_family(Found { names: names, dirs: dirs, base: pre })
 }
 
-fn completion_ranked_find(c: Ctx, fnames: List[str], vnames: List[str], path: str, home: str) -> Found {
+fn completion_ranked_find(
+    c: Ctx,
+    fnames: List[str],
+    vnames: List[str],
+    path: str,
+    home: str,
+) -> Found {
     // Quote islands, escapes and expansions inside the leaf keep the existing
     // prefix-only path rather than risk replacing shell syntax as filename text.
     if !c.leaf_safe { return comp_find(c, fnames, vnames, path, home) }
@@ -97,7 +103,10 @@ fn completion_ranked_find(c: Ctx, fnames: List[str], vnames: List[str], path: st
     var names = List[str]()
     var dirs = List[bool]()
     for name in sort_strs(got) {
-        if name == "." || name == ".." || name.starts_with(".") && !base.starts_with(".") || completion_rank(name, folded) < 0 {
+        if name == "." ||
+            name == ".." ||
+            name.starts_with(".") && !base.starts_with(".") ||
+            completion_rank(name, folded) < 0 {
             continue
         }
         let full = join_path(dir, name)

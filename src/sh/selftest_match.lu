@@ -1,7 +1,14 @@
 //! Candidate goldens recorded from controlled fish examples; byte ordering is
 //! pelt's own, ASCII folding only. Prefix-only suggestions remain separate.
 
-fn want_ranked_completion(mut bad: List[str], row: str, line: str, commands: List[str], vars: List[str], expected: str) {
+fn want_ranked_completion(
+    mut bad: List[str],
+    row: str,
+    line: str,
+    commands: List[str],
+    vars: List[str],
+    expected: str,
+) {
     let c = comp_ctx(cps_of(line))
     let found = completion_ranked_find(c, commands, vars, "", "")
     if joined(found.names) != expected {
@@ -10,9 +17,44 @@ fn want_ranked_completion(mut bad: List[str], row: str, line: str, commands: Lis
 }
 
 fn want_completion_matches(mut bad: List[str]) {
-    want_ranked_completion(mut bad, "completion_match_variable", "echo $zzv", List[str](), ["ZZVALUE"], "[ZZVALUE]")
-    want_ranked_completion(mut bad, "completion_match_subsequence", "zzprjnts", ["zzproject_notes", "zzreport"], List[str](), "[zzproject_notes]")
-    want_ranked_completion(mut bad, "completion_match_substring", "notes", ["zzproject_notes", "n_o_t_e_s"], List[str](), "[zzproject_notes]")
-    want_ranked_completion(mut bad, "completion_match_casefold", "ZZREPORT-F", ["zzreport-final"], List[str](), "[zzreport-final]")
-    want_ranked_completion(mut bad, "completion_match_prefix_priority", "zzal", ["zzalpha", "zzalphabet", "ZZALPHA", "xzzalpha", "zz_a_l"], List[str](), "[ZZALPHA][zzalpha][zzalphabet]")
+    want_ranked_completion(
+        mut bad,
+        "completion_match_variable",
+        "echo $zzv",
+        List[str](),
+        ["ZZVALUE"],
+        "[ZZVALUE]",
+    )
+    want_ranked_completion(
+        mut bad,
+        "completion_match_subsequence",
+        "zzprjnts",
+        ["zzproject_notes", "zzreport"],
+        List[str](),
+        "[zzproject_notes]",
+    )
+    want_ranked_completion(
+        mut bad,
+        "completion_match_substring",
+        "notes",
+        ["zzproject_notes", "n_o_t_e_s"],
+        List[str](),
+        "[zzproject_notes]",
+    )
+    want_ranked_completion(
+        mut bad,
+        "completion_match_casefold",
+        "ZZREPORT-F",
+        ["zzreport-final"],
+        List[str](),
+        "[zzreport-final]",
+    )
+    want_ranked_completion(
+        mut bad,
+        "completion_match_prefix_priority",
+        "zzal",
+        ["zzalpha", "zzalphabet", "ZZALPHA", "xzzalpha", "zz_a_l"],
+        List[str](),
+        "[ZZALPHA][zzalpha][zzalphabet]",
+    )
 }
