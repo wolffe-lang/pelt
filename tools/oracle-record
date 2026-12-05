@@ -7,7 +7,7 @@ the case names (dash unless `oracle=bash`), recording whether the
 second opinion agrees. Keys a person wrote in the meta (pending, why,
 args, stdin, mode, oracle) are kept.
 
-The oracle is a program we RUN, never a source we read (ruling #43).
+The oracle is a program we RUN, never a source we read.
 Run it where the oracle of record runs: tests/diff/ORACLE names dash and
 bash by package and by the sha256 of the programs the corpus runs, and
 this refuses (exit 2) unless this host's are exactly those
