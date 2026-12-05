@@ -383,7 +383,7 @@ fn nul_runs_are_damage(bytes: List[byte], from: int) -> bool {
         while j < n && bytes[j] as int == 0 {
             j += 1
         }
-        if j < n && bytes[j] as int != 10 && j % 512 != 0 {
+        if j > i {
             return false
         }
         i = j
