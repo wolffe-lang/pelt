@@ -34,15 +34,15 @@ tier).
          for a defect of pelt's, #32's job notice racing the host, in the
          native tier's session corpus; that leg stays at the merge. The
          macOS release leg caught nothing a linux leg did not, and holds one
-         of the org's five macOS slots for about 20 minutes: the nightly's.
-         ci/tl30-prediction.md.)
+         of the org's five macOS slots for about 20 minutes: the nightly's. The
+         prediction record is in the history at c34932e.)
   pr     any other pull-request run, and a dispatch with `tier` pr: the
          gauntlet and the sessions on linux x86-64 alone, on both compiler
          tiers. Every step builds or runs the same shell, so no path picks
          among them;
          the macOS and aarch64 legs wait for the full tier.
 
-`lane-audit.sh` takes a green `tier full` at the labelled head as the merge
+The merge audit takes a green `tier full` at the labelled head as the merge
 evidence, and a green `tier all` as its superset.
   noop   nothing but the plan and the verdict: a pull request whose changed
          paths are ALL prose, and a `labeled` event for a label other than
@@ -61,7 +61,7 @@ A dispatch with `tier` pr reads the dispatched branch's change against
 trunk (the merge base) exactly as a pull request's, so a plant can ask for
 the pull-request tier without opening one; a path no rule names runs full.
 
-PROSE IS NARROW (RULES, below): notes/ (the lanes' notes and evidence),
+PROSE IS NARROW (RULES, below): notes/ (work notes and evidence),
 docs/ (the plan, and the census `tools/clause-census --markdown` writes and
 nothing reads), README.md, CONTRIBUTING.md and CLAUDE.md. No step of the
 gauntlet reads them, and ci/tiers-test.py trips when a line of tools/ or
