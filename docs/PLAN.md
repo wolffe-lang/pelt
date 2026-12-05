@@ -171,7 +171,7 @@ run there. What is left of M-SH4 ("init's scripts run under it"):
 - a writable tree on PAX for history files, here-documents into
   files, `>` anywhere, and pid files;
 - job control on PAX: process groups, sessions, `tcsetpgrp` and stopped
-  processes are PAX work (a pax lane). It comes after H3e works on
+  processes are PAX work. It comes after H3e works on
   Linux;
 - a terminal on a slow line: a session typed a byte at a time at about
   500 baud already gives the same output (CENSUS.md §3). The line
