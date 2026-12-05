@@ -272,7 +272,7 @@ jobs:
           python3 -I tools/release-cost-diagnostic --validate-log target/release-diagnostic/diagnostic.log
       - name: retain release diagnostic evidence (not a gate)
         id: release_diag_upload
-        if: ${{ always() && !cancelled() && runner.os == 'macOS' && matrix.tier == 'release' && github.event_name == 'workflow_dispatch' && inputs.tier == 'all' }}
+        if: ${{ always() && !cancelled() && steps.release_diag_table.outputs.upload == 'true' && runner.os == 'macOS' && matrix.tier == 'release' && github.event_name == 'workflow_dispatch' && inputs.tier == 'all' }}
         continue-on-error: true
         timeout-minutes: 1
         uses: actions/upload-artifact@v4

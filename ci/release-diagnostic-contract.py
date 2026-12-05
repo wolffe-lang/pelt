@@ -34,7 +34,7 @@ STEPS = {
 ''',
     'upload': '''      - name: retain release diagnostic evidence (not a gate)
         id: release_diag_upload
-        if: ${{ always() && !cancelled() && @SELECT@ }}
+        if: ${{ always() && !cancelled() && steps.release_diag_table.outputs.upload == 'true' && @SELECT@ }}
         continue-on-error: true
         timeout-minutes: 1
         uses: actions/upload-artifact@v4
@@ -136,4 +136,5 @@ def workflow(text):
     assert '        timeout-minutes: 1\n' in selected['upload']
     assert gauntlet.index('id: release_diag_clock') < gauntlet.index('uses: actions/checkout@v4')
     assert gauntlet.index('id: release_diag_table') > gauntlet.index('run: tools/reap-witness')
+    assert gauntlet.index('id: release_diag_upload') > gauntlet.index('id: release_diag_table')
     return selected
