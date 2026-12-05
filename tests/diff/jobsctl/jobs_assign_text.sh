@@ -1,4 +1,4 @@
-# pelt#56 (R-sh20-1: copy dash): a job's text leaves a simple command's
+# pelt#56 (as dash does): a job's text leaves a simple command's
 # assignments out, so an assignment-only command is no text at all, and
 # every redirection has a blank before it
 set -m

@@ -178,7 +178,7 @@ fn prompt_vcs_result(
 
 /// Where the kernel keeps uname(2)'s node name as a file on linux. wolf
 /// 0.2.36 has no call that answers the node name (`os_name` answers the
-/// system's), so pelt reads the same field here (pelt#115, R-sh37-3);
+/// system's), so pelt reads the same field here (pelt#115);
 /// macOS has no `/proc` and PAX does not serve this file, and both fall
 /// through to `/etc/hostname` and the probe.
 const NODE_NAME_FILE: str = "/proc/sys/kernel/hostname"
@@ -211,7 +211,7 @@ fn first_name_line(text: str) -> str {
     ""
 }
 
-/// The prompt's user (pelt#115, R-sh37-2): `$USER`, else `$LOGNAME`, else
+/// The prompt's user (pelt#115): `$USER`, else `$LOGNAME`, else
 /// the effective uid's passwd name, else `?`. An empty value names no one.
 fn prompt_user_pick(user: str, logname: str, passwd: str) -> str {
     if user.len > 0 { return user }
@@ -220,7 +220,7 @@ fn prompt_user_pick(user: str, logname: str, passwd: str) -> str {
     "?"
 }
 
-/// The prompt's host before any program is asked (pelt#115, R-sh37-2):
+/// The prompt's host before any program is asked (pelt#115):
 /// `$HOSTNAME`, else the kernel's node name, else `/etc/hostname`'s name;
 /// "" when none names it (then the `hostname` probe, then `?`).
 fn prompt_host_pick(env: str, node: str, etc: str) -> str {

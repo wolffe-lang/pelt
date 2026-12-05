@@ -7,13 +7,13 @@ pelt on a pseudo-terminal; under four CPUs the step
 
     i=0; while [ $i -lt 8 ]; do true & i=$((i+1)); done; wait; echo …
 
-never answered in 9 of 20 replays (px83, hasu). This is that replay on
-pelt's side: the same steps (`F0`, px83's `shapes-root.keys`, its one
+never answered in 9 of 20 replays (PAX's runs, on a second Linux host). This is
+that replay on pelt's side: the same steps (`F0`, PAX's `shapes-root.keys`, its one
 script operand written into the run's own directory), typed as pax's
 `tools/linux-tty` types them (before step k, wait until the prompt has
 been shown k times; 20 ms a byte; Enter), into a fresh shell each run.
 The shell is started through a link named `sh`, as PAX names it, so
-argv[0] is `sh` (and `friendly` is off by its invocation, ruling #126).
+argv[0] is `sh` (and `friendly` is off by its invocation).
 
 A run is green when every prompt comes and the shell ends with status 0.
 A prompt that does not come within the timeout is a STALL: the shell's
@@ -60,7 +60,7 @@ PROMPT = b"$ "
 
 SCRIPT = "x=$(true; true)\n" * 8 + "echo SHAPE:script-fork-substitution:8\n"
 
-# px83's shapes-root.keys (pax tools/linux-tty's input), the script
+# PAX's shapes-root.keys (pax tools/linux-tty's input), the script
 # operand moved into the run's directory (`{dir}`).
 F0 = [
     ":",

@@ -23,7 +23,7 @@
 //! which means the mask the shell started with, `sh.mask0`.
 //!
 //! **Where the mask cannot be set** — lupin, which refuses `os_umask`
-//! by name (ruling #67 R10), and windows, which has none — `os_umask`
+//! by name, and windows, which has none — `os_umask`
 //! answers `unsupported`, and `umask` says so and answers 2.
 //!
 //! **The symbolic form, as dash answers it.** The mode works on the

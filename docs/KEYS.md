@@ -13,7 +13,7 @@ must be terminals. `set +o friendly` restores the POSIX editor;
 
 The baseline is pelt `70eec14`. The reference programs were run, never read:
 dash **0.5.13.4-1.1**, bash **5.3.20-2**, fish **4.9.3-1**, on a Linux x86-64 development host,
-CPUs 12–15, inside the lane's rootless Arch container. Image id
+CPUs 12–15, inside a rootless Arch container. Image id
 `3ed18d5c7b242c675807f875e43eabf11bdf87f9eebd875fce9e9b1d1bf7297f`,
 digest `sha256:8185e444e45ba166146b244b41f1cba2d7d91f3eddce533a839cc9591e0fa785`.
 `notes/sh28-evidence/logs/` retains `bind -p`, fish `bind` and `stty -a`.
@@ -48,7 +48,7 @@ characters insert themselves; C-V quotes the following byte.
 | C-D | `04` or stty eof | EOF on empty line, otherwise delete character | delete-char / EOF | delete-or-exit | honours stty |
 | C-L | `0c` | clear screen and redraw | clear-screen | clear-screen | editor key |
 | C-C | `03` or stty intr | abandon line, status 130; ignored when INT ignored | interrupt | clear-commandline | honours stty |
-| C-P / Up | `10`, `ESC[A`, `ESCOA` | previous history | previous-history | up-or-search | editor key; fish's filtered history is sh29 |
+| C-P / Up | `10`, `ESC[A`, `ESCOA` | previous history | previous-history | up-or-search | editor key; fish's filtered history is #77 |
 | C-N / Down | `0e`, `ESC[B`, `ESCOB` | next history / saved draft | next-history | down-or-search | editor key |
 | C-R | `12` | incremental backward substring search | reverse-search-history | history-pager | editor wins over default stty rprnt |
 | C-V | `16` or stty lnext | quote next byte | quoted-insert | clipboard paste | honours stty; not fish's clipboard |
@@ -61,7 +61,7 @@ characters insert themselves; C-V quotes the following byte.
 
 These are terminal actions while a foreground job, rather than the line
 editor, owns the terminal. They are not new friendly key bindings. The
-saved terminal mode is restored before a command runs (sh17/sh18's job
+saved terminal mode is restored before a command runs (#31/sh18's job
 sessions and the current job-control sessions cover the separation).
 
 | key / stty character | bytes by default | at the prompt | with a foreground job | verdict |
@@ -99,7 +99,7 @@ vi commands. Counts apply where XCU defines them.
 | `[number]v` | edit line/history through vi and fc | bash vi | XCU |
 | `#`, CR/LF, C-L | comment and accept; accept; redraw | bash vi | XCU |
 | `=`, `\\`, `*` | list / complete / expand pathname bigword | bash vi | XCU |
-| `@letter` | named alias `_letter` command | no enabled aliases in original sh11 path | existing path; alias integration not this lane |
+| `@letter` | named alias `_letter` command | no enabled aliases in original #22 path | existing path; alias integration not in this change |
 
 ## Friendly additions
 
@@ -167,7 +167,7 @@ Every mode is restored before a command, job or child runs.
 | erase | DEL | backward erase | honoured |
 | kill | C-U | kill to beginning | honoured |
 | eof | C-D | EOF only on empty line, otherwise delete | honoured |
-| eol / eol2 | undefined | not exposed by pinned API; printable assigned values are ordinary text | missing; issue text in lane evidence |
+| eol / eol2 | undefined | not exposed by pinned API; printable assigned values are ordinary text | missing; issue text in the change's evidence |
 | swtch | undefined | no editor action; no Linux job-control switch | ignored / platform legacy |
 | start / stop | C-Q / C-S | FLOW disabled while editing; bytes consumed without flow control | passed through line discipline to editor, ignored there |
 | susp | C-Z | no suspension at prompt; restored for foreground jobs | ignored at prompt |
@@ -194,75 +194,75 @@ is spawned at a prompt.
 | accept-line | `\C-j` / `\C-m` | Enter | see fish inventory | present at baseline; aliases/terminal precedence as above |
 | backward-char | `\C-b` / `\eOD` / `\e[D` | C-b / Left | same named action | present at baseline; aliases/terminal precedence as above |
 | backward-delete-char | `\C-h` / `\C-?` | Backspace / C-h | same named action | present at baseline; aliases/terminal precedence as above |
-| backward-kill-line | `\C-x\C-?` | — | same named action | not this lane: C-x Rubout alias not added; C-u supplies this edit |
+| backward-kill-line | `\C-x\C-?` | — | same named action | not in this change: C-x Rubout alias not added; C-u supplies this edit |
 | backward-kill-word | `\e\C-h` / `\e\C-?` | M-Backspace | same named action | present at baseline; aliases/terminal precedence as above |
 | backward-word | `\e\e[D` / `\e[1;3D` / `\e[1;5D` / `\e[5D` / `\eb` | M-b / Ctrl-Left | see fish inventory | present at baseline; aliases/terminal precedence as above |
 | beginning-of-history | `\e<` / `\e[5~` | M-< / PageUp | same named action | friendly addition; terminal precedence as above |
 | beginning-of-line | `\C-a` / `\eOH` / `\e[1~` / `\e[7~` / `\e[H` | C-a / Home | same named action | present at baseline; aliases/terminal precedence as above |
-| bracketed-paste-begin | `\e[200~` | — | see fish inventory | not this lane: paste protocol is not this lane; control-safe paste needs its own sessions |
-| call-last-kbd-macro | `\C-xe` | — | see fish inventory | not this lane: keyboard macro recording/replay is not this lane |
+| bracketed-paste-begin | `\e[200~` | — | see fish inventory | not in this change: paste protocol is not in this change; control-safe paste needs its own sessions |
+| call-last-kbd-macro | `\C-xe` | — | see fish inventory | not in this change: keyboard macro recording/replay is not in this change |
 | capitalize-word | `\ec` | M-c | same named action | friendly addition; terminal precedence as above |
 | character-search | `\C-]` | C-] | see fish inventory | friendly addition; terminal precedence as above |
 | character-search-backward | `\e\C-]` | M-C-] | see fish inventory | friendly addition; terminal precedence as above |
-| clear-display | `\e\C-l` | — | see fish inventory | not this lane: scrollback erase is not portable to the PAX target; C-l redraws the screen |
+| clear-display | `\e\C-l` | — | see fish inventory | not in this change: scrollback erase is not portable to the PAX target; C-l redraws the screen |
 | clear-screen | `\C-l` | C-l | see fish inventory | present at baseline; aliases/terminal precedence as above |
 | complete | `\C-i` / `\e\e` | Tab | same named action | present at baseline; aliases/terminal precedence as above |
-| complete-command | `\e!` | — | see fish inventory | not this lane: specialised completion chord not added; Tab and vi =/\/* are available |
-| complete-filename | `\e/` | — | see fish inventory | not this lane: specialised completion chord not added; Tab and vi =/\/* are available |
-| complete-hostname | `\e@` | — | see fish inventory | not this lane: specialised completion chord not added; Tab and vi =/\/* are available |
-| complete-into-braces | `\e{` | — | see fish inventory | not this lane: specialised completion chord not added; Tab and vi =/\/* are available |
-| complete-username | `\e~` | — | see fish inventory | not this lane: specialised completion chord not added; Tab and vi =/\/* are available |
-| complete-variable | `\e$` | — | see fish inventory | not this lane: specialised completion chord not added; Tab and vi =/\/* are available |
+| complete-command | `\e!` | — | see fish inventory | not in this change: specialised completion chord not added; Tab and vi =/\/* are available |
+| complete-filename | `\e/` | — | see fish inventory | not in this change: specialised completion chord not added; Tab and vi =/\/* are available |
+| complete-hostname | `\e@` | — | see fish inventory | not in this change: specialised completion chord not added; Tab and vi =/\/* are available |
+| complete-into-braces | `\e{` | — | see fish inventory | not in this change: specialised completion chord not added; Tab and vi =/\/* are available |
+| complete-username | `\e~` | — | see fish inventory | not in this change: specialised completion chord not added; Tab and vi =/\/* are available |
+| complete-variable | `\e$` | — | see fish inventory | not in this change: specialised completion chord not added; Tab and vi =/\/* are available |
 | delete-char | `\C-d` / `\e[3~` | C-d / Delete | same named action | present at baseline; aliases/terminal precedence as above |
 | delete-horizontal-space | `\e\\` | M-\ | see fish inventory | friendly addition; terminal precedence as above |
 | digit-argument | `\e-` / `\e0` / `\e1` / `\e2` / `\e3` / `\e4` / `\e5` / `\e6` / `\e7` / `\e8` / `\e9` | M-digits / M-- | see fish inventory | friendly addition; terminal precedence as above |
-| display-shell-version | `\C-x\C-v` | — | see fish inventory | not this lane: version-display chord, not an edit; no inputrc interpreter |
-| do-lowercase-version | `\C-xA` / `\C-xB` / `\C-xC` / `\C-xD` / `\C-xE` / `\C-xF` / `\C-xG` / `\C-xH` / `\C-xI` / `\C-xJ` / `\C-xK` / `\C-xL` / `\C-xM` / `\C-xN` / `\C-xO` / `\C-xP` / `\C-xQ` / `\C-xR` / `\C-xS` / `\C-xT` / `\C-xU` / `\C-xV` / `\C-xW` / `\C-xX` / `\C-xY` / `\C-xZ` / `\eA` / `\eB` / `\eC` / `\eD` / `\eE` / `\eF` / `\eG` / `\eH` / `\eI` / `\eJ` / `\eK` / `\eL` / `\eM` / `\eN` / `\eP` / `\eQ` / `\eR` / `\eS` / `\eT` / `\eU` / `\eV` / `\eW` / `\eX` / `\eY` / `\eZ` | — | see fish inventory | not this lane: partial: M-uppercase aliases work; C-x uppercase dispatch is not added |
+| display-shell-version | `\C-x\C-v` | — | see fish inventory | not in this change: version-display chord, not an edit; no inputrc interpreter |
+| do-lowercase-version | `\C-xA` / `\C-xB` / `\C-xC` / `\C-xD` / `\C-xE` / `\C-xF` / `\C-xG` / `\C-xH` / `\C-xI` / `\C-xJ` / `\C-xK` / `\C-xL` / `\C-xM` / `\C-xN` / `\C-xO` / `\C-xP` / `\C-xQ` / `\C-xR` / `\C-xS` / `\C-xT` / `\C-xU` / `\C-xV` / `\C-xW` / `\C-xX` / `\C-xY` / `\C-xZ` / `\eA` / `\eB` / `\eC` / `\eD` / `\eE` / `\eF` / `\eG` / `\eH` / `\eI` / `\eJ` / `\eK` / `\eL` / `\eM` / `\eN` / `\eP` / `\eQ` / `\eR` / `\eS` / `\eT` / `\eU` / `\eV` / `\eW` / `\eX` / `\eY` / `\eZ` | — | see fish inventory | not in this change: partial: M-uppercase aliases work; C-x uppercase dispatch is not added |
 | downcase-word | `\el` | M-l | see fish inventory | friendly addition; terminal precedence as above |
-| dynamic-complete-history | `\e\C-i` | — | see fish inventory | not this lane: specialised completion chord not added; Tab and vi =/\/* are available |
-| edit-and-execute-command | `\C-x\C-e` | — | see fish inventory | not this lane: use fc (or vi v); no new C-x C-e launch path |
-| end-kbd-macro | `\C-x)` | — | see fish inventory | not this lane: keyboard macro recording/replay is not this lane |
+| dynamic-complete-history | `\e\C-i` | — | see fish inventory | not in this change: specialised completion chord not added; Tab and vi =/\/* are available |
+| edit-and-execute-command | `\C-x\C-e` | — | see fish inventory | not in this change: use fc (or vi v); no new C-x C-e launch path |
+| end-kbd-macro | `\C-x)` | — | see fish inventory | not in this change: keyboard macro recording/replay is not in this change |
 | end-of-history | `\e>` / `\e[6~` | M-> / PageDown | same named action | friendly addition; terminal precedence as above |
 | end-of-line | `\C-e` / `\eOF` / `\e[4~` / `\e[8~` / `\e[F` | C-e / End | same named action | present at baseline; aliases/terminal precedence as above |
 | exchange-point-and-mark | `\C-x\C-x` | C-x C-x | see fish inventory | friendly addition; terminal precedence as above |
-| execute-named-command | `\ex` | — | see fish inventory | not this lane: requires named command dispatch/rebinding; read-only bindings only |
+| execute-named-command | `\ex` | — | see fish inventory | not in this change: requires named command dispatch/rebinding; read-only bindings only |
 | forward-char | `\C-f` / `\eOC` / `\e[C` | C-f / Right | same named action | present at baseline; aliases/terminal precedence as above |
-| forward-search-history | `\C-s` | — | see fish inventory | not this lane: forward incremental/history UI is the autosuggestion phase |
+| forward-search-history | `\C-s` | — | see fish inventory | not in this change: forward incremental/history UI is the autosuggestion phase |
 | forward-word | `\e\e[C` / `\e[1;3C` / `\e[1;5C` / `\e[5C` / `\ef` | M-f / Ctrl-Right | see fish inventory | present at baseline; aliases/terminal precedence as above |
-| glob-complete-word | `\eg` | — | see fish inventory | not this lane: specialised completion chord not added; Tab and vi =/\/* are available |
-| glob-expand-word | `\C-x*` | — | see fish inventory | not this lane: specialised completion chord not added; Tab and vi =/\/* are available |
-| glob-list-expansions | `\C-xg` | — | see fish inventory | not this lane: specialised completion chord not added; Tab and vi =/\/* are available |
-| history-expand-line | `\e^` | — | see fish inventory | not this lane: line/history expansion is not added; POSIX expansion still happens when accepted |
+| glob-complete-word | `\eg` | — | see fish inventory | not in this change: specialised completion chord not added; Tab and vi =/\/* are available |
+| glob-expand-word | `\C-x*` | — | see fish inventory | not in this change: specialised completion chord not added; Tab and vi =/\/* are available |
+| glob-list-expansions | `\C-xg` | — | see fish inventory | not in this change: specialised completion chord not added; Tab and vi =/\/* are available |
+| history-expand-line | `\e^` | — | see fish inventory | not in this change: line/history expansion is not added; POSIX expansion still happens when accepted |
 | insert-comment | `\e#` | M-# | see fish inventory | friendly addition; terminal precedence as above |
-| insert-completions | `\e*` | — | see fish inventory | not this lane: specialised completion chord not added; Tab and vi =/\/* are available |
+| insert-completions | `\e*` | — | see fish inventory | not in this change: specialised completion chord not added; Tab and vi =/\/* are available |
 | insert-last-argument | `\e.` / `\e_` | M-. / M-_ | see fish inventory | friendly addition; terminal precedence as above |
 | kill-line | `\C-k` | C-k | same named action | present at baseline; aliases/terminal precedence as above |
 | kill-word | `\e[3;5~` / `\ed` | M-d | same named action | present at baseline; aliases/terminal precedence as above |
 | next-history | `\C-n` / `\eOB` / `\e[B` | C-n / Down | see fish inventory | present at baseline; aliases/terminal precedence as above |
-| non-incremental-forward-search-history | `\en` | — | see fish inventory | not this lane: vi ?/n/N and C-r cover this pass; extra emacs search not added |
-| non-incremental-reverse-search-history | `\ep` | — | see fish inventory | not this lane: vi / and C-r cover this pass; extra emacs search not added |
-| operate-and-get-next | `\C-o` | — | see fish inventory | not this lane: default C-o overlaps discard; operation-and-next command not added |
-| possible-command-completions | `\C-x!` | — | see fish inventory | not this lane: specialised completion chord not added; Tab and vi =/\/* are available |
-| possible-completions | `\e=` / `\e?` | — | see fish inventory | not this lane: specialised completion chord not added; Tab and vi =/\/* are available |
-| possible-filename-completions | `\C-x/` | — | see fish inventory | not this lane: specialised completion chord not added; Tab and vi =/\/* are available |
-| possible-hostname-completions | `\C-x@` | — | see fish inventory | not this lane: specialised completion chord not added; Tab and vi =/\/* are available |
-| possible-username-completions | `\C-x~` | — | see fish inventory | not this lane: specialised completion chord not added; Tab and vi =/\/* are available |
-| possible-variable-completions | `\C-x$` | — | see fish inventory | not this lane: specialised completion chord not added; Tab and vi =/\/* are available |
+| non-incremental-forward-search-history | `\en` | — | see fish inventory | not in this change: vi ?/n/N and C-r cover this pass; extra emacs search not added |
+| non-incremental-reverse-search-history | `\ep` | — | see fish inventory | not in this change: vi / and C-r cover this pass; extra emacs search not added |
+| operate-and-get-next | `\C-o` | — | see fish inventory | not in this change: default C-o overlaps discard; operation-and-next command not added |
+| possible-command-completions | `\C-x!` | — | see fish inventory | not in this change: specialised completion chord not added; Tab and vi =/\/* are available |
+| possible-completions | `\e=` / `\e?` | — | see fish inventory | not in this change: specialised completion chord not added; Tab and vi =/\/* are available |
+| possible-filename-completions | `\C-x/` | — | see fish inventory | not in this change: specialised completion chord not added; Tab and vi =/\/* are available |
+| possible-hostname-completions | `\C-x@` | — | see fish inventory | not in this change: specialised completion chord not added; Tab and vi =/\/* are available |
+| possible-username-completions | `\C-x~` | — | see fish inventory | not in this change: specialised completion chord not added; Tab and vi =/\/* are available |
+| possible-variable-completions | `\C-x$` | — | see fish inventory | not in this change: specialised completion chord not added; Tab and vi =/\/* are available |
 | previous-history | `\C-p` / `\eOA` / `\e[A` | C-p / Up | see fish inventory | present at baseline; aliases/terminal precedence as above |
 | quoted-insert | `\C-q` / `\C-v` / `\e[2~` | C-v / stty lnext | see fish inventory | present at baseline; aliases/terminal precedence as above |
-| re-read-init-file | `\C-x\C-r` | — | see fish inventory | not this lane: no inputrc language; bindings is read-only |
+| re-read-init-file | `\C-x\C-r` | — | see fish inventory | not in this change: no inputrc language; bindings is read-only |
 | reverse-search-history | `\C-r` | C-r | see fish inventory | present at baseline; aliases/terminal precedence as above |
 | revert-line | `\e\C-r` / `\er` | M-r | see fish inventory | friendly addition; terminal precedence as above |
 | self-insert | ` ` / `!` / `\"` / `#` / `$` / `%` / `&` / `'` / `(` / `)` / `*` / `+` / `,` / `-` / `.` / `/` / `0` / `1` / `2` / `3` / `4` / `5` / `6` / `7` / `8` / `9` / `:` / `;` / `<` / `=` / `>` / `?` / `@` / `A` / `B` / `C` / `D` / `E` / `F` / `G` / `H` / `I` / `J` / `K` / `L` / `M` / `N` / `O` / `P` / `Q` / `R` / `S` / `T` / `U` / `V` / `W` / `X` / `Y` / `Z` / `[` / `\\` / `]` / `^` / `_` / ``` / `a` / `b` / `c` / `d` / `e` / `f` / `g` / `h` / `i` / `j` / `k` / `l` / `m` / `n` / `o` / `p` / `q` / `r` / `s` / `t` / `u` / `v` / `w` / `x` / `y` / `z` / `{` / `\|` / `}` / `~` / `\200` / `\201` / `\202` / `\203` / `\204` / `\205` / `\206` / `\207` / `\210` / `\211` / `\212` / `\213` / `\214` / `\215` / `\216` / `\217` / `\220` / `\221` / `\222` / `\223` / `\224` / `\225` / `\226` / `\227` / `\230` / `\231` / `\232` / `\233` / `\234` / `\235` / `\236` / `\237` / `\240` / `\241` / `\242` / `\243` / `\244` / `\245` / `\246` / `\247` / `\250` / `\251` / `\252` / `\253` / `\254` / `\255` / `\256` / `\257` / `\260` / `\261` / `\262` / `\263` / `\264` / `\265` / `\266` / `\267` / `\270` / `\271` / `\272` / `\273` / `\274` / `\275` / `\276` / `\277` / `\300` / `\301` / `\302` / `\303` / `\304` / `\305` / `\306` / `\307` / `\310` / `\311` / `\312` / `\313` / `\314` / `\315` / `\316` / `\317` / `\320` / `\321` / `\322` / `\323` / `\324` / `\325` / `\326` / `\327` / `\330` / `\331` / `\332` / `\333` / `\334` / `\335` / `\336` / `\337` / `\340` / `\341` / `\342` / `\343` / `\344` / `\345` / `\346` / `\347` / `\350` / `\351` / `\352` / `\353` / `\354` / `\355` / `\356` / `\357` / `\360` / `\361` / `\362` / `\363` / `\364` / `\365` / `\366` / `\367` / `\370` / `\371` / `\372` / `\373` / `\374` / `\375` / `\376` / `\377` | printable UTF-8 | same named action | present at baseline; aliases/terminal precedence as above |
 | set-mark | `\C-@` / `\e ` | C-@ / M-Space | see fish inventory | friendly addition; terminal precedence as above |
-| shell-backward-word | `\e\C-b` | — | see fish inventory | not this lane: shell-token editing family not added; ordinary word editing is available |
-| shell-expand-line | `\e\C-e` | — | see fish inventory | not this lane: line/history expansion is not added; POSIX expansion still happens when accepted |
-| shell-forward-word | `\e\C-f` | — | see fish inventory | not this lane: shell-token editing family not added; ordinary word editing is available |
-| shell-kill-word | `\e\C-d` | — | see fish inventory | not this lane: shell-token editing family not added; ordinary word editing is available |
-| shell-transpose-words | `\e\C-t` | — | see fish inventory | not this lane: shell-token editing family not added; ordinary word editing is available |
-| spell-correct-word | `\C-xs` | — | see fish inventory | not this lane: no spelling oracle or dictionary subsystem in this pass |
-| start-kbd-macro | `\C-x(` | — | see fish inventory | not this lane: keyboard macro recording/replay is not this lane |
-| tilde-expand | `\e&` | — | see fish inventory | not this lane: line/history expansion is not added; POSIX expansion still happens when accepted |
+| shell-backward-word | `\e\C-b` | — | see fish inventory | not in this change: shell-token editing family not added; ordinary word editing is available |
+| shell-expand-line | `\e\C-e` | — | see fish inventory | not in this change: line/history expansion is not added; POSIX expansion still happens when accepted |
+| shell-forward-word | `\e\C-f` | — | see fish inventory | not in this change: shell-token editing family not added; ordinary word editing is available |
+| shell-kill-word | `\e\C-d` | — | see fish inventory | not in this change: shell-token editing family not added; ordinary word editing is available |
+| shell-transpose-words | `\e\C-t` | — | see fish inventory | not in this change: shell-token editing family not added; ordinary word editing is available |
+| spell-correct-word | `\C-xs` | — | see fish inventory | not in this change: no spelling oracle or dictionary subsystem in this pass |
+| start-kbd-macro | `\C-x(` | — | see fish inventory | not in this change: keyboard macro recording/replay is not in this change |
+| tilde-expand | `\e&` | — | see fish inventory | not in this change: line/history expansion is not added; POSIX expansion still happens when accepted |
 | transpose-chars | `\C-t` | C-t | same named action | friendly addition; terminal precedence as above |
 | transpose-words | `\et` | M-t | same named action | friendly addition; terminal precedence as above |
 | undo | `\C-x\C-u` / `\C-_` | C-_ / C-x C-u | same named action | friendly addition; terminal precedence as above |
@@ -271,7 +271,7 @@ is spawned at a prompt.
 | upcase-word | `\eu` | M-u | same named action | friendly addition; terminal precedence as above |
 | yank | `\C-y` | C-y | same named action | present at baseline; aliases/terminal precedence as above |
 | yank-last-arg | `\e.` / `\e_` | M-. / M-_ | see fish inventory | friendly addition; terminal precedence as above |
-| yank-nth-arg | `\e\C-y` | — | see fish inventory | not this lane: use M-n M-.; the M-C-y alias is not bound |
+| yank-nth-arg | `\e\C-y` | — | see fish inventory | not in this change: use M-n M-.; the M-C-y alias is not bound |
 | yank-pop | `\ey` | M-y | same named action | friendly addition; terminal precedence as above |
 
 ## Complete fish default inventory
@@ -284,8 +284,8 @@ All **95** measured default rows follow. Of the distinct command payloads, **28*
 | alt-y | yank-pop | M-y | action or basic equivalent present; stty precedence applies |
 | right | forward-char | C-f / Right | action or basic equivalent present; stty precedence applies |
 | left | backward-char | C-b / Left | action or basic equivalent present; stty precedence applies |
-| ctrl-right | forward-token | — | not this lane: fish helper/token/completion UI action; no equivalent claimed |
-| ctrl-left | backward-token | — | not this lane: fish helper/token/completion UI action; no equivalent claimed |
+| ctrl-right | forward-token | — | not in this change: fish helper/token/completion UI action; no equivalent claimed |
+| ctrl-left | backward-token | — | not in this change: fish helper/token/completion UI action; no equivalent claimed |
 | pageup | beginning-of-history | M-< / PageUp | pelt uses readline history ends; fish contextual observation above |
 | pagedown | end-of-history | M-> / PageDown | pelt uses readline history ends; fish contextual observation above |
 | ctrl-x | fish_clipboard_copy | — | no clipboard integration; PAX needs a portable policy first |
@@ -296,11 +296,11 @@ All **95** measured default rows follow. Of the distinct command payloads, **28*
 | ctrl-i | complete | Tab | action or basic equivalent present; stty precedence applies |
 | ctrl-s | pager-toggle-search | — | fish filtered history/pager is the autosuggestion/completion campaign, not this pass |
 | shift-tab | complete-and-search | — | fish filtered history/pager is the autosuggestion/completion campaign, not this pass |
-| shift-delete | history-delete or backward-delete-char | — | not this lane: fish helper/token/completion UI action; no equivalent claimed |
+| shift-delete | history-delete or backward-delete-char | — | not in this change: fish helper/token/completion UI action; no equivalent claimed |
 | down | down-or-search | C-n / Down | fish filtered history/pager is the autosuggestion/completion campaign, not this pass |
 | up | up-or-search | C-p / Up | fish filtered history/pager is the autosuggestion/completion campaign, not this pass |
-| shift-right | forward-bigword | — | not this lane: fish helper/token/completion UI action; no equivalent claimed |
-| shift-left | backward-bigword | — | not this lane: fish helper/token/completion UI action; no equivalent claimed |
+| shift-right | forward-bigword | — | not in this change: fish helper/token/completion UI action; no equivalent claimed |
+| shift-left | backward-bigword | — | not in this change: fish helper/token/completion UI action; no equivalent claimed |
 | alt-b | prevd-or-backward-word | M-b / Ctrl-Left | word motion only; no directory-history action |
 | alt-f | nextd-or-forward-word | M-f / Ctrl-Right | word motion only; no directory-history action |
 | alt-right | nextd-or-forward-word | M-f / Ctrl-Right | word motion only; no directory-history action |
@@ -308,26 +308,26 @@ All **95** measured default rows follow. Of the distinct command payloads, **28*
 | alt-left | prevd-or-backward-word | M-b / Ctrl-Left | word motion only; no directory-history action |
 | e[1;9D | prevd-or-backward-word | M-b / Ctrl-Left | word motion only; no directory-history action |
 | alt-up | history-token-search-backward | M-. / M-_ | pelt M-. walks lines and selects their last words, not fish token-search UI |
-| alt-down | history-token-search-forward | — | not this lane: fish helper/token/completion UI action; no equivalent claimed |
+| alt-down | history-token-search-forward | — | not in this change: fish helper/token/completion UI action; no equivalent claimed |
 | e[1;9A | history-token-search-backward | M-. / M-_ | pelt M-. walks lines and selects their last words, not fish token-search UI |
-| e[1;9B | history-token-search-forward | — | not this lane: fish helper/token/completion UI action; no equivalent claimed |
+| e[1;9B | history-token-search-forward | — | not in this change: fish helper/token/completion UI action; no equivalent claimed |
 | alt-. | history-token-search-backward | M-. / M-_ | pelt M-. walks lines and selects their last words, not fish token-search UI |
-| alt-l | __fish_list_current_token | — | not this lane: fish helper/token/completion UI action; no equivalent claimed |
-| alt-o | __fish_preview_current_file | — | not this lane: fish helper/token/completion UI action; no equivalent claimed |
-| alt-w | __fish_whatis_current_token | — | not this lane: fish helper/token/completion UI action; no equivalent claimed |
-| ctrl-l | status test-terminal-feature scroll-content-up && commandline -f scrollback-push clear-screen | — | not this lane: fish helper/token/completion UI action; no equivalent claimed |
+| alt-l | __fish_list_current_token | — | not in this change: fish helper/token/completion UI action; no equivalent claimed |
+| alt-o | __fish_preview_current_file | — | not in this change: fish helper/token/completion UI action; no equivalent claimed |
+| alt-w | __fish_whatis_current_token | — | not in this change: fish helper/token/completion UI action; no equivalent claimed |
+| ctrl-l | status test-terminal-feature scroll-content-up && commandline -f scrollback-push clear-screen | — | not in this change: fish helper/token/completion UI action; no equivalent claimed |
 | ctrl-c | clear-commandline | C-g | action or basic equivalent present; stty precedence applies |
-| ctrl-u | backward-kill-line | — | not this lane: fish helper/token/completion UI action; no equivalent claimed |
+| ctrl-u | backward-kill-line | — | not in this change: fish helper/token/completion UI action; no equivalent claimed |
 | ctrl-k | kill-line | C-k | action or basic equivalent present; stty precedence applies |
 | ctrl-w | backward-kill-path-component | C-w / stty werase | pelt C-w is stty werase, blanks rather than path components |
 | end | end-of-line | C-e / End | action or basic equivalent present; stty precedence applies |
 | home | beginning-of-line | C-a / Home | action or basic equivalent present; stty precedence applies |
-| alt-d | if test "$(commandline; printf .)" = \\n.; __fish_echo dirh; else; commandline -f kill-word; end | — | not this lane: fish helper/token/completion UI action; no equivalent claimed |
+| alt-d | if test "$(commandline; printf .)" = \\n.; __fish_echo dirh; else; commandline -f kill-word; end | — | not in this change: fish helper/token/completion UI action; no equivalent claimed |
 | ctrl-d | delete-or-exit | C-d / Delete | action or basic equivalent present; stty precedence applies |
-| alt-s | for cmd in sudo doas please run0; if command -q $cmd; fish_commandline_prepend $cmd; break; end; end | — | not this lane: fish helper/token/completion UI action; no equivalent claimed |
-| f1 | __fish_man_page | — | not this lane: fish helper/token/completion UI action; no equivalent claimed |
-| alt-h | __fish_man_page | — | not this lane: fish helper/token/completion UI action; no equivalent claimed |
-| alt-p | __fish_paginate | — | not this lane: fish helper/token/completion UI action; no equivalent claimed |
+| alt-s | for cmd in sudo doas please run0; if command -q $cmd; fish_commandline_prepend $cmd; break; end; end | — | not in this change: fish helper/token/completion UI action; no equivalent claimed |
+| f1 | __fish_man_page | — | not in this change: fish helper/token/completion UI action; no equivalent claimed |
+| alt-h | __fish_man_page | — | not in this change: fish helper/token/completion UI action; no equivalent claimed |
+| alt-p | __fish_paginate | — | not in this change: fish helper/token/completion UI action; no equivalent claimed |
 | alt-# | __fish_toggle_comment_commandline | — | M-# comments and accepts, rather than toggling in place |
 | alt-e | edit_command_buffer | — | use fc or vi v; no fish external-editor chord |
 | alt-v | edit_command_buffer | — | use fc or vi v; no fish external-editor chord |
@@ -341,7 +341,7 @@ All **95** measured default rows follow. Of the distinct command payloads, **28*
 | shift-enter | commandline -i \\n (commandline --search-field >/dev/null && echo --search-field) expand-abbr | — | abbreviations/completion phase, not this pass |
 | alt-enter | commandline -i \\n (commandline --search-field >/dev/null && echo --search-field) expand-abbr | — | abbreviations/completion phase, not this pass |
 | ) | self-insert expand-abbr | — | abbreviations/completion phase, not this pass |
-| ctrl-space | test -n "$(commandline)" && commandline -i " " (commandline --search-field >/dev/null && echo --search-field) | — | not this lane: fish helper/token/completion UI action; no equivalent claimed |
+| ctrl-space | test -n "$(commandline)" && commandline -i " " (commandline --search-field >/dev/null && echo --search-field) | — | not in this change: fish helper/token/completion UI action; no equivalent claimed |
 | shift-space | commandline -i " " (commandline --search-field >/dev/null && echo --search-field) expand-abbr | — | abbreviations/completion phase, not this pass |
 | enter | execute | Enter | action or basic equivalent present; stty precedence applies |
 | ctrl-j | execute | Enter | action or basic equivalent present; stty precedence applies |
@@ -362,16 +362,16 @@ All **95** measured default rows follow. Of the distinct command payloads, **28*
 | ctrl-/ | undo | C-_ / C-x C-u | action or basic equivalent present; stty precedence applies |
 | ctrl-_ | undo | C-_ / C-x C-u | action or basic equivalent present; stty precedence applies |
 | ctrl-z | undo | C-_ / C-x C-u | pelt honours prompt suspend policy (ignored); undo is C-_ |
-| ctrl-shift-z | redo | — | not this lane: undo only |
-| alt-/ | redo | — | not this lane: undo only |
+| ctrl-shift-z | redo | — | not in this change: undo only |
+| alt-/ | redo | — | not in this change: undo only |
 | alt-t | transpose-words | M-t | action or basic equivalent present; stty precedence applies |
 | alt-u | upcase-word | M-u | action or basic equivalent present; stty precedence applies |
 | alt-c | capitalize-word | M-c | action or basic equivalent present; stty precedence applies |
 | alt-backspace | backward-kill-word | M-Backspace | action or basic equivalent present; stty precedence applies |
 | ctrl-alt-h | backward-kill-word | M-Backspace | action or basic equivalent present; stty precedence applies |
-| ctrl-backspace | backward-kill-token | — | not this lane: fish helper/token/completion UI action; no equivalent claimed |
+| ctrl-backspace | backward-kill-token | — | not in this change: fish helper/token/completion UI action; no equivalent claimed |
 | alt-delete | kill-word | M-d | action or basic equivalent present; stty precedence applies |
-| ctrl-delete | kill-token | — | not this lane: fish helper/token/completion UI action; no equivalent claimed |
+| ctrl-delete | kill-token | — | not in this change: fish helper/token/completion UI action; no equivalent claimed |
 | alt-< | beginning-of-buffer | C-a / Home | action or basic equivalent present; stty precedence applies |
 | alt-> | end-of-buffer | C-e / End | action or basic equivalent present; stty precedence applies |
 | ctrl-r | history-pager | — | fish filtered history/pager is the autosuggestion/completion campaign, not this pass |
@@ -396,7 +396,7 @@ measured Alt+Shift+a emits nothing.
 | M-. | ESC then `.`; direct Alt follows the measured left-Alt prefix family (alt-a/alt-z); dot chord not individually measured | yes |
 | M-_ | ESC then `_`; direct shifted Alt chord not established | yes |
 | M-y / M-t / M-u / M-l / M-c / M-r | ESC then letter; same measured left-Alt letter-prefix family; upper-case aliases can use sequential ESC then shifted letter | yes |
-| C-t | control byte 14; numeric Alt-keypad entry can deliver byte 20 decimal; direct C-t not individually in px70 rows | yes |
+| C-t | control byte 14; numeric Alt-keypad entry can deliver byte 20 decimal; direct C-t not individually in PAX's rows | yes |
 | C-_ | control byte 1f; numeric entry can deliver 31 decimal; direct chord not individually measured | yes |
 | C-x C-u / C-x C-x | bytes 18 15 / 18 18; numeric entry mechanism can deliver these control bytes; direct chords not individually measured | yes |
 | M-< / M-> | sequential ESC then `<` / `>`; shifted Alt chords not established | yes |
@@ -412,7 +412,7 @@ measured Alt+Shift+a emits nothing.
 
 ## Follow-on boundaries
 
-- Since sh34 (wolf 0.2.36, wolf-lang#904) argv[0] is read as bytes
+- Since #103 (wolf 0.2.36, wolf-lang#904) argv[0] is read as bytes
   (`env_args_bytes`): basename `sh` is a hard disable, as `--posix` is,
   and friendly is on by default everywhere else at a terminal prompt.
 - Autosuggestions must keep all shadow text out of the edit buffer. Keep
@@ -503,7 +503,7 @@ uses an ellipsis and does not wrap in the measured case; pelt truncates
 without an ellipsis. No prefix-of-a-word history fallback appeared in the
 measurements. Raw reference bytes are in `notes/sh29/fish/`.
 
-PAX evidence is px70's `notes/px70/final-validation.txt`, its SGR and palette
+PAX's evidence is its console's final validation, its SGR and palette
 rows, and pax#162. Dim, indexed and RGB inputs are mapped to the framebuffer
 console's 16-entry palette; serial passes terminal bytes through. This pass
 runs no PAX session: the two exact-byte rows in `tests/session/PENDING.md`
@@ -566,7 +566,7 @@ persistence limits, help-probe effects and event quoting.
 
 PAX remains pending the px-owned session slot. The exact framebuffer and
 serial rows already in `tests/session/PENDING.md` are retained unchanged;
-px70's sixteen-entry palette/cell evidence remains the rendering basis.
+PAX's sixteen-entry palette and cell evidence remains the rendering basis.
 No PAX session or new key-delivery measurement is claimed here.
 
 

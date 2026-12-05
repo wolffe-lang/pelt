@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
-"""ci/tiers-test.py — the planner's own proof (tl28; wolf-lang's
-ci/tiers-test.py, tl21, cut to pelt). python3, git and bash only.
+"""ci/tiers-test.py — the planner's own proof (#38; after wolf-lang's
+ci/tiers-test.py, cut to pelt). python3, git and bash only.
 
     ci/tiers-test.py
 
   T1  the tiers by event: the nightly and a dispatch with tier all are
       all, every job on every leg; a trunk push, a dispatch (tier full, or
       no tier) and the `full-matrix` label are full, every job on the
-      merge's legs (tl30); another label's `labeled` event is a noop; a
+      merge's legs (#48); another label's `labeled` event is a noop; a
       dispatch's tier must be full, all or pr.
   T2  the pull-request tiers by path: each path names the jobs THIS
       repository's block below says, on the pull request's hosts; prose
@@ -23,8 +23,8 @@ ci/tiers-test.py, tl21, cut to pelt). python3, git and bash only.
       cancel-in-progress is for pull requests only and every other run has a
       concurrency group of its own run id; the trunk push (and no other
       branch's), the nightly, the label and the dispatch's `tier` input are
-      there; the all tier's legs are the ones the jobs ran on before tl28,
-      the full tier's are those but the ones tl30 moved to the nightly,
+      there; the all tier's legs are the ones the jobs ran on before #38,
+      the full tier's are those but the ones #48 moved to the nightly,
       and the full tier keeps a macOS leg (the smoke).
   T5  the tripwire: no line of this repository's code that reads a file
       names a path the planner calls prose (THIS repository's block). The
@@ -32,7 +32,7 @@ ci/tiers-test.py, tl21, cut to pelt). python3, git and bash only.
       failure: a tracked path no rule names; its pull request runs full.)
   T6  the verdict: green for an all, a full, a pr and a noop run; red for
       an all run on the merge's legs, a full run on every leg (the merge
-      before tl30), a chosen
+      before #48), a chosen
       job failed, skipped or cancelled, a job that ran unasked, a failed
       plan, a plan with no tier, a full run that chose less, a full run on
       the pull request's hosts, and green when GitHub drops an output that
@@ -120,18 +120,18 @@ WORKFLOW_JOBS = ["plan", "gauntlet", "sessions", "tier", "nightly-red"]
 FULL_JOBS = ["gauntlet", "sessions"]
 PUSH_BRANCHES = "trunk"
 OTHER_HOST_JOBS = ()
-# The gauntlet's three hosts before tl28 (.github/workflows/ci.yml at trunk
+# The gauntlet's three hosts before #38 (.github/workflows/ci.yml at trunk
 # cc2fdc9), each now on both compiler tiers (pelt#40).
 _HOSTS = [{"os": "ubuntu-24.04", "builds": True}, {"os": "macos-latest", "builds": True},
           {"os": "ubuntu-24.04-arm", "builds": False}]
-# pelt#99 (sh34): the session corpus is the `sessions` job's, on the legs
+# pelt#99 (#103): the session corpus is the `sessions` job's, on the legs
 # that build (linux aarch64 builds no tier).
 BEFORE_HOSTS = {"matrix_gauntlet": [dict(h, tier=t) for h in _HOSTS for t in ("native", "release")],
                 "matrix_sessions": [dict(h, tier=t) for h in _HOSTS if h["builds"] for t in ("native", "release")]}
 ALL_HOSTS = BEFORE_HOSTS
 PR_HOSTS = {k: [dict(_HOSTS[0], tier=t) for t in ("native", "release")] for k in BEFORE_HOSTS}
-# The merge's legs (tl30, the macOS cap): every leg but macOS's release one,
-# which caught nothing a linux leg did not; macOS's native leg (sh18's notice
+# The merge's legs (#48, the macOS cap): every leg but macOS's release one,
+# which caught nothing a linux leg did not; macOS's native leg (#32's notice
 # race, in its session corpus) stays.
 MOVED = {k: [dict(_HOSTS[1], tier="release")] for k in BEFORE_HOSTS}
 MERGE_HOSTS = {k: [l for l in v if l not in MOVED[k]] for k, v in BEFORE_HOSTS.items()}
@@ -156,7 +156,12 @@ def is_code(f):
 
 
 MUST_FIND = ["tests/diff/ORACLE", "tests/census/clauses.tsv"]
-RULED = {}  # {prose root: {regex of a line that names something else: why}}
+RULED = {  # {prose root: {regex of a line that names something else: why}}
+    "docs/": {r"^Documents \(Markdown, text, README, CHANGELOG, docs/\) are read whole":
+              "tools/check-public-text's docstring: the check does read every document, but it runs in "
+              "its own workflow (public-text.yml) on every pull request, prose alone included, so no tier "
+              "here needs to run for a document"},
+}
 
 
 def extra_t5(files, cls, say):

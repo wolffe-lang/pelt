@@ -1,5 +1,5 @@
 # census coin witness: configure-sed's filesystem timestamp-resolution
-# check, in this project's own words (sh14's `ts.sh`): two files written
+# check, in this project's own words (#26's `ts.sh`): two files written
 # one after the other; is the second newer by `ls -t` at the first look?
 # One try; prints 1 when it is (configure would print 0.1), 2 when it
 # is not until the next look (0.2), more when later still. Which of the

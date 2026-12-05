@@ -107,7 +107,7 @@ def _default_signals():
     a signal that was ignored when it started (XCU `trap`): the oracle
     and pelt would both answer for the harness's parent, not the case."""
     for n in range(1, signal.NSIG):
-        # every signal, since sh14: `trap` takes them all, and a shell
+        # every signal, since #26: `trap` takes them all, and a shell
         # leaves alone whichever it was started ignoring
         if n in (signal.SIGKILL, signal.SIGSTOP):
             continue

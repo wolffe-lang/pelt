@@ -5,9 +5,9 @@ A case's timeout used to end one process: the one `subprocess` started.
 Under `tools/syscall-census` that is `strace`, and a process whose tracer
 dies is let go, not ended, so the shell went on running; under
 `tools/difftest` alone the shell was ended and whatever it had started
-went on (a `sleep`, a job in a group of its own). sh14 found three such
-shells left on kasumi (notes/sh14-the-signals.md); sh22 saw both shapes
-in a container (notes/sh22-evidence/logs/reap-base.log).
+went on (a `sleep`, a job in a group of its own). #26 found three such
+shells left on a Linux build host; #44 saw both shapes in a container
+(both records are in the history at c34932e).
 
 On linux the harness makes itself a CHILD SUBREAPER
 (`prctl(PR_SET_CHILD_SUBREAPER)`, a process attribute, nothing global),
