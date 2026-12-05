@@ -448,7 +448,7 @@ lane) and in the README's status.
   until accepted. 63 new typed sessions and a raw-byte/idle/cost gate cover
   the feature; existing corpus and session expectations are unchanged.
 
-- **The corners (sh26).** `set -v` writes a script's input, and a file
+- **The corners (#68).** `set -v` writes a script's input, and a file
   `.` reads, to standard error as it is read, every line of a compound
   command and a here-document's body included; a `-c` string and an
   `eval` string are not input, as in dash (pelt#6). A command that
@@ -457,7 +457,7 @@ lane) and in the README's status.
   loop or a name too long (127), `Permission denied` (126) for a
   directory or a file without the execute bit (pelt#61). A file with no
   `#!` line that the kernel refuses is run as `/bin/sh FILE ARG…`, as
-  dash runs it, after `exec` too (pelt#63, R-sh26-1). `trap -p` lists
+  dash runs it, after `exec` too (pelt#63). `trap -p` lists
   conditions (POSIX.1-2024), and a bad option to `trap` is dash's
   `Illegal option`; a built-in's failed write is dash's `I/O error`,
   status 1 (pelt#28). A special built-in's error under `command` no
@@ -470,11 +470,11 @@ lane) and in the README's status.
   `set -x` traces an assignment-only command; `$-` writes `b` where
   dash does and `I` for `ignoreeof`, and `set +o` lists `ignoreeof` and
   `notify`; `set -o ignoreeof` keeps an interactive shell at
-  end-of-file with dash's words (R-sh26-4); `MAIL`, `MAILPATH` and
-  `MAILCHECK` tell of new mail before the prompt (R-sh26-5) (pelt#17).
+  end-of-file with dash's words; `MAIL`, `MAILPATH` and
+  `MAILCHECK` tell of new mail before the prompt (pelt#17).
   A job's text leaves a simple command's assignments out, as dash's
-  (pelt#56, R-sh20-1). A `$'…'` whose bytes are not UTF-8 is refused as
-  an expansion error rather than written as `?` (pelt#65, R-sh26-6).
+  (pelt#56). A `$'…'` whose bytes are not UTF-8 is refused as
+  an expansion error rather than written as `?` (pelt#65).
   `tools/script-census` counts a declared coin (a line that flips for
   dash itself, `configure-sed`'s timestamp-resolution check) apart, and
   `--coins N` measures its flip rates; `--selftest` checks the verdict
@@ -528,7 +528,7 @@ lane) and in the README's status.
   refused built-in writes report an error and status 1 even when the
   refusal is not EPIPE (pelt#28; the script-census timing coin remains).
 
-- **The fork** (wolf 0.2.34 / lupin 0.1.55, the eighth pin; ruling #90,
+- **The fork** (wolf 0.2.34 / lupin 0.1.55, the eighth pin;
   pelt#34). On a host whose `os_fork` forks, a subshell `( … )`, a
   command substitution, every list after `&` (a built-in's too) and
   every pipeline stage pelt runs itself are processes, as dash's are:
@@ -546,7 +546,7 @@ lane) and in the README's status.
   to the shell's own descriptors, and a failed one is the subshell's
   status, which `set -e` acts on. `$(trap)` alone lists the shell's
   traps (pelt#17). `$$` is the shell's pid in every subshell. The
-  checked machine (`os_fork` answers `unsupported`, ruling #95) runs
+  checked machine (`os_fork` answers `unsupported`) runs
   every shape in process as before.
   The three census scripts that read a decompressor's status through a
   pipeline stage, `xzgrep`, `zgrep` and `zdiff`, run as under dash (a
@@ -554,9 +554,9 @@ lane) and in the README's status.
 - `wait` for a job a poll reaped earlier answers its status without the
   signal's notice, as dash (pelt#47).
 - `set -o autocd` is not taken inside a subshell, a command substitution
-  or a pipeline stage, as bash 5.3 and zsh 5.9 refuse there (R-sh23-4,
-  taken in sh20); `eval` and a function body still take it.
-- `set -o autocd`, off by default (ruling #113, pelt#49). In an
+  or a pipeline stage, as bash 5.3 and zsh 5.9 refuse there (decided
+  in #50); `eval` and a function body still take it.
+- `set -o autocd`, off by default (pelt#49). In an
   interactive shell a command whose name names a directory, with a slash
   (`src/sh`, `/usr/share/`) or found nowhere by command search (`..`,
   `child`), runs as `cd -- NAME`, with `cd`'s status and message; the
