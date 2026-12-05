@@ -45,7 +45,7 @@ statement, not a proof.
 
 **How the corpus was built.** #1–#7 built the corpus by area, as
 the language arrived: the grammar, expansions, redirections and the
-special built-ins by design; the utility pages only where a lane needed
+special built-ins by design; the utility pages only where a change needed
 one. 283 of the 532 statements had a passing case before this census.
 Nothing covered aliases, `$'…'`, `umask`, `ulimit`, `type`, `hash`,
 `fc`, `jobs`, `fg`, `bg`, the job-control clauses, or `test`'s file
