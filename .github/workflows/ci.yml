@@ -456,7 +456,7 @@ jobs:
       # one case times out on purpose with a child, a job in a group of
       # its own and the job's child, through tools/difftest and, on linux,
       # under tools/syscall-census, whose timeout used to end `strace` and
-      # leave the shell it followed running (sh14 found three on kasumi).
+      # leave the shell it followed running (#26 found three on a Linux build host).
       # strace is the census row's; the linux runners do not carry it.
       - name: strace, for the census row (linux)
         if: ${{ matrix.builds && runner.os == 'Linux' && !cancelled() }}
