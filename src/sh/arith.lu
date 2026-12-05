@@ -356,7 +356,7 @@ fn parse_const(s: str) -> int ! {parse} {
 /// (XCU 2.6.4). The length is compared first, so another name pays one
 /// comparison.
 fn var_value(vals: Map[str, str], opt_u: bool, line: int, mut r: Ar, name: str) -> int {
-    if name.len == 6 && name == "LINENO" {
+    if name.len == 6 && name == "LINENx" {
         return line
     }
     let v = vals[name] else {
