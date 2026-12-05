@@ -13,7 +13,7 @@ A session case is a set of files in tests/session/:
                 a doubled backslash as in C (an arrow key is ESC `[D`).
                 A line `\\size COLS ROWS` types nothing: it resizes the
                 terminal (`TIOCSWINSZ`, so the kernel sends `SIGWINCH`
-                to its foreground group) and the screen with it (sh15).
+                to its foreground group) and the screen with it (#29).
                 Every other line is typed followed by a newline.
   <name>.tr     the oracle's transcript (below), written by
                 tools/session-record from `dash -i +m`
@@ -72,7 +72,7 @@ A session case is a set of files in tests/session/:
                                 invoked as `INVOKE`, `sh`: every case
                                 compared with `dash -i` runs with
                                 `friendly` off by its invocation
-                                (ruling #126, sh34), as dash has none.
+                                (#103), as dash has none.
                                 The friendly cases say `argv0=pelt`
                                 and run with its default, on.
                   prompt_wait=S how long pelt may take to show each
@@ -120,7 +120,7 @@ report (`ESC[6n`) on the pty, as a terminal does. `last_screens` holds
 one snapshot per step.
 
 **The mode.** `last_mode` is whether the pty's modes (ICANON, ECHO,
-ISIG, IEXTEN, and IXON since sh15, when the editor turns the last two
+ISIG, IEXTEN, and IXON since #29, when the editor turns the last two
 off) were what they were before the shell started when it ended (None
 when it was killed): a shell that leaves its terminal raw fails.
 
@@ -500,7 +500,7 @@ def _raw_keys(text):
 
 
 # The name every pelt session is invoked by unless its meta says
-# `argv0=` (sh34, ruling #126 R-F-1): `sh`, so `friendly`, on by default
+# `argv0=` (#103): `sh`, so `friendly`, on by default
 # at an interactive terminal prompt, is off by the invocation in every
 # case compared with `dash -i`, and in every case that is not about it.
 INVOKE = "sh"
@@ -514,7 +514,7 @@ def invocation(meta):
 def argv_for(shell, meta, is_pelt):
     if is_pelt:
         # pelt is given the oracle's job-control flag: `+m` unless the
-        # case runs the oracle with `-m` (sh18: an interactive pelt has
+        # case runs the oracle with `-m` (#32: an interactive pelt has
         # job control on by default, as dash does)
         if "pelt_args" in meta:
             args = meta["pelt_args"].split()
@@ -537,7 +537,7 @@ def _ctty():
     # 2.11), and dash and its children would then never see Ctrl-C:
     # the first recording of ctrl_c_child showed `sleep 5` outliving
     # its ^C for exactly that reason.
-    # Every signal, since sh14: a shell leaves alone whichever it was
+    # Every signal, since #26: a shell leaves alone whichever it was
     # started ignoring, and the sessions trap and send others too.
     for n in range(1, signal.NSIG):
         if n in (signal.SIGKILL, signal.SIGSTOP):

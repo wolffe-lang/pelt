@@ -2,7 +2,7 @@
 """signal-witness — does a trap run when it should, asked many times?
 
 A corpus case asks once. The races a shell's signals have are rare on a
-quiet 16-cpu box and common on four cpus or one (sh05 found
+quiet 16-cpu box and common on four cpus or one (#7 found
 wolf-lang#691 only under `taskset -c 0-3`), so this asks the same
 question thousands of times and counts. For SHELL:
 
@@ -42,7 +42,7 @@ this tool started (from its own child).
           wrong), and may trap CHLD: dash puts it back at start, so
           does pelt.
 
-  hangup  since sh38: tools/hangup-witness SHELL, after the rows
+  hangup  since #120: tools/hangup-witness SHELL, after the rows
           above (what a hangup does to an interactive shell's jobs,
           and `kill` at a stopped job, held to tests/hangup/expected);
           its lines are passed through, and its failure is this

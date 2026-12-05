@@ -21,14 +21,14 @@ types part of a line, so the editor is in the middle of one, and then:
             failure: it is what no handler can do (wolf runs none, and
             the runtime restores nothing, [os.term.mode])
 
-Since sh15 (wolf 0.2.30's terminal surface, ruling #73):
+Since #29 (wolf 0.2.30's terminal surface):
 
   flags     while a line is edited IXON and IEXTEN are off (so Ctrl-S,
             Ctrl-Q, Ctrl-V and Ctrl-O reach the editor), and a command
             run from the line sees them on again, as the user set them
   idle      an idle prompt makes no context switches: the shell's, every
             thread's, counted over 10 s from outside (linux
-            /proc/PID/task/*/status; macOS `top -stats csw`). sh11's
+            /proc/PID/task/*/status; macOS `top -stats csw`). #22's
             editor read with VTIME 1 and polled: about ten a second.
             Fails above 2 in the 10 s; SKIP where neither source exists
   int-latency  `kill -INT` at an idle prompt, 20 times: the time to the
@@ -39,13 +39,13 @@ Since sh15 (wolf 0.2.30's terminal surface, ruling #73):
             the line again (bytes on the terminal within 2 s, the line
             among them), and the line still runs
 
-Since sh16 (Tab completion, ruling #69 R3):
+Since #30 (Tab completion):
 
   tab-latency  Tab at an empty command name reads every `PATH`
             directory: the bell (several names, nothing in common) and,
             on the next Tab, the question before a list taller than the
             window; `n` draws the prompt again. 10 times each: fails at
-            a median of 0.5 s or more for either (trunk before sh16
+            a median of 0.5 s or more for either (trunk before #30
             inserted the tab: no bell at all)
 
 Exit 0 when every scenario but `kill` holds, 1 when one does not, 2 when

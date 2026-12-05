@@ -56,12 +56,12 @@ SHAPES = [
     # A monitored loop retains notices until the complete command ends.
     # Dash is ~0-16 B/job; allow 160 B/job plus 64 KiB arena granularity.
     # Sample before notices/exec, inside the same complete command.
-    # Keep R-sh24-2's stricter bound; never count file-backed pages on Linux.
+    # Keep #58's stricter bound; never count file-backed pages on Linux.
     ("jobs-set-m", "monitor", "env true & wait $!", 3000, 160, 64),
     ("compound-brace-redir", "loop", "{ true; } >/dev/null"),
     ("compound-if-redir", "loop", "if true; then :; fi >/dev/null"),
     ("compound-while-redir", "loop", "while false; do :; done >/dev/null"),
-    # sh24: jobs has no loop counter in this script; its own list must
+    # #58: jobs has no loop counter in this script; its own list must
     # not allocate a fresh header per call. A stricter per-row bound.
     ("jobs-loop", "jobs", "jobs", 100000, 16),
     ("pipeline", "loop", "true | true"),
@@ -85,11 +85,11 @@ SHAPES = [
     ("typed-brace", "typed", "{ true; }"),
     ("typed-if", "typed", "if true; then :; fi"),
     ("typed-substitution", "typed", "x=$(true)"),
-    # sh18: with job control (on in an interactive shell) every program
+    # #32: with job control (on in an interactive shell) every program
     # is a job of its own, and an ended job leaves the table
     ("typed-program", "typed", "env true"),
     ("typed-pipeline-program", "typed", "echo x | cat >/dev/null"),
-    # sh19 (pelt#33): a built-in the fast path does not serve runs the
+    # #36 (pelt#33): a built-in the fast path does not serve runs the
     # lean ordinary path (no list made a turn), the command after `&`
     # starts on the fast path, `wait $!`'s job is forgotten at the next
     # one, and a job's notice and text keep nothing but the text. At
@@ -105,7 +105,7 @@ SHAPES = [
     ("background-wait-pid", "loop", "true & wait $!"),
     ("script-background-wait", "script", "true & wait"),
     ("typed-background-wait", "typed", "true & wait"),
-    # sh22 (pelt#39): the built-ins the lean path did not reach (a
+    # #44 (pelt#39): the built-ins the lean path did not reach (a
     # redirection, `eval`'s parser, `cd`'s strings, `command`'s copies,
     # `umask`'s `chars()`), and a job nobody waits for (its slot, its
     # process entry, its unreaped child). At trunk `90d7c64` they kept
@@ -120,16 +120,16 @@ SHAPES = [
     ("builtin-umask", "loop", "umask 022", 100000),
     ("background-nowait", "loop", "true &", 20000),
     ("background-program-nowait", "loop", "env true &"),
-    # sh20 (pelt#34, ruling #90): the shapes that fork (`src/sh/fork.lu`),
+    # #50 (pelt#34): the shapes that fork (`src/sh/fork.lu`),
     # each a process a turn. What the parent keeps of one is what a spawned
     # program costs it (the runtime's child-table entry), and nothing of
-    # the child's memory or of its exit is the parent's. Since sh20 the
+    # the child's memory or of its exit is the parent's. Since #50 the
     # rows above that run a list after `&` or a substitution of more than
     # one command fork too (`true & wait`, `true &`, `x=$(echo a | cat)`)
     ("fork-substitution", "loop", "x=$(true; true)"),
     ("fork-subshell", "loop", "( true; true )"),
     ("fork-background-group", "loop", "{ true; } & wait"),
-    # R-sh25-1: keep 100 B/turn; add 256 KiB for measured peak-RSS spread.
+    # #62: keep 100 B/turn; add 256 KiB for measured peak-RSS spread.
     ("fork-background-subshell", "loop", "( true ) & wait", 10000, 100, 1280),
     ("fork-stage", "loop", "{ true; } | true"),
     ("script-fork-substitution", "script", "x=$(true; true)"),
