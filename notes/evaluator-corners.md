@@ -60,27 +60,26 @@ Rows: `arith/ternary_else_assign` (red before the change),
 `arith/ternary_else_pins` (green before and after), and the selftest's
 two refusals.
 
-## Found, fixed, and held: a bare LINENO in arithmetic (pelt#177)
+## A bare LINENO in arithmetic (pelt#177)
 
-pelt expands `$LINENO` when asked and never stores it, so the evaluator,
-which reads names from the variable table, finds no LINENO and answers 0.
-XCU 2.6.4 asks that `$((x))` and `$(($x))` give the same value for a
-variable holding an integer. The fix is small: `var_value` answers the
-current line for the name LINENO before it looks in the table, and after
-an assignment to LINENO follows bash --posix (the line), as `$LINENO`
-already does; dash keeps the value assigned, and XCU 2.5.3 allows either.
+pelt produces `$LINENO` when asked instead of storing it in the variable table.
+Arithmetic now reads that same current line for the exact name `LINENO`, before
+ordinary lookup, so `$((LINENO))` and `$(($LINENO))` agree as XCU 2.6.4 asks.
+Functions and an assignment to LINENO retain the bash-like line policy already
+used by `$LINENO`; dash's different function/assignment choices remain explicit
+in the recorded rows. Unset and multiline assignment-only behavior are separate.
 
-It is not in this change. Its added instructions (`var_value` grows from
-83 to 107 in the compiler's intermediate form, its two callers by 3)
-change how the release build packs the arithmetic evaluator into compile
-units at the current toolchain pin: on macOS arm64 the evaluator's hot
-group splits three ways, and its whitespace helper goes out of line in
-four functions. That is the split `docs/MEASURING.md` records as costing
-the long arithmetic rows hundreds of instructions a turn. The fix returns
-on a pin that keeps hot call cycles in one unit (wolf-lang#1253), where
-the packing is checked again. Its rows are recorded and pending on
-`lineno-arith`: `arith/lineno_bare`, `param/lineno_arith_function`,
-`param/lineno_assigned`.
+The evaluator receives only the scalar line, not another whole shell-state copy.
+On the pinned 0.2.44 macOS arm64 native build, all fourteen evaluator frames and
+normalized call/tail sets match the current baseline. The five reported 8192-KiB
+depths remain 151/81/123/7148/46875 (function/eval/dot/parentheses/else-chain), and
+exact function depths remain 151/1223 at 8192/65000 KiB. These are native readings,
+not release or x86-64 claims. Release arrangement and depth need their own paired
+records; earlier packing results are not a waiver for a new cost.
+
+Rows: `arith/lineno_bare`, `param/lineno_arith_function` and
+`param/lineno_assigned`, with two direct arithmetic selfchecks. Their existing
+oracle outputs are unchanged; the rows are no longer pending.
 
 ## Measured, not fixed
 

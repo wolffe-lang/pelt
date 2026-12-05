@@ -48,6 +48,16 @@ fn want_arith_error(mut bad: List[str], expr: str) {
     }
 }
 
+/// `arith` with the shell's current line set to `line`, for LINENO.
+fn want_arith_line(mut bad: List[str], line: int, expr: str, want: int) {
+    var sh = new_sh("selftest")
+    sh.line = line
+    let (v, err) = arith(mut sh, expr)
+    if err.len > 0 || v != want {
+        (mut bad).push("arith({expr}) at line {line} = {v} err={err}, want {want}")
+    }
+}
+
 fn joined(xs: List[str]) -> str {
     var o = buf()
     for x in xs {
@@ -912,6 +922,8 @@ pub fn self_test() -> List[str] {
     want_arith(mut bad, "0 ? 1 : 0 ? 2 : 3", 3)
     want_arith_error(mut bad, "0 ? 4 : y=3")
     want_arith_error(mut bad, "1 ? 4 : y=3")
+    want_arith_line(mut bad, 7, "LINENO", 7)
+    want_arith_line(mut bad, 7, "LINENO * 2 - 1", 13)
     want_arith(mut bad, "0 && 1/0", 0)
     want_arith(mut bad, "1 || 1/0", 1)
     want_arith(mut bad, "~0", -1)
