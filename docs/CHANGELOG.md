@@ -6,6 +6,11 @@ lane) and in the README's status.
 
 ## Unreleased
 
+- **Bare `LINENO` in arithmetic reads the current line.** `$((LINENO))`
+  now agrees with `$(($LINENO))` rather than reading an absent table
+  entry as zero. Functions and assignments retain the same bash-like
+  line policy as `$LINENO`; unset and multiline assignment-only line
+  behavior are separate. Other arithmetic names keep ordinary lookup.
 - **Completion respects literal delimiters and tilde prefixes.** Tab leaves
   here-document delimiter words alone rather than expanding variables in
   them. Quoted or escaped tilde prefixes complete literal directories,
@@ -56,10 +61,9 @@ lane) and in the README's status.
   holds a shell function recursing about 1,200 levels on the release
   tier and about 140 on the native tier at an 8 MiB stack, where dash
   and bash --posix go past 5,000 (pelt#184). Floor rows hold what pelt
-  reaches today; three deeper rows are pending. So are a bare `LINENO`
-  in arithmetic, which reads 0 (pelt#177; its fix waits for a toolchain
-  pin), `LINENO` after `unset LINENO` (pelt#185) and in a command of
-  assignments that spans lines (pelt#186). `notes/evaluator-corners.md`
+  reaches today; three deeper rows are pending. `LINENO` after `unset LINENO` (pelt#185) and in a command of
+  assignments that spans lines (pelt#186) remain pending; bare arithmetic
+  `LINENO` is corrected above. `notes/evaluator-corners.md`
   has the measurements.
 - **An assignment value that is one arithmetic expansion is taken from
   the evaluator as it stands.** In `i=$((i+1))`, bare or as
