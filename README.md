@@ -236,7 +236,7 @@ found nowhere, in the shell's own environment and with the command's
 words, so a `cd` there moves the shell: this is what `lope init pelt`
 uses for no-prefix directory jumping. With `set -o autocd` (off by
 default; `pelt -o autocd` too) a command that names a directory, with a
-slash (`home/pax`, `/home/pax/`) or found nowhere (`..`, `child`), runs
+slash (`src/sh`, `/usr/share/`) or found nowhere (`..`, `child`), runs
 as `cd -- NAME`, the way bash's `shopt -s autocd` and zsh's `AUTO_CD`
 do; a function, built-in or program of that name still wins, and a
 script ignores the option, as do a subshell, a command substitution and
