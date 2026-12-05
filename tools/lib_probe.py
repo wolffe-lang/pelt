@@ -122,7 +122,7 @@ def witness(binary, ready, step):
             r['first'] >= 3 and r['char0'] and r['char2'] for r in reports),
               {'count': len(reports), 'first': reports[:2]})
 
-    with tempfile.TemporaryDirectory(prefix='sh36-probes-') as temp:
+    with tempfile.TemporaryDirectory(prefix='pelt-probes-') as temp:
         home = Path(temp)
         bindir = home / 'bin'
         bindir.mkdir()
