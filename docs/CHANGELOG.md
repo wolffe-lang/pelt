@@ -1,8 +1,8 @@
 # Changelog
 
 pelt has no releases yet; the entries below are trunk's, newest first.
-Before this file, what each lane changed is in `notes/` (one record a
-lane) and in the README's status.
+Before this file, what each change did is in `notes/` (one record a
+change, in the history at c34932e) and in the README's status.
 
 ## Unreleased
 
