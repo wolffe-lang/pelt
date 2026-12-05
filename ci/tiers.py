@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """ci/tiers.py — which jobs a CI run runs, on which hosts, and whether it
-ran them (tl28, ruling #92; wolf-lang's ci/tiers.py, tl21, cut to pelt).
+ran them (#38; after wolf-lang's ci/tiers.py, cut to pelt).
 
     ci/tiers.py plan [--event E] [--action A] [--label L] [--labels L1,L2]
                      [--tier full|all|pr] [--merge [--head-sha SHA] | --paths-from FILE]
@@ -22,28 +22,28 @@ tier).
          wolf-lang#614), each host on the native and the release compiler
          tier, and the session corpus (`sessions`, pelt#99) on the two
          hosts that build, on both tiers. The nightly `schedule` and a `workflow_dispatch` with `tier`
-         all (tl30): what the merge leaves runs here every night, and a red
+         all (#48): what the merge leaves runs here every night, and a red
          night opens the `nightly-red` issue.
   full   the merge gate: every leg but macOS's release one (`full_leg`).
          A pull request carrying the `full-matrix` label, a push to trunk,
          a `workflow_dispatch` (its `tier` input full, the default); and a
          pull request with a changed path no rule below names, or whose
          change cannot be read: what is not understood never shrinks a run
-         below the merge's. (tl30, the macOS cap: in the last 60 runs with a
+         below the merge's. (#48, the macOS cap: in the last 60 runs with a
          macOS job the macOS gauntlet was red alone five times, and once
-         for a defect of pelt's, sh18's job notice racing the host, in the
+         for a defect of pelt's, #32's job notice racing the host, in the
          native tier's session corpus; that leg stays at the merge. The
          macOS release leg caught nothing a linux leg did not, and holds one
-         of the org's five macOS slots for about 20 minutes: the nightly's.
-         ci/tl30-prediction.md.)
+         of the org's five macOS slots for about 20 minutes: the nightly's. The
+         prediction record is in the history at c34932e.)
   pr     any other pull-request run, and a dispatch with `tier` pr: the
          gauntlet and the sessions on linux x86-64 alone, on both compiler
          tiers. Every step builds or runs the same shell, so no path picks
          among them;
          the macOS and aarch64 legs wait for the full tier.
 
-`lane-audit.sh` takes a green `tier full` at the labelled head as the merge
-evidence, and a green `tier all` as its superset (tl29).
+The merge audit takes a green `tier full` at the labelled head as the merge
+evidence, and a green `tier all` as its superset.
   noop   nothing but the plan and the verdict: a pull request whose changed
          paths are ALL prose, and a `labeled` event for a label other than
          `full-matrix`.
@@ -61,7 +61,7 @@ A dispatch with `tier` pr reads the dispatched branch's change against
 trunk (the merge base) exactly as a pull request's, so a plant can ask for
 the pull-request tier without opening one; a path no rule names runs full.
 
-PROSE IS NARROW (RULES, below): notes/ (the lanes' notes and evidence),
+PROSE IS NARROW (RULES, below): notes/ (work notes and evidence),
 docs/ (the plan, and the census `tools/clause-census --markdown` writes and
 nothing reads), README.md, CONTRIBUTING.md and CLAUDE.md. No step of the
 gauntlet reads them, and ci/tiers-test.py trips when a line of tools/ or
@@ -109,7 +109,7 @@ COVER_HOURS = 144
 #   special(a, every, log) -> None, or (tier, the jobs it chose): a run the
 #                event and the dispatch's own inputs (a.inputs) decide alone;
 #   full_leg(job, leg) -> whether the merge tier (`full`) runs this leg of a
-#                matrix job (tl30, the macOS cap): the legs it leaves run in
+#                matrix job (#48, the macOS cap): the legs it leaves run in
 #                `all` (the nightly) and nowhere else.
 ON_REQUEST = ()
 EXTRA_TIERS = {}
@@ -124,9 +124,9 @@ def full_leg(job, leg):
 
 # --- this repository's ---------------------------------------------------------
 # Every leg of every matrix job, in the workflow's order (pelt's three hosts,
-# as before tl28). The full tier runs them all; every other tier the legs
+# as before #38). The full tier runs them all; every other tier the legs
 # PR_LEG keeps.
-# pelt#40 (tl28): one leg a host AND a compiler tier. One job ran both tiers'
+# pelt#40 (#38): one leg a host AND a compiler tier. One job ran both tiers'
 # corpus and sessions, 38 to 41 of macOS's 45 minutes; each tier is its own
 # job now, on every host, and the full tier runs all six.
 HOSTS = [
@@ -142,7 +142,7 @@ HOSTS = [
     # and the matrix is widened rather than left quietly narrow.
     {"os": "ubuntu-24.04-arm", "builds": False},
 ]
-# pelt#99 (sh34): the session corpus is a job of its own, `sessions`, on
+# pelt#99 (#103): the session corpus is a job of its own, `sessions`, on
 # every leg that builds (linux aarch64 builds no tier: the gauntlet's leg
 # there asserts the refusal, and a session needs a shell to type at). The
 # friendly campaign doubled the corpus, and with it inside the gauntlet the
@@ -159,9 +159,9 @@ def pr_leg(job, leg):
 
 
 def full_leg(job, leg):
-    """Whether the merge tier runs this leg (tl30): every leg but macOS's
+    """Whether the merge tier runs this leg (#48): every leg but macOS's
     release one, the nightly's. macOS's native leg, whose session corpus
-    caught sh18's notice race, is the merge's."""
+    caught #32's notice race, is the merge's."""
     return not (leg.get("os") == "macos-latest" and leg.get("tier") == "release")
 
 
@@ -191,7 +191,7 @@ RULES = [
     (".gitattributes", SHELL),
 ]
 # --- end of this repository's -------------------------------------------------
-# Below: the planner itself, the same in every repository tl28 tiered (wolf-std,
+# Below: the planner itself, the same in every repository #38 tiered (wolf-std,
 # pelt, wolf-book, lobo, boreutils, wolf-lsp). Only the docstring and the
 # block above are this repository's.
 

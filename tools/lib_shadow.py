@@ -1,4 +1,4 @@
-"""Owned-pty and Linux idle counters, extracted from the sh28 witness.
+"""Owned-pty and Linux idle counters, extracted from the #67 witness.
 Reusable fixture code; never inspects or signals unrelated processes.
 """
 import os, json, ctypes, pty, select, subprocess, sys, termios, time, fcntl, struct
@@ -17,8 +17,8 @@ def ctty_without_thp():
     if prctl(42, 0, 0, 0, 0) != 1:
         raise RuntimeError('PR_GET_THP_DISABLE did not confirm complete disable')
 
-# What an interactive pelt started with before ruling #126 made friendly
-# its default at a terminal prompt (sh34): every friendly option off. A
+# What an interactive pelt started with before #103 made friendly
+# its default at a terminal prompt: every friendly option off. A
 # witness starts there and turns on what its row names, so its bytes are
 # the row's own; the default itself is the sessions' (sh34_default_*).
 START = ('+o', 'friendly', '+o', 'suggest', '+o', 'histsearch')
@@ -122,7 +122,7 @@ def idle_snapshot(pid):
         # resident pages less the file-backed and shared ones: the shell's
         # own. An idle check compares these, never the whole resident
         # set, whose file pages the host may reclaim from an idle process
-        # (sh38: a loaded host took 2 to 112 such pages in 10 s from a shell
+        # (#120: a loaded host took 2 to 112 such pages in 10 s from a shell
         # that made no context switch, fault or tick)
         'anon_resident_pages': statm[1] - statm[2],
         'status': status,

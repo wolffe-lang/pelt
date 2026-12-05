@@ -10,7 +10,7 @@ opinion differs, its whole transcript is printed, indented, with a diff
 of the compared view, so a reader can see how. Keys a person wrote in
 the meta are kept.
 
-The oracle is a program we RUN, never a source we read (ruling #43).
+The oracle is a program we RUN, never a source we read.
 Run it where the oracle of record runs: it refuses (exit 2) unless this
 host's dash and bash are exactly the ones tests/diff/ORACLE names, by
 package and program digest (tools/lib_oracle.py; tools/oracle-container
@@ -21,7 +21,7 @@ usage: tools/session-record [--check] [--no-second] [case ...]
                matches what this host's oracle answers (DRIFT), or a
                second-opinion flag would change (FLAG)
   --no-second  the oracle alone: no second opinion is run, and the
-               meta's `bash=` is left out (sh15 runs dash only)
+               meta's `bash=` is left out (#29 runs dash only)
 """
 
 import difflib

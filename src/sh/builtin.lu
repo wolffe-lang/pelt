@@ -324,7 +324,7 @@ fn option_name(mut sh: Sh, name: str, on: bool) -> bool {
         sh.opt_pipefail = on
         return true
     }
-    // pelt's own (ruling #113): bash's `shopt -s autocd`, zsh's AUTO_CD
+    // pelt's own: bash's `shopt -s autocd`, zsh's AUTO_CD
     // (`run_autocd`)
     if name == "friendly" {
         sh.opt_friendly = on && !sh.posix_mode
@@ -426,7 +426,7 @@ fn print_options(mut sh: Sh, reinput: bool) {
 
 /// Friendly options appear only while friendly editing (or highlighting)
 /// is active, so a shell invoked as `sh`, every session compared with
-/// dash's, lists POSIX's options alone (ruling #126).
+/// dash's, lists POSIX's options alone.
 fn print_friendly_options(mut sh: Sh, reinput: bool) {
     if !friendly_active(sh) && !highlight_active(sh) {
         return
@@ -1887,18 +1887,18 @@ fn bi_cd(mut sh: Sh, args: List[str]) -> int {
     status
 }
 
-/// `set -o autocd` (ruling #113, pelt#49): whether the simple command
+/// `set -o autocd` (pelt#49): whether the simple command
 /// named `cmd`, which `sh.exec`'s `run_external` found nowhere (`path` is
 /// "") or did not search because it has a `/`, is a `cd` instead: the
 /// option is on, the shell is interactive (bash ignores the option in a
-/// script, in `-c` and on standard input; black-box, sh23), not inside a
+/// script, in `-c` and on standard input; black-box, #51), not inside a
 /// subshell, a command substitution or a pipeline stage, and `cmd`
 /// names a directory as it stands, from here (so `CDPATH` is `cd`'s to
 /// take after, as in bash). A name with no `/` that the search found is
 /// a program, and is never a `cd`. In a subshell bash 5.3 and zsh 5.9
 /// refuse (`x=$(DIR)` is 127, `x=$(./DIR)` 126; bash takes the option in
-/// `eval` and a function body; sh23's `refs/subsh*.txt`, R-sh23-4, taken
-/// in sh20): a forked one is not interactive (`sh.fork`), one run in
+/// `eval` and a function body; #51's `refs/subsh*.txt`, decided
+/// in #50): a forked one is not interactive (`sh.fork`), one run in
 /// process has `sub` above 0.
 fn autocd_dir(sh: Sh, cmd: str, path: str) -> bool {
     if !sh.opt_autocd || !sh.interactive || sh.sub > 0 {
@@ -1911,7 +1911,7 @@ fn autocd_dir(sh: Sh, cmd: str, path: str) -> bool {
 }
 
 /// The command `fields`, whose name names a directory (`autocd_dir`), run
-/// as `cd -- NAME WORD…` would be, as bash 5 runs it (black-box, sh23):
+/// as `cd -- NAME WORD…` would be, as bash 5 runs it (black-box, #51):
 /// the command's other words are `cd`'s further operands; a function
 /// named `cd` runs when one is defined (lope's records the visit), else
 /// the built-in; the command's assignments are made for the call and
@@ -2029,7 +2029,7 @@ fn cd_stays(sh: Sh, dir: str, physical: bool, show: bool) -> bool {
 /// `jc_wait`), so a trapped signal cuts it short: `wait` answers
 /// `128 + N` and the action runs after it (XCU 2.11, `wait`). With job
 /// control off `wait` with no operand forgets the jobs that ended
-/// (dash, black-box: s10).
+/// (dash, black-box).
 fn bi_wait(mut sh: Sh, args: List[str]) -> int {
     // what a poll takes while `wait` runs is `wait`'s own to say
     // (`sh.jobs`'s `SL_REAPED`, pelt#47)

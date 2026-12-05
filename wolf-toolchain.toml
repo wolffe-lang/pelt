@@ -17,31 +17,31 @@
 #
 # Digests read from the release pages (wolf-lang release 404332628,
 # wolf-interp release 404283632) and re-hashed after download on
-# kasumi for the linux x86-64 pair. wolf-std trunk is `2f389a7`, which
-# ws51 found builds byte-identical to `14f0ab2` at 0.2.24; pelt imports
+# a Linux build host for the linux x86-64 pair. wolf-std trunk is `2f389a7`, which
+# a wolf-std check found builds byte-identical to `14f0ab2` at 0.2.24; pelt imports
 # no std module at this pin, so the tree is staged for `wolf test` and
-# for the lanes that will.
+# for the changes that will.
 #
-# ## The second pin: 0.2.26 / 0.1.49 (sh03, 2026-10-09)
+# ## The second pin: 0.2.26 / 0.1.49 (#5, 2026-10-09)
 #
 # Digests read from the release API (wolf-lang release 408143286,
 # wolf-interp release 408028965) and re-hashed after download on
-# kasumi for all six archives. 0.2.26 is the release that carries
-# s215's descriptor builtins (os_spawn_fds, os_pipe, os_chdir,
-# os_isatty), s200's bytes on descriptors 0..2 and s216's
-# `copy region`: pelt H2. The std tree stays at 2f389a7, which builds
+# a Linux build host for all six archives. 0.2.26 is the release that carries
+# wolf's descriptor builtins (os_spawn_fds, os_pipe, os_chdir,
+# os_isatty), bytes on descriptors 0..2 and `copy region`:
+# pelt H2. The std tree stays at 2f389a7, which builds
 # pelt clean at 0.2.26. It is NOT inert, whatever the first pin's note
 # below says: pelt imports no std module by name, but `Map.keys` and
 # `Map.has` resolve to `std.map` ([type.method.root]), so without the
-# tree the build is E0301 (sh03 measured it). wolf-std's own 0.2.26
-# bump (sc57) is in flight.
+# tree the build is E0301 (#5 measured it). wolf-std's own 0.2.26
+# bump was then in flight.
 #
-# ## The third pin: 0.2.27 / 0.1.50 (sh05, 2026-10-11)
+# ## The third pin: 0.2.27 / 0.1.50 (#7, 2026-10-11)
 #
 # Digests read from the release API (wolf-lang release 409367590,
 # wolf-interp release 409303515) and re-hashed after download on
-# kasumi for all six archives. 0.2.27 carries s225's `os_exec` and
-# `env_unset` and s219's signal dispositions, poll, `os_proc_pid` and
+# a Linux build host for all six archives. 0.2.27 carries `os_exec` and
+# `env_unset`, and signal dispositions, poll, `os_proc_pid` and
 # `os_wait_status`: `exec`, `unset`, `trap` and Ctrl-C. It is also the
 # first archive that ships a `std/` beside `wolf` (wolf-std 87ba162,
 # `std/STD-REV`). pelt still stages its own pin, because PAX builds
@@ -50,84 +50,83 @@
 # so the staged tree is one commit's, never a mix. The pin moves to
 # the commit the archive bundles.
 #
-# ## The fourth pin: 0.2.28 / 0.1.51 (sh13, 2026-10-12)
+# ## The fourth pin: 0.2.28 / 0.1.51 (#23, 2026-10-12)
 #
 # Digests read from the release API (wolf-lang release 410118732,
 # wolf-interp release 409991647) and re-hashed after download on
-# kasumi for all six archives. 0.2.28 carries s230's `os_umask`, which
+# a Linux build host for all six archives. 0.2.28 carries `os_umask`, which
 # serves the `umask` built-in, and the soundness fixes for #660 and
 # #665 (new E1010 refusals; pelt has none of their shapes). Its archive
 # bundles wolf-std 98e1b7b, and the std pin moves to it.
 #
-# ## The fifth pin: 0.2.29 / 0.1.52 (sh14, 2026-10-13)
+# ## The fifth pin: 0.2.29 / 0.1.52 (#26, 2026-10-13)
 #
 # Digests read twice from the release API (wolf-lang release 411040788,
 # wolf-interp release 410845419) and re-hashed twice after download on
-# kasumi for all six archives. 0.2.29 carries s232's signals: twenty
+# a Linux build host for all six archives. 0.2.29 carries the signals: twenty
 # meanings a program may hear and eight it may only send, the set
 # ignored at start (`os_signal_ignored`), a poll that does not trail a
 # delivery, `os_pid`, `os_ppid`, `os_signal_send` and
 # `os_signal_number`: every `trap`, `$$`, `PPID` and `kill`. The std
 # pin does NOT follow the archive this time. The archive bundles
 # wolf-std d7c2968, whose `std.signal` names nine meanings; 9e5bd6b
-# (sc60: std at 0.2.29) names all twenty-eight as functions, and pelt
+# (wolf-std's own move to 0.2.29) names all twenty-eight as functions, and pelt
 # names a meaning by its function and writes no bit
 # (`[os.signal.set.stable]`).
 #
-# ## The sixth pin: 0.2.30 / 0.1.53 (sh15, 2026-10-15)
+# ## The sixth pin: 0.2.30 / 0.1.53 (#29, 2026-10-15)
 #
 # Digests read twice from the release API (wolf-lang release 413582739,
 # wolf-interp release 413375414) and hashed twice after download on
-# kasumi for all six archives (notes/sh15-evidence/logs/fetch6.log).
-# 0.2.30 carries s234's terminal surface (ruling #73): `os_term_size`,
+# a Linux build host for all six archives (the fetch log is in the
+# history at c34932e). 0.2.30 carries the terminal surface: `os_term_size`,
 # `os_signal_wait_fd`, `os_term_chars` and the mode's `FLOW` and
 # `EXTENDED` bits, which the line editor adopts. The std pin moves to
-# the commit the archive bundles again, wolf-std fd6bcdc (sc60's
-# `std.signal` and sc61's `std.term`); it has no wrappers for the three
+# the commit the archive bundles again, wolf-std fd6bcdc (its
+# `std.signal` and `std.term`); it has no wrappers for the three
 # builtins, which pelt calls from the prelude.
 
-# ## The seventh pin: 0.2.32 / 0.1.54 (sh18, 2026-10-18)
+# ## The seventh pin: 0.2.32 / 0.1.54 (#32, 2026-10-18)
 #
 # Digests read twice from the release API (wolf-lang release 416327027,
 # wolf-interp release 415937354) and the linux x86-64 pair hashed twice
-# after download on kasumi (notes/sh18-evidence/logs/digests.txt,
-# fetch-kasumi.txt). 0.2.31 carries the job wait (`os_wait_poll`, a stop
+# after download on a Linux build host (the digest logs are in the history
+# at c34932e). 0.2.31 carries the job wait (`os_wait_poll`, a stop
 # as 256 + N), the group sends (`os_signal_send_group`,
 # `os_signal_send_all`) and `os_set_pgid`, which job control adopts;
 # 0.2.32 keeps a closed standard descriptor closed (#778). The std pin
 # moves to the commit the archive bundles, wolf-std d37c911.
 
-# ## The eighth pin: 0.2.34 / 0.1.55 (sh20, 2026-10-21)
+# ## The eighth pin: 0.2.34 / 0.1.55 (#50, 2026-10-21)
 #
 # Digests read twice from the release API (wolf-lang release 419552903,
 # wolf-interp release 418932753) and the linux x86-64 pair hashed twice
-# after download on kasumi (notes/sh20-evidence/logs/digests.txt). From
-# the seventh straight to 0.2.34: 0.2.33 carries s246's signal gaps (one
+# after download on a Linux build host (the digest log is in the history at
+# c34932e). From the seventh straight to 0.2.34: 0.2.33 carries signal gaps (one
 # meaning ignored or defaulted, the end by a signal, a core read) and
 # the shared wake pipe a program naming `os_signal_wait_fd` starts with;
-# 0.2.34 carries s247's `os_fork` (ruling #90; its shape ruling #95),
-# which pelt's subshells, command substitutions, `&` lists and the
-# pipeline stages it runs itself fork through (sh20), and s248's editor
-# calls. The checked machine answers `os_fork` `unsupported` (ruling #95
-# R4 C) and pelt runs those shapes in process there. The pairing moves
-# to lupin 0.1.55, which does not resolve `os_fork` (wolf-interp#269).
+# 0.2.34 carries `os_fork`, which pelt's subshells, command
+# substitutions, `&` lists and the pipeline stages it runs itself fork
+# through (#50), and editor calls. The checked machine answers
+# `os_fork` `unsupported`, and pelt runs those shapes in process there.
+# The pairing moves to lupin 0.1.55, which does not resolve `os_fork` (wolf-interp#269).
 # The std pin moves to the commit the archive bundles, wolf-std e036bec.
 
-# ## The ninth pin: 0.2.35 / 0.1.56 (r40p, 2026-10-23)
+# ## The ninth pin: 0.2.35 / 0.1.56 (#64, 2026-10-23)
 #
 # Digests read twice from the release API (wolf-lang release 421613621,
-# wolf-interp release 421458363) and compared with r40's published
-# evidence. The pairing moves to lupin 0.1.56; the std pin follows the
+# wolf-interp release 421458363) and compared with the release's
+# published evidence. The pairing moves to lupin 0.1.56; the std pin follows the
 # archive's bundled wolf-std 2386522e.
 
-# ## The tenth pin: 0.2.36 / 0.1.58 (r41p, 2026-10-31)
+# ## The tenth pin: 0.2.36 / 0.1.58 (#100, 2026-10-31)
 #
 # Digests read twice from the release API (wolf-lang release 427033151,
-# wolf-interp release 425116893), compared with r41's published evidence,
-# and the linux x86-64 pair hashed twice after download on hasu. r41's
-# own control ran this tree at the published archive: 1,033 of 1,047
-# corpus cases and 584 sessions on both tiers, as at 0.2.35. 0.2.36
-# carries `env_arg0` and `env_args_bytes` (s261: argv[0] and byte-exact
+# wolf-interp release 425116893), compared with the release's published
+# evidence, and the linux x86-64 pair hashed twice after download on a
+# second Linux host. The release's own control ran this tree at the
+# published archive: 1,033 of 1,047 corpus cases and 584 sessions on
+# both tiers, as at 0.2.35. 0.2.36 carries `env_arg0` and `env_args_bytes` (argv[0] and byte-exact
 # arguments, wolf-lang#904), the host's errno in `os_error()` after every
 # spawn and failed `os_exec` (#936), and a spawn that never runs a
 # `#!`-less file under `/bin/sh` itself (#682); pelt adopts none of them

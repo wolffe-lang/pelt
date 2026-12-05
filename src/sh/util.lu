@@ -699,7 +699,7 @@ fn program_says(path: str, args: List[str]) -> str {
 /// Learn who the shell runs as: the effective user and group ids and
 /// the supplementary groups, which decide `test -r/-w/-x` and which
 /// file a command search takes. wolf 0.2.27 has no `getuid` and no
-/// `getgroups` (wolf-lang#633) and no `access(2)` (sh06's W07), so pelt
+/// `getgroups` (wolf-lang#633) and no `access(2)` (#8's W07), so pelt
 /// reads them where the host keeps them: on linux the `Uid:`, `Gid:` and
 /// `Groups:` lines of `/proc/self/status` (the second number of each id
 /// line is the effective one); elsewhere it asks `id -u` and `id -G`

@@ -236,7 +236,7 @@ found nowhere, in the shell's own environment and with the command's
 words, so a `cd` there moves the shell: this is what `lope init pelt`
 uses for no-prefix directory jumping. With `set -o autocd` (off by
 default; `pelt -o autocd` too) a command that names a directory, with a
-slash (`home/pax`, `/home/pax/`) or found nowhere (`..`, `child`), runs
+slash (`src/sh`, `/usr/share/`) or found nowhere (`..`, `child`), runs
 as `cd -- NAME`, the way bash's `shopt -s autocd` and zsh's `AUTO_CD`
 do; a function, built-in or program of that name still wins, and a
 script ignores the option, as do a subshell, a command substitution and
@@ -347,9 +347,9 @@ the green run that covers it. A skipped night is green but tested nothing, so
 the last night that tested trunk is the last `tier all` check, not the last
 green scheduled run; a commit that does not move is still tested in full at
 least every seventh night. The typed sessions are a job
-of their own beside the gauntlet's, on each host and compiler tier. Each lane of work leaves a
-record under `notes/` with its prediction, its measurements and what it
-left undone.
+of their own beside the gauntlet's, on each host and compiler tier. Each change's prediction,
+measurements and what it left undone go with its pull request; the records
+once kept under `notes/` are in the history at c34932e.
 
 ## Layout
 
@@ -364,7 +364,7 @@ tests/reap/        the reaper's cases
 tests/census/      the 80 real scripts
 tools/             the build and every measurement tool above
 docs/              CENSUS.md, PLAN.md, CHANGELOG.md
-notes/             one record per lane of work
+notes/             the one proof rig a test loads (other records: history at c34932e)
 ci/                the tier planner and its tests
 wolf-toolchain.toml  the pinned compiler and interpreter, by digest
 ```
@@ -378,7 +378,7 @@ wolf-toolchain.toml  the pinned compiler and interpreter, by digest
 - A behaviour change comes with its case, recorded from the oracle and
   seen red before green.
 - Build with the pinned toolchain only; the pin moves in its own commit.
-- `docs/CHANGELOG.md` gets an entry; a lane of work gets a note.
+- `docs/CHANGELOG.md` gets an entry.
 
 ## Licence
 

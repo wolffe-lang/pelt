@@ -226,7 +226,7 @@ fn prompt(mut sh: Sh, var_name: str, keep: bool) -> str {
         }
     } else {
         // a tuple holding a `str` copied out of the region costs the
-        // root about 15 bytes a prompt, even for "" (sh11 measured it
+        // root about 15 bytes a prompt, even for "" (#22 measured it
         // over 20,000 commands); a `bool` costs nothing
         let done = copy region pr {
             prompt_fast(sh, if num >= 0 then ps1_bang(raw, num) else raw, false).0
@@ -274,7 +274,7 @@ fn prompt_fast(sh: Sh, raw: str, keep: bool) -> (bool, str) {
 /// or one newly named) is only noted. dash's rule for what is new
 /// (black-box: `notes/sh26-evidence/probe/p17`–`p19`); POSIX's interval,
 /// which dash ignores, and POSIX's colon at the end of a message,
-/// which dash reads past (R-sh26-5).
+/// which dash reads past.
 fn mail_check(mut sh: Sh) {
     let mp = sh.vals["MAILPATH"] else ""
     let mail = sh.vals["MAIL"] else ""
@@ -515,7 +515,7 @@ fn run_lines(mut sh: Sh) -> int {
                 // `set -o ignoreeof` (XCU `set`): the end of file is
                 // refused with dash's words, fifty times in a row, as
                 // dash counts them; the fifty-first ends the shell
-                // (R-sh26-4: dash, black-box `probe/p16`, but at each
+                // (dash, black-box `probe/p16` of #68, but at each
                 // end of file, not fifty at once)
                 sh.eof_count += 1
                 sh.eof0 = false

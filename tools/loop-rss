@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 """loop-rss — does a shell's memory stay flat over a loop of commands?
 
-Runs `i=0; while [ $i -lt N ]; do i=$((i+1)); done; echo $i` (s216's
+Runs `i=0; while [ $i -lt N ]; do i=$((i+1)); done; echo $i` (wolf's
 loop, two simple commands a turn) under SHELL and measures what the
 loop keeps between N and 2N turns. A shell that frees each command's
 scratch grows only by what it keeps — here the superseded values of `i`
 — so at 2N it holds at most `BOUND_B` bytes a turn more than at N, plus
 a fixed slack for the allocator's steps. A shell that keeps its scratch
-grows by kilobytes a turn (pelt before sh03: 7.4 KB, wolf-lang #612).
+grows by kilobytes a turn (pelt before #5: 7.4 KB, wolf-lang #612).
 
 Linux: ONE process runs N turns, reads its own anonymous memory plus
 swap from /proc/self/smaps_rollup with built-ins only (tools/shape-rss's
