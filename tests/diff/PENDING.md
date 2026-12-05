@@ -9,7 +9,7 @@ makes it pass.
 
 | primitive pelt waits on | where it comes from | cases |
 |---|---|---|
-| **user database** — `~login` | no `getpwnam` surface in wolf 0.2.27; not filed until a lane needs it beyond this case | `tilde/user` |
+| **user database** — `~login` | no `getpwnam` surface in wolf 0.2.27; not filed until a change needs it beyond this case | `tilde/user` |
 | **call-depth** — a shell function, `eval` or `.` recursion as deep as dash and bash --posix take it | pelt keeps about 6.5 KB of native stack a call level on the release tier and about 57 KB on the native tier, so at an 8 MiB stack it ends near 1,200 function levels (release, with the runtime's stack-overflow report) or 144 (native, often by SIGSEGV, wolf-lang#1280), where the oracle image's dash completes 10,671 and bash 5,230. The rows fix the stack at 8 MiB themselves (pelt#184) | `func/depth_deep`, `builtin/eval_depth_deep`, `builtin/dot_depth_deep` |
 | **lineno-unset** — LINENO after `unset LINENO` | dash and bash --posix treat it as an ordinary unset variable; pelt keeps expanding `$LINENO` to the line. A fix needs one more bit of shell state (pelt#185) | `param/lineno_unset` |
 | **lineno-word-lines** — LINENO in a command of assignments only whose word runs onto a later line | dash and bash --posix give the later line; pelt gives the first (pelt#186) | `param/lineno_assign_only` |
@@ -25,7 +25,7 @@ the issue texts in the sh06 report (`notes/sh06-the-census.md`).
 | waits on | what is missing | whose work | cases |
 |---|---|---|---|
 | **host-dir-size** | nothing pelt lacks: the case's `-s` row asks whether an empty directory has a size, which POSIX leaves to the file system. The oracle image runs each case in a tmpfs, where an empty directory has a size, as it has on ext4 (the Linux runners) and APFS (macOS), so pelt passes there; on btrfs an empty directory has none, and pelt's answer differs (PEND-fail) | the file system the case runs on | `test/c_files` |
-| **printf-hex-float** | `printf '%a'` (hexadecimal floating output): pelt has none. dash 0.5.13.4 and `bash --posix` agree on a binary64 conversion (`1` is `0x1p+0`); plain bash, outside POSIX mode, converts with a `long double` (`0x8p-3` on x86-64) | pelt, a later lane (pelt#97); counted in the census as printf/8 pending | `printf/c_hex_float` |
+| **printf-hex-float** | `printf '%a'` (hexadecimal floating output): pelt has none. dash 0.5.13.4 and `bash --posix` agree on a binary64 conversion (`1` is `0x1p+0`); plain bash, outside POSIX mode, converts with a `long double` (`0x8p-3` on x86-64) | pelt, a later change (pelt#97); counted in the census as printf/8 pending | `printf/c_hex_float` |
 | **printf-numbered** | `printf '%2$s'` (new in POSIX.1-2024; neither oracle has it) | not counted in the census | `printf/c_numbered` |
 | **arith-increment** | `$((++x))`: dash reads two unary pluses, pelt refuses it (`++` is optional in POSIX) | pelt, a ruling (R4); not counted in the census | `arith/c_incr_optional` |
 | **special-name-function** | a function named after a special built-in is accepted (dash refuses; unspecified by POSIX) | not counted in the census | `simple/c_special_not_shadowed` |
