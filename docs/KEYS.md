@@ -48,7 +48,7 @@ characters insert themselves; C-V quotes the following byte.
 | C-D | `04` or stty eof | EOF on empty line, otherwise delete character | delete-char / EOF | delete-or-exit | honours stty |
 | C-L | `0c` | clear screen and redraw | clear-screen | clear-screen | editor key |
 | C-C | `03` or stty intr | abandon line, status 130; ignored when INT ignored | interrupt | clear-commandline | honours stty |
-| C-P / Up | `10`, `ESC[A`, `ESCOA` | previous history | previous-history | up-or-search | editor key; fish's filtered history is sh29 |
+| C-P / Up | `10`, `ESC[A`, `ESCOA` | previous history | previous-history | up-or-search | editor key; fish's filtered history is #77 |
 | C-N / Down | `0e`, `ESC[B`, `ESCOB` | next history / saved draft | next-history | down-or-search | editor key |
 | C-R | `12` | incremental backward substring search | reverse-search-history | history-pager | editor wins over default stty rprnt |
 | C-V | `16` or stty lnext | quote next byte | quoted-insert | clipboard paste | honours stty; not fish's clipboard |
@@ -61,7 +61,7 @@ characters insert themselves; C-V quotes the following byte.
 
 These are terminal actions while a foreground job, rather than the line
 editor, owns the terminal. They are not new friendly key bindings. The
-saved terminal mode is restored before a command runs (sh17/sh18's job
+saved terminal mode is restored before a command runs (#31/sh18's job
 sessions and the current job-control sessions cover the separation).
 
 | key / stty character | bytes by default | at the prompt | with a foreground job | verdict |
@@ -99,7 +99,7 @@ vi commands. Counts apply where XCU defines them.
 | `[number]v` | edit line/history through vi and fc | bash vi | XCU |
 | `#`, CR/LF, C-L | comment and accept; accept; redraw | bash vi | XCU |
 | `=`, `\\`, `*` | list / complete / expand pathname bigword | bash vi | XCU |
-| `@letter` | named alias `_letter` command | no enabled aliases in original sh11 path | existing path; alias integration not this lane |
+| `@letter` | named alias `_letter` command | no enabled aliases in original #22 path | existing path; alias integration not this lane |
 
 ## Friendly additions
 
@@ -396,7 +396,7 @@ measured Alt+Shift+a emits nothing.
 | M-. | ESC then `.`; direct Alt follows the measured left-Alt prefix family (alt-a/alt-z); dot chord not individually measured | yes |
 | M-_ | ESC then `_`; direct shifted Alt chord not established | yes |
 | M-y / M-t / M-u / M-l / M-c / M-r | ESC then letter; same measured left-Alt letter-prefix family; upper-case aliases can use sequential ESC then shifted letter | yes |
-| C-t | control byte 14; numeric Alt-keypad entry can deliver byte 20 decimal; direct C-t not individually in px70 rows | yes |
+| C-t | control byte 14; numeric Alt-keypad entry can deliver byte 20 decimal; direct C-t not individually in PAX's rows | yes |
 | C-_ | control byte 1f; numeric entry can deliver 31 decimal; direct chord not individually measured | yes |
 | C-x C-u / C-x C-x | bytes 18 15 / 18 18; numeric entry mechanism can deliver these control bytes; direct chords not individually measured | yes |
 | M-< / M-> | sequential ESC then `<` / `>`; shifted Alt chords not established | yes |
@@ -412,7 +412,7 @@ measured Alt+Shift+a emits nothing.
 
 ## Follow-on boundaries
 
-- Since sh34 (wolf 0.2.36, wolf-lang#904) argv[0] is read as bytes
+- Since #103 (wolf 0.2.36, wolf-lang#904) argv[0] is read as bytes
   (`env_args_bytes`): basename `sh` is a hard disable, as `--posix` is,
   and friendly is on by default everywhere else at a terminal prompt.
 - Autosuggestions must keep all shadow text out of the edit buffer. Keep
@@ -503,7 +503,7 @@ uses an ellipsis and does not wrap in the measured case; pelt truncates
 without an ellipsis. No prefix-of-a-word history fallback appeared in the
 measurements. Raw reference bytes are in `notes/sh29/fish/`.
 
-PAX evidence is px70's `notes/px70/final-validation.txt`, its SGR and palette
+PAX's evidence is its console's final validation, its SGR and palette
 rows, and pax#162. Dim, indexed and RGB inputs are mapped to the framebuffer
 console's 16-entry palette; serial passes terminal bytes through. This pass
 runs no PAX session: the two exact-byte rows in `tests/session/PENDING.md`
@@ -566,7 +566,7 @@ persistence limits, help-probe effects and event quoting.
 
 PAX remains pending the px-owned session slot. The exact framebuffer and
 serial rows already in `tests/session/PENDING.md` are retained unchanged;
-px70's sixteen-entry palette/cell evidence remains the rendering basis.
+PAX's sixteen-entry palette and cell evidence remains the rendering basis.
 No PAX session or new key-delivery measurement is claimed here.
 
 
