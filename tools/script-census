@@ -53,7 +53,7 @@ most go around the shell: `test -x` and its kin run the image's
 autoconf writes with a `/` inside a bracket expression are spelled
 without one. The verdicts of that pass say what is left once those are
 fixed; they are never reported as pelt's. (`umask` was skipped too
-until pelt had the built-in, sh13.)
+until pelt had the built-in, #23.)
 
 usage: tools/script-census --dir SCRATCH --pelt STATIC_PELT [options] [id …]
   --dir D        scratch and cache (downloads, extracted trees, logs);
@@ -246,7 +246,7 @@ SET = [
     S("configure-sed", "configure", "arch", "GNU sed", "4.9", "GPL-3.0-or-later",
       "sed", "./configure", [R(env={"CONFIG_SHELL": "/s/bin/sh"}, timeout=900, ignore=CONF_IGNORE)], cwd="/s/t",
       also="build-aux/config.guess build-aux/config.sub build-aux/install-sh build-aux/missing build-aux/compile build-aux/depcomp",
-      # 0.1 or 0.2 by how fast the shell writes two files (sh14)
+      # 0.1 or 0.2 by how fast the shell writes two files (#26)
       coin=COIN(r"^checking the filesystem timestamp resolution\.\.\. ", "fs-timestamp-resolution.sh")),
     S("configure-gzip", "configure", "arch", "GNU gzip", "1.14", "GPL-3.0-or-later",
       "gzip", "./configure", [R(env={"CONFIG_SHELL": "/s/bin/sh"}, timeout=900, ignore=CONF_IGNORE)], cwd="/s/t",
@@ -516,8 +516,8 @@ class Census:
             os.makedirs(d, exist_ok=True)
             with open(os.path.join(d, "Containerfile"), "w", encoding="utf-8") as fh:
                 fh.write(text)
-            print(f"script-census: building sh06-{name}", flush=True)
-            r = subprocess.run(self.podman + ["build", "-q", "-t", f"sh06-{name}", d])
+            print(f"script-census: building pelt-census-{name}", flush=True)
+            r = subprocess.run(self.podman + ["build", "-q", "-t", f"pelt-census-{name}", d])
             if r.returncode:
                 die(f"image {name} did not build")
 
@@ -547,10 +547,10 @@ class Census:
             shutil.rmtree(hold, ignore_errors=True)
             os.makedirs(os.path.join(hold, "meta"))
             os.rename(dest, os.path.join(hold, "t"))
-            print(f"script-census: preparing {key} in sh06-{image} (network off)", flush=True)
+            print(f"script-census: preparing {key} in pelt-census-{image} (network off)", flush=True)
             r = subprocess.run(self.podman + ["run", "--rm", "--network", "none",
                                               "-v", f"{hold}:/s", "-w", "/s/t",
-                                              f"sh06-{image}", "sh", "-c", cmd])
+                                              f"pelt-census-{image}", "sh", "-c", cmd])
             os.rename(os.path.join(hold, "t"), dest)
             shutil.copy(os.path.join(hold, "meta", "build.log"),
                         os.path.join(self.root, "logs", f"prep-{key}.log"))
@@ -565,7 +565,7 @@ class Census:
         """Run `s`'s n-th row under `shell` (dash|pelt) in a fresh
         container. Answers a dict: exit, out, err (bytes), files (text),
         sha (the script's digest), hung."""
-        name = f"sh06-{s['id']}-{n}-{tag or shell}".replace(":", "_")
+        name = f"pelt-census-{s['id']}-{n}-{tag or shell}".replace(":", "_")
         hold = os.path.join(self.root, "run", name)
         shutil.rmtree(hold, ignore_errors=True)
         for d in ("bin", "meta", "w"):
@@ -627,7 +627,7 @@ exit 0
         try:
             subprocess.run(self.podman + ["run", "--rm", "--network", "none",
                                           "--hostname", "census", "--name", name,
-                                          "-v", f"{hold}:/s", f"sh06-{s['image']}",
+                                          "-v", f"{hold}:/s", f"pelt-census-{s['image']}",
                                           "sh", "/s/meta/wrap.sh"],
                            timeout=r["timeout"] + 120, capture_output=True)
         except subprocess.TimeoutExpired:
@@ -682,7 +682,7 @@ exit 0
         """The coin's witness run `n` times under dash and `n` under pelt,
         one after the other in one container of the row's image (network
         off): answers {shell: {answer: count}}."""
-        name = f"sh06-coin-{s['id']}"
+        name = f"pelt-census-coin-{s['id']}"
         hold = os.path.join(self.root, "run", name)
         shutil.rmtree(hold, ignore_errors=True)
         for dd in ("bin", "meta", "w"):
@@ -707,7 +707,7 @@ chmod -R a+rwX /s 2>/dev/null
             fh.write(wrap)
         subprocess.run(self.podman + ["run", "--rm", "--network", "none",
                                       "--hostname", "census", "--name", name,
-                                      "-v", f"{hold}:/s", f"sh06-{s['image']}",
+                                      "-v", f"{hold}:/s", f"pelt-census-{s['image']}",
                                       "sh", "/s/meta/wrap.sh"], capture_output=True)
         res = {}
         for sh in ("dash", "pelt"):
