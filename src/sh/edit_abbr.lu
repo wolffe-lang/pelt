@@ -1,5 +1,5 @@
 //! Abbreviations are editor operations, not aliases or shell expansion.
-//! Fish 4.9.3 measured in notes/sh31/oracle; R-sh31-1/2 recommend a
+//! Fish 4.9.3 was measured as the oracle (#88), which chose a
 //! non-executable tab-separated file and the unquoted first word of each simple command.
 
 fn abbr_name(name: str) -> bool {

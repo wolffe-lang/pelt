@@ -9,10 +9,10 @@
 //! and DEC's `ESC 7` / `ESC 8`; Unicode 16.0.0's character database as
 //! data (`sh.width`); wolf's `spec/11-os.md` (`[os.term.mode]`,
 //! `[os.term.size]`, `[os.term.chars]`, `[os.term.note]`,
-//! `[os.signal.*]`, `[os.signal.wait.fd]`; at `v0.2.30` since sh15);
+//! `[os.signal.*]`, `[os.signal.wait.fd]`; at `v0.2.30` since #29);
 //! `stty(1)` and `ioctl_tty(2)` as documentation; black-box sessions of
 //! `dash` 0.5.13.4 (which has no editor here; its terminal's line
-//! discipline does what `stty` set) and, for sh11, `bash --posix -i` 5.3
+//! discipline does what `stty` set) and, for #22, `bash --posix -i` 5.3
 //! as a user sees them. No shell's or line-editing library's source.
 //!
 //! **When.** `ed_active` decides: an interactive shell whose descriptor
@@ -38,7 +38,7 @@
 //! (or has hung up). An idle prompt wakes for nothing. `VTIME 1` times
 //! only the reads that follow (vi's lone ESC). Three empty reads in a
 //! row much quicker than a tenth of a second are a terminal that hung
-//! up: end of input. A host where the wait fails falls back to sh11's
+//! up: end of input. A host where the wait fails falls back to #22's
 //! timed reads with the polls between them, for that line.
 //!
 //! **The keys the user chose.** The terminal's erase, kill, interrupt,
@@ -570,7 +570,7 @@ struct Ed {
     /// The terminal's special characters (`term_chars`).
     chars: List[int],
     /// What the wait ends for, and whether it works here (else the
-    /// timed reads and polls of sh11).
+    /// timed reads and polls of #22).
     wait_set: int,
     wait_ok: bool,
     /// The editor listens for `RESIZE` itself (no trap does); a trap
@@ -1553,7 +1553,7 @@ fn next_byte(mut e: Ed) -> int {
         if e.wait_ok {
             let got = os_signal_wait_fd(0, e.wait_set) else -1
             if got < 0 {
-                // this host's wait failed: sh11's timed reads for the line
+                // this host's wait failed: #22's timed reads for the line
                 e.wait_ok = false
             } else if got & m_hup() != 0 {
                 return K_HUP
@@ -3406,15 +3406,15 @@ fn common_prefix(xs: List[str]) -> str {
 /// Whether this invocation may edit friendly at all: not with `--posix`,
 /// which is a hard off (`set -o friendly` records nothing there,
 /// `sh.builtin`'s `option_name`). Invoked as `sh` it may, when asked:
-/// argv[0] only withholds the default (`friendly_by_default`; pelt#113,
-/// R-sh37-1 A), so `set -o friendly` typed at a `/bin/sh` console, or
+/// argv[0] only withholds the default (`friendly_by_default`; pelt#113),
+/// so `set -o friendly` typed at a `/bin/sh` console, or
 /// set in its ENV file, turns friendly on there.
 fn friendly_invocation_allowed(sh: Sh) -> bool {
     !sh.posix_mode
 }
 
-/// Whether this invocation starts friendly by default (ruling #126
-/// R-F-1): it may edit friendly, and it was not invoked as `sh`
+/// Whether this invocation starts friendly by default: it may edit
+/// friendly, and it was not invoked as `sh`
 /// (argv[0]'s basename, a login shell's `-` dropped: `sh.main`'s
 /// `named_sh`, wolf 0.2.36's `env_args_bytes`), so a `/bin/sh` session
 /// starts as dash's.
@@ -3422,7 +3422,7 @@ fn friendly_by_default(sh: Sh) -> bool {
     friendly_invocation_allowed(sh) && !sh.invoked_sh
 }
 
-/// The friendly default (ruling #126 R-F-1, sh34): an interactive shell
+/// The friendly default (#103): an interactive shell
 /// whose invocation starts it (`friendly_by_default`) starts with
 /// `friendly` and every feature it gates on — `set -o friendly`'s set and
 /// `suggest` and `histsearch` — so a user turns one off by its own `set

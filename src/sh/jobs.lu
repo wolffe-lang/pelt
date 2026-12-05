@@ -35,7 +35,7 @@
 //! a child no job holds (a pipeline stage some blocking wait is still
 //! owed) is kept aside for that wait (`stash_take`).
 //!
-//! **A hangup** (sh38): an interactive shell answers a `SIGHUP` no trap
+//! **A hangup** (#120): an interactive shell answers a `SIGHUP` no trap
 //! names as bash does (black-box, `notes/sh38-hangup.md`): `SIGHUP` to
 //! every job, `SIGCONT` after it to a stopped one, the stopped jobs ended
 //! as the shell's end ends them, and the shell dies of `SIGHUP`
@@ -1006,7 +1006,7 @@ fn jb_stopped(mut sh: Sh, h: int, raw: int, text: str) {
 
 /// Job `j`'s command text, and each process's, from node `n` (a
 /// pipeline, or one command): only with job control on (dash keeps no
-/// text without it, black-box: s02). Each text is made in `copy region`,
+/// text without it, black-box). Each text is made in `copy region`,
 /// so only its bytes stay in the root, not the buffer it was built in,
 /// and the stages are found in place, no list made (pelt#33).
 fn jb_fill_text(mut sh: Sh, j: int, n: int) {
@@ -1097,8 +1097,8 @@ fn jc_sync(mut sh: Sh) {
 /// itself with `BG_READ` while it is not, as a shell started in the
 /// background must), leads a group of its own (`os_set_pgid(0)`) and
 /// takes the terminal. Either kind ignores `SUSPEND` and `BG_WRITE`,
-/// not `BG_READ` (dash, black-box: its `SigIgn` in a session and in
-/// s01), and a non-interactive one hands no terminal on.
+/// not `BG_READ` (dash, black-box: its `SigIgn` in a session and out
+/// of one), and a non-interactive one hands no terminal on.
 fn jc_enable(mut sh: Sh) {
     sig_boot(mut sh)
     sh.jc_on = true
@@ -1498,7 +1498,7 @@ fn jobs_stopped(sh: Sh) -> bool {
 /// used first, or only the named ones; `-p` each job's process group
 /// leader (its first process). An ended job is written once and
 /// forgotten. With job control off a job has no command text (dash,
-/// black-box: s02).
+/// black-box).
 fn bi_jobs(mut sh: Sh, args: List[str]) -> int {
     var long = false
     var pids = false
@@ -1986,8 +1986,8 @@ fn hangup(sh: Sh, fg: int) {
 /// substitution as `$(...)`, every redirection with its descriptor and
 /// a blank before it, a here-document as `<<...`, `{ … }` as its body;
 /// a simple command's assignments are left out, so an assignment-only
-/// command is no text at all (R-sh20-1, pelt#56; dash, black-box: sh26
-/// `probe/p05`, `p10`, R-sh26-3).
+/// command is no text at all (pelt#56; dash, black-box: #68
+/// `probe/p05`, `p10`).
 fn node_text(a: Ast, n: int) -> str {
     var o = buf()
     put_node(mut o, a, n)

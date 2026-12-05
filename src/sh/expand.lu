@@ -26,7 +26,7 @@
 //! and no default `IFS` character, so quoting changes nothing for it,
 //! and a `Q` between the bytes of one UTF-8 character would make the
 //! marked string invalid UTF-8, which `text` turns into `?` per byte
-//! (sh06's P14: `é` reached programs as `??`). Left bare, a marked
+//! (#8's P14: `é` reached programs as `??`). Left bare, a marked
 //! string of UTF-8 text stays UTF-8 through every step. The one thing
 //! given up: with a non-ASCII byte in `IFS`, a quoted occurrence of it
 //! would split too (no script in the census sets one).
@@ -503,7 +503,7 @@ fn xw(mut sh: Sh, w: str, from: int, to: int, flags: int, mut o: Buf) {
             // refused, never written as `?` (pelt#65: a word is a `str`
             // from here to the program's argv, and `os_spawn_fds` and
             // `os_exec` take `List[str]`, UTF-8 by type; wolf-lang#687,
-            // #912). The refusal is an expansion error (R-sh26-6)
+            // #912). The refusal is an expansion error
             let start = i
             let mark = o.b.len
             i = ds_put(w, i, mut o)
