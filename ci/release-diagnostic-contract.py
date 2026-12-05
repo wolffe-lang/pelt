@@ -8,6 +8,52 @@ NAMES = ('arith', 'assign_expr', 'cond_expr', 'binary', 'unary', 'primary',
          'binop', 'parse_const')
 SHAPES = ('func', 'eval', 'dot', 'parens', 'elsechain')
 SELECT = "runner.os == 'macOS' && matrix.tier == 'release' && github.event_name == 'workflow_dispatch' && inputs.tier == 'all'"
+STEPS = {
+    'clock': '''      - name: release diagnostic budget clock
+        id: release_diag_clock
+        if: ${{ @SELECT@ }}
+        continue-on-error: true
+        timeout-minutes: 1
+        run: date +%s > "$RUNNER_TEMP/release-diagnostic.started"
+''',
+    'table': '''      - name: release arrangement, frames and depth (diagnostic only)
+        id: release_diag_table
+        if: ${{ always() && !cancelled() && @SELECT@ }}
+        continue-on-error: true
+        timeout-minutes: 3
+        run: |
+          set +e
+          python3 -I tools/release-cost-diagnostic --output target/release-diagnostic >"$RUNNER_TEMP/release-diagnostic.log" 2>&1
+          rc=$?
+          set -e
+          cat "$RUNNER_TEMP/release-diagnostic.log"
+          mkdir -p target/release-diagnostic
+          cp "$RUNNER_TEMP/release-diagnostic.log" target/release-diagnostic/diagnostic.log
+          if [ "$rc" -ne 0 ]; then exit "$rc"; fi
+          python3 -I tools/release-cost-diagnostic --validate-log target/release-diagnostic/diagnostic.log
+''',
+    'upload': '''      - name: retain release diagnostic evidence (not a gate)
+        id: release_diag_upload
+        if: ${{ always() && !cancelled() && @SELECT@ }}
+        continue-on-error: true
+        timeout-minutes: 1
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-diagnostic-${{ github.sha }}-${{ github.run_attempt }}
+          path: target/release-diagnostic
+          if-no-files-found: error
+          retention-days: 14
+''',
+}
+STEPS = {name: text.replace('@SELECT@', SELECT) for name, text in STEPS.items()}
+
+
+def without_steps(text):
+    """Only these exact non-gating insertions are outside the old gate body."""
+    for step in STEPS.values():
+        assert text.count(step) <= 1, 'duplicate diagnostic step'
+        text = text.replace(step, '')
+    return text
 
 
 def payload(data):
@@ -15,8 +61,9 @@ def payload(data):
     assert data['status'] == 'measured' and data['architecture'] == 'arm64'
     for key in ('source_head', 'source_tree'):
         assert re.fullmatch('[0-9a-f]{40}', data[key]), key
-    assert re.fullmatch('[0-9a-f]{64}', data['binary_sha256'])
-    assert data['compiler'] and data['std_revision']
+    for key in ('binary_sha256', 'compiler_sha256', 'lupin_sha256', 'toolchain_sha256'):
+        assert re.fullmatch('[0-9a-f]{64}', data[key]), key
+    assert data['compiler'] and data['lupin'] and data['std_revision']
     assert set(data['functions']) == set(NAMES)
     for name, row in data['functions'].items():
         report, machine = row['report'], row['machine']
@@ -68,12 +115,13 @@ def workflow(text):
     jobs = dict(re.findall(r'^  ([A-Za-z0-9_-]+):\n(.*?)(?=^  [A-Za-z0-9_-]+:\n|\Z)', text.split('\njobs:\n', 1)[1], re.M | re.S))
     assert list(jobs) == ['plan', 'gauntlet', 'sessions', 'tier', 'nightly-red'], 'changed job set'
     gauntlet = jobs['gauntlet']
-    blocks = gauntlet.split('      - ')
+    blocks = re.findall(r'^      - (.*?)(?=^      - |^  #|\Z)', gauntlet, re.M | re.S)
     selected = {}
-    for block in blocks[1:]:
+    for block in blocks:
         for name in ('clock', 'table', 'upload'):
             if '        id: release_diag_' + name + '\n' in block:
                 assert name not in selected, 'duplicate diagnostic step'
+                assert block.rstrip() == STEPS[name].removeprefix('      - ').rstrip(), 'changed diagnostic-only step'
                 selected[name] = block
     assert set(selected) == {'clock', 'table', 'upload'}, 'missing release diagnostic step'
     for name, block in selected.items():
