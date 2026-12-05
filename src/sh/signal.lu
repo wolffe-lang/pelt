@@ -241,8 +241,8 @@ const PARK_LOOK_MS: int = 1000
 /// Park until a meaning in `set` is delivered and answer it; 0 when
 /// `PARK_LOOK_MS` passed with none, so the caller polls its children and
 /// parks again; -1 when this host cannot wait on signals. The wait for a
-/// job (`sh.jobs`'s `jc_wait`, `fg_poll`) parks here (pelt#114, R-sh37-4
-/// A). At wolf 0.2.36 the runtime's drain thread can exit when a SIGCHLD
+/// job (`sh.jobs`'s `jc_wait`, `fg_poll`) parks here (pelt#114).
+/// At wolf 0.2.36 the runtime's drain thread can exit when a SIGCHLD
 /// lands on it while `os_fork` holds it (wolf-lang#1006, fixed in 0.2.37),
 /// and an `os_signal_wait` then parks for ever, since only that thread
 /// woke it: eight `true &` and a `wait` at an interactive job-control

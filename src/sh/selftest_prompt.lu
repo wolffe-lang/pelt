@@ -140,7 +140,7 @@ fn want_prompt(mut bad: List[str]) {
     want_prompt_identity(mut bad)
 }
 
-/// pelt#115 (R-sh37-2): each fallback of the prompt's user and host, in order.
+/// pelt#115: each fallback of the prompt's user and host, in order.
 fn want_prompt_identity(mut bad: List[str]) {
     let passwd = "root:x:0:0:root:/root:/bin/sh\n" +
         "# a comment line has no third field\n" +

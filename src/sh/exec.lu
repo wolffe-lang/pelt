@@ -3028,8 +3028,8 @@ fn start_child(
     if hd == -125 && no_magic(path) {
         // the kernel would not run it and it has no `#!` line: a shell
         // is invoked with the file as its operand (XCU 2.9.1.4), and as
-        // dash's that shell is `/bin/sh` (R-sh26-1). At wolf 0.2.35 the
-        // runtime still does this itself (wolf-lang#682, fixed in s260
+        // dash's that shell is `/bin/sh`. At wolf 0.2.35 the
+        // runtime still does this itself (wolf-lang#682, fixed on its trunk
         // and in no release), so this is for the release after it.
         hd = spawn_fds(mut sh, sh_path(), script_args(path, args), map) else -126
     }
@@ -3066,7 +3066,7 @@ fn start_child(
 /// `command`'s operand, not `exec`'s), which may call
 /// `command_not_found_handle` (pelt#42). With `set -o autocd` such a
 /// name, found nowhere or with a `/`, that names a directory is `cd`'s
-/// first (`sh.builtin`'s `run_autocd`, ruling #113).
+/// first (`sh.builtin`'s `run_autocd`).
 fn run_external(
     mut sh: Sh,
     fields: List[str],
@@ -3190,7 +3190,7 @@ fn unfound(
 ) -> int {
     let path = if via.len > 0 then via else search_path(sh, names, values)
     if directory_in(path, fields[0]) {
-        // dash 0.5.13.4: plain/command 127, exec 126 (R-sh33-1).
+        // dash 0.5.13.4: plain/command 127, exec 126.
         diag(mut sh, "{fields[0]}: Permission denied")
         return 127
     }
@@ -3247,9 +3247,9 @@ fn run_cnf(mut sh: Sh, fnode: int, fields: List[str], names: List[str], values: 
 }
 
 /// The shell a file with no `#!` line is handed to when the kernel will
-/// not run it (XCU 2.9.1.4): `/bin/sh`, as dash's (black-box, sh26: the
+/// not run it (XCU 2.9.1.4): `/bin/sh`, as dash's (black-box, #68: the
 /// plain path and `exec` alike, argv `/bin/sh FILE ARG…`, a binary file
-/// too: R-sh26-1).
+/// too).
 fn sh_path() -> str {
     "/bin/sh"
 }
@@ -3415,7 +3415,7 @@ fn replace_shell(mut sh: Sh, args: List[str], names: List[str]) -> int {
     let first = try_exec(path, args, env, map)
     if first == 125 && no_magic(path) {
         // no `#!` line: `/bin/sh FILE ARG…` in the shell's place, as
-        // dash's (R-sh26-1)
+        // dash's
         var argv = List[str]()
         (mut argv).push(sh_path())
         for a in script_args(path, args[1..args.len]) {
@@ -3548,7 +3548,7 @@ fn async_target(a: Ast, node: int) -> int {
 
 /// Job `j`'s status, waiting for it if it still runs (`wait`,
 /// `sh.builtin`); an end by signal is said unless `quiet` (dash says
-/// nothing for `wait` with no operand, black-box: s10).
+/// nothing for `wait` with no operand, black-box).
 fn wait_job(mut sh: Sh, j: int, quiet: bool) -> int {
     // an end a poll took before this `wait` asked is not said (pelt#47)
     let earlier = slot_flag(sh, j, SL_REAPED)
