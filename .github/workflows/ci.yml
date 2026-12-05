@@ -233,6 +233,12 @@ jobs:
     # house rule's: (peak + 180 s) x 1.4, 38.7, so 40.
     timeout-minutes: 40
     steps:
+      - name: release diagnostic budget clock
+        id: release_diag_clock
+        if: ${{ runner.os == 'macOS' && matrix.tier == 'release' && github.event_name == 'workflow_dispatch' && inputs.tier == 'all' }}
+        continue-on-error: true
+        timeout-minutes: 1
+        run: date +%s > "$RUNNER_TEMP/release-diagnostic.started"
       - uses: actions/checkout@v4
 
       - name: the pinned toolchain, by digest
@@ -464,6 +470,32 @@ jobs:
         if: ${{ matrix.builds && !cancelled() }}
         timeout-minutes: 5
         run: tools/reap-witness target/${{ matrix.tier }}
+      - name: release arrangement, frames and depth (diagnostic only)
+        id: release_diag_table
+        if: ${{ always() && !cancelled() && runner.os == 'macOS' && matrix.tier == 'release' && github.event_name == 'workflow_dispatch' && inputs.tier == 'all' }}
+        continue-on-error: true
+        timeout-minutes: 3
+        run: |
+          set +e
+          python3 -I tools/release-cost-diagnostic --output target/release-diagnostic >"$RUNNER_TEMP/release-diagnostic.log" 2>&1
+          rc=$?
+          set -e
+          cat "$RUNNER_TEMP/release-diagnostic.log"
+          mkdir -p target/release-diagnostic
+          cp "$RUNNER_TEMP/release-diagnostic.log" target/release-diagnostic/diagnostic.log
+          if [ "$rc" -ne 0 ]; then exit "$rc"; fi
+          python3 -I tools/release-cost-diagnostic --validate-log target/release-diagnostic/diagnostic.log
+      - name: retain release diagnostic evidence (not a gate)
+        id: release_diag_upload
+        if: ${{ always() && !cancelled() && runner.os == 'macOS' && matrix.tier == 'release' && github.event_name == 'workflow_dispatch' && inputs.tier == 'all' }}
+        continue-on-error: true
+        timeout-minutes: 1
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-diagnostic-${{ github.sha }}-${{ github.run_attempt }}
+          path: target/release-diagnostic
+          if-no-files-found: error
+          retention-days: 14
 
 
   # The prompt: sessions typed into pelt through a pseudo-terminal and
