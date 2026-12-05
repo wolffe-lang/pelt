@@ -156,7 +156,12 @@ def is_code(f):
 
 
 MUST_FIND = ["tests/diff/ORACLE", "tests/census/clauses.tsv"]
-RULED = {}  # {prose root: {regex of a line that names something else: why}}
+RULED = {  # {prose root: {regex of a line that names something else: why}}
+    "docs/": {r"^Documents \(Markdown, text, README, CHANGELOG, docs/\) are read whole":
+              "tools/check-public-text's docstring: the check does read every document, but it runs in "
+              "its own workflow (public-text.yml) on every pull request, prose alone included, so no tier "
+              "here needs to run for a document"},
+}
 
 
 def extra_t5(files, cls, say):
