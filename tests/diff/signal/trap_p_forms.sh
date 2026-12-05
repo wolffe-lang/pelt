@@ -3,7 +3,7 @@
 # default one as -, an ignored one as ''; an unknown name is status 1.
 # Written to a file, not a pipe: a pipeline stage is a subshell, whose
 # caught traps are back at the default (dash, as pelt; bash shows the
-# shell's: sh26 probe/p28)
+# shell's: #68 probe/p28)
 trap 'echo i' INT
 trap '' QUIT
 trap -p INT QUIT HUP > o; sed 's/SIG//' o

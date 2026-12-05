@@ -3,7 +3,7 @@
 # /bin/sh, the plain command and exec alike, and hands it a binary file
 # too (the bypass is optional): the answer is whatever this host's
 # /bin/sh answers, so the case compares with /bin/sh's own answer
-# (sh26, R-sh26-1).
+# (#68).
 printf '\0\0\0\0binary\n' > bin; chmod +x bin
 ./bin >/dev/null 2>&1; a=$?
 /bin/sh ./bin >/dev/null 2>&1; b=$?
