@@ -248,7 +248,7 @@ class Diagnostic(unittest.TestCase):
         patches = [mock.patch.object(tool, 'Run', FakeRun),
                    mock.patch.object(tool.platform, 'system', return_value='Darwin'),
                    mock.patch.object(tool.platform, 'machine', return_value='arm64'),
-                   mock.patch.dict(os.environ, {'GITHUB_ACTIONS': 'true', 'RUNNER_TEMP': str(base)})]
+                   mock.patch.dict(os.environ, {'GITHUB_ACTIONS': 'true', 'RUNNER_TEMP': str(base), 'GITHUB_OUTPUT': str(base/'step-output')})]
         if silent:
             patches.append(mock.patch.object(tool, 'render', return_value=''))
         with contextlib.ExitStack() as stack:
@@ -284,6 +284,7 @@ class Diagnostic(unittest.TestCase):
             data = contract.emission(text)
             self.assertEqual(len(builds), 1)
             self.assertIn('synthetic', data['compiler'])
+            self.assertEqual((Path(temporary)/'step-output').read_text(), 'upload=true\n')
             for name, value in data['artifacts'].items():
                 self.assertEqual(tool.digest(out/name), value)
             self.assertEqual(data['functions']['primary']['machine']['frame_bytes'], 32)
@@ -314,9 +315,18 @@ class Diagnostic(unittest.TestCase):
         tool = self.tool()
         with tempfile.TemporaryDirectory(dir=os.environ.get('RUNNER_TEMP') or os.environ.get('TMPDIR')) as temporary:
             (Path(temporary)/'release-diagnostic.started').write_text(str(int(tool.time.time())-1801)+'\n')
-            with mock.patch.object(tool.platform, 'system', return_value='Darwin'), mock.patch.object(tool.platform, 'machine', return_value='arm64'), mock.patch.object(tool, 'Run') as run, mock.patch.dict(os.environ, {'GITHUB_ACTIONS': 'true', 'RUNNER_TEMP': temporary}), contextlib.redirect_stdout(io.StringIO()):
+            with mock.patch.object(tool.platform, 'system', return_value='Darwin'), mock.patch.object(tool.platform, 'machine', return_value='arm64'), mock.patch.object(tool, 'Run') as run, mock.patch.dict(os.environ, {'GITHUB_ACTIONS': 'true', 'RUNNER_TEMP': temporary, 'GITHUB_OUTPUT': str(Path(temporary)/'step-output')}), contextlib.redirect_stdout(io.StringIO()):
                 self.assertEqual(tool.measure(Path(temporary)/'out'), 75)
             run.assert_not_called()
+            self.assertFalse((Path(temporary)/'step-output').exists())
+
+    def test_upload_order_and_late_budget_guard(self):
+        text = (ROOT/'.github/workflows/ci.yml').read_text()
+        swapped = text.replace(contract.STEPS['table']+contract.STEPS['upload'], contract.STEPS['upload']+contract.STEPS['table'])
+        with self.assertRaises(AssertionError):
+            contract.workflow(swapped)
+        self.assertIn("steps.release_diag_table.outputs.upload == 'true'", contract.STEPS['upload'])
+        self.assertNotIn('GITHUB_ENV', contract.STEPS['clock'])
 
     def test_gating_or_missing_upload_is_rejected(self):
         text = (ROOT/'.github/workflows/ci.yml').read_text()

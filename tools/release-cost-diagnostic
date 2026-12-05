@@ -255,6 +255,8 @@ def measure(out):
         age = time.time()-int((Path(os.environ['RUNNER_TEMP'])/'release-diagnostic.started').read_text())
         if not 0 <= age <= 1800:
             raise ValueError('insufficient margin before unchanged40-minute job limit')
+        with Path(os.environ['GITHUB_OUTPUT']).open('a') as output:
+            output.write('upload=true\n')
         run = Run(out)
         paths = run.checked(['sh', '-c', '. "$PELT_ROOT/tools/lib-toolchain.sh"; printf "%s\\n%s\\n%s\\n" "$WOLF" "$LUPIN" "$WOLF_STD"'], env=dict(run.env, PELT_ROOT=str(ROOT))).decode().splitlines()
         if len(paths) != 3:
