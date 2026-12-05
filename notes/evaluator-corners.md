@@ -72,8 +72,8 @@ in the recorded rows. Unset and multiline assignment-only behavior are separate.
 The evaluator receives only the scalar line, not another whole shell-state copy.
 On the pinned 0.2.44 macOS arm64 native build, all fourteen evaluator frames and
 normalized call/tail sets match the current baseline. The five reported 8192-KiB
-depths remain151/81/123/7148/46875 (function/eval/dot/parentheses/else-chain), and
-exact function depths remain151/1223 at8192/65000KiB. These are native readings,
+depths remain 151/81/123/7148/46875 (function/eval/dot/parentheses/else-chain), and
+exact function depths remain 151/1223 at 8192/65000 KiB. These are native readings,
 not release or x86-64 claims. Release arrangement and depth need their own paired
 records; earlier packing results are not a waiver for a new cost.
 
