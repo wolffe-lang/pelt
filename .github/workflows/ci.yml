@@ -14,16 +14,16 @@
 # under tests/session/ by tools/session-record) from dash 0.5.13.4
 # (tests/diff/ORACLE names it and its digest), so every host compares
 # against one answer rather than against whatever dash its image ships.
-# The oracle is a program we ran, never a source we read (ruling #43).
+# The oracle is a program we ran, never a source we read.
 #
 # Every step runs bare and its exit code is read directly — no pipes,
 # so nothing can mask a failure.
 #
-# THE TIERS (tl28, ruling #92). The org is on GitHub's free plan: 20
+# THE TIERS (#38). The org is on GitHub's free plan: 20
 # concurrent jobs shared by every repository. Before this, every push ran
 # the gauntlet on all three hosts (about 59 job-minutes and 33 minutes of
 # wall, macOS the long pole at 32 to 35, the pull-request and push runs of
-# the ten before tl28). So the `plan` job (`ci/tiers.py plan`, proven by
+# the ten before #38). So the `plan` job (`ci/tiers.py plan`, proven by
 # `ci/tiers-test.py` in the same job) decides which hosts a run runs, the
 # gauntlet runs only the legs the plan hands it, and the run's LAST job
 # says which tier it was:
@@ -31,7 +31,7 @@
 #   tier all    the gauntlet on every host, linux x86-64, macOS arm64 and
 #               linux aarch64, each on both compiler tiers (one job a host
 #               and tier since pelt#40). The nightly `schedule` and a
-#               `workflow_dispatch` with tier all (tl30).
+#               `workflow_dispatch` with tier all (#48).
 #   tier full   the merge gate: every leg but macOS's release one. A pull
 #               request labelled `full-matrix`, a push to trunk, a
 #               `workflow_dispatch` (tier full, the default); and a pull
@@ -46,10 +46,10 @@
 #
 # Nothing a step checks changed: a pull request's push runs linux x86-64
 # alone, the merge (the label, and again the trunk push) every leg but
-# macOS's release one, and the nightly every leg. THE macOS CAP (tl30): the
+# macOS's release one, and the nightly every leg. THE macOS CAP (#48): the
 # org has five macOS slots for every repository, busy 55% of the time after
-# the Team plan (tl29). In the last 60 runs with a macOS job the macOS
-# gauntlet caught one defect no linux leg did (sh18: a job's notice raced
+# the Team plan. In the last 60 runs with a macOS job the macOS
+# gauntlet caught one defect no linux leg did (#32: a job's notice raced
 # the host, in the native tier's session corpus), so macOS's native leg
 # stays at the merge; its release leg caught nothing and runs every night
 # instead of twice a merge (ci/tl30-prediction.md). The `tier` job fails
@@ -91,7 +91,7 @@ on:
   schedule:
     # Nightly, the all tier, on trunk: every leg, the macOS and aarch64
     # legs a pull request's run leaves out and macOS's release leg the
-    # merge leaves out (tl30).
+    # merge leaves out (#48).
     - cron: "29 22 * * *"
   workflow_dispatch:
     inputs:
@@ -221,11 +221,11 @@ jobs:
         # Linux x86-64, macOS arm64 and linux aarch64 (`builds: false`, where
         # the job asserts the tier is refused by name, wolf-lang#614) in the
         # all tier (the nightly); the same but macOS's release leg in the
-        # full tier (the merge; tl30, the macOS cap); linux x86-64 alone in
+        # full tier (the merge; #48, the macOS cap); linux x86-64 alone in
         # a pull request's.
         include: ${{ fromJSON(needs.plan.outputs.matrix_gauntlet || '[]') }}
     runs-on: ${{ matrix.os }}
-    # pelt#99 (sh34): the session corpus is the `sessions` job's since the
+    # pelt#99 (#103): the session corpus is the `sessions` job's since the
     # friendly campaign doubled it (290 cases, 590 s on macOS, to 584 and
     # 1,500 s): the whole leg's peak steps summed to 47-50 minutes on macOS,
     # past this job's old 45. Without them this job's peak is 24.6 minutes
@@ -249,7 +249,7 @@ jobs:
         if: matrix.tier == 'native'
         run: tools/check-fmt
 
-      # sh06: tests/census/clauses.tsv lists POSIX.1-2024's testable
+      # #8: tests/census/clauses.tsv lists POSIX.1-2024's testable
       # statements and the cases that show each. The table must agree
       # with the tree (every case it names exists, every census case is
       # named); it needs no built pelt, so every host checks it.
@@ -266,7 +266,7 @@ jobs:
         if: matrix.tier == 'native'
         run: python3 tools/oracle-test
 
-      # sh11: the line editor's width table is what tools/gen-width
+      # #22: the line editor's width table is what tools/gen-width
       # makes from Unicode 16.0.0. A runner whose Python carries another
       # Unicode version says so here rather than in a session.
       - name: the width table is the generated one
@@ -311,11 +311,11 @@ jobs:
         # tools/check-test runs the unit tests, once a host on the native
         # leg; `wolf test` runs them on the checked machine (its rows are
         # `unsupported` where that machine refuses a construct), so the
-        # compiled tiers run the same checks below (`tools/self-check`, sh20).
+        # compiled tiers run the same checks below (`tools/self-check`, #50).
         if: matrix.builds && matrix.tier == 'native'
         run: tools/check-test
 
-      # sh20: the table checks again, on the tier just built (`wolf test`
+      # #50: the table checks again, on the tier just built (`wolf test`
       # above runs them on the checked machine), with the one row only a
       # compiled tier can answer: a fork asked while a task is live is
       # answered `busy`, and pelt runs the shape in process, as it does on
@@ -334,28 +334,28 @@ jobs:
         if: ${{ matrix.builds && !cancelled() }}
         run: tools/glob-rss target/${{ matrix.tier }}/pelt
 
-      # wolf-lang#612, sh03: each command's scratch dies with it
+      # wolf-lang#612, #5: each command's scratch dies with it
       # (`copy region`), so a loop of commands keeps only what it
-      # assigns. s216's loop at 10,000 and 20,000 turns; the larger may
+      # assigns. wolf's loop at 10,000 and 20,000 turns; the larger may
       # peak at most 100 bytes a turn (plus 1 MiB) above the smaller
-      # (tools/loop-rss; pelt before sh03 grew 7.4 KB a turn).
+      # (tools/loop-rss; pelt before #5 grew 7.4 KB a turn).
       - name: memory flat over a loop of commands, ${{ matrix.tier }} tier
         if: ${{ matrix.builds && !cancelled() }}
         run: tools/loop-rss target/${{ matrix.tier }}/pelt
 
-      # pelt#19, sh08: and over every other shape a long script or session
+      # pelt#19, #25: and over every other shape a long script or session
       # repeats — a pipeline, a command substitution, a subshell, a
       # function call (with `local` and `return`), an arithmetic
       # assignment, `case` and `for`, a script of 10,000 and 20,000
       # lines, and lines typed at the prompt — each at 10,000 and 20,000
-      # turns under loop-rss's bound (100 B a turn + 1 MiB). Before sh08
+      # turns under loop-rss's bound (100 B a turn + 1 MiB). Before #25
       # 21 of the 22 rows failed, growing 0.35 to 13.5 KB a turn; the
-      # 22nd is the bare loop, for scale (tools/shape-rss). sh19 (pelt#33)
+      # 22nd is the bare loop, for scale (tools/shape-rss). #36 (pelt#33)
       # added `wait`, `export`, `kill`, and `cmd & wait` in a loop, a
       # script and at the prompt, which kept 600 to 2,300 B a turn before.
-      # sh22 (pelt#39) added `read` with a redirection, `eval`, `cd .`,
+      # #44 (pelt#39) added `read` with a redirection, `eval`, `cd .`,
       # `command`, `umask` and a job nobody waits for, which kept 131 to
-      # 1,700 B a turn. sh20 (pelt#34) added the shapes that fork, a
+      # 1,700 B a turn. #50 (pelt#34) added the shapes that fork, a
       # process a turn: a substitution and a subshell of two commands, a
       # brace group and a subshell after `&`, a stage pelt runs itself, in
       # a loop, a script and at the prompt.
@@ -364,7 +364,7 @@ jobs:
         timeout-minutes: 20
         run: tools/shape-rss target/${{ matrix.tier }}/pelt
 
-      # sh05: `exec cmd` replaces the shell (`os_exec`). The corpus sees
+      # #7: `exec cmd` replaces the shell (`os_exec`). The corpus sees
       # only what a script prints, and a shell that ran the program as
       # a child and then left would print the same; this asks the host:
       # the same pid becomes the program, with no child under it, the
@@ -375,7 +375,7 @@ jobs:
         if: ${{ matrix.builds && !cancelled() }}
         run: tools/exec-witness target/${{ matrix.tier }}/pelt
 
-      # sh14: a trap's action runs when the command the signal came
+      # #26: a trap's action runs when the command the signal came
       # during ends, asked 5,000 times with a child as the sender and
       # 5,000 with the shell's own `kill` (before wolf 0.2.29 a poll
       # could trail a delivery, wolf-lang#691, and pelt carried a
@@ -425,14 +425,14 @@ jobs:
         timeout-minutes: 5
         run: tools/prompt-witness target/${{ matrix.tier }}/pelt
 
-      # sh11: the editor gives the terminal back, asked from outside: the
+      # #22: the editor gives the terminal back, asked from outside: the
       # modes after SIGHUP (pelt dies of it, as dash), SIGTERM (ignored),
       # SIGINT (the line abandoned, $? 130) and a hangup (tools/edit-witness).
-      # sh15 (wolf 0.2.30): IXON and IEXTEN off while a line is edited,
+      # #29 (wolf 0.2.30): IXON and IEXTEN off while a line is edited,
       # no context switch at an idle prompt (the editor waits in
       # os_signal_wait_fd; a VTIME read made about ten a second), a
       # `kill -INT` answered at once, a resize redrawn mid-line.
-      # sh16: Tab at an empty command name (every PATH directory read)
+      # #30: Tab at an empty command name (every PATH directory read)
       # rings within half a second, and the next Tab asks before a list.
       # Every session above also fails if pelt exits with the terminal's
       # ICANON, ECHO, ISIG, IEXTEN or IXON changed.
@@ -441,7 +441,7 @@ jobs:
         timeout-minutes: 8
         run: tools/edit-witness target/${{ matrix.tier }}/pelt
 
-      # sh12: the history file, asked from outside (one session is one
+      # #24: the history file, asked from outside (one session is one
       # shell): written as typed and read by the next shell, two shells
       # sharing one file, the file kept to HISTSIZE, a path that cannot
       # be made and a file that is not text left alone, $HOME/.sh_history
@@ -451,7 +451,7 @@ jobs:
         timeout-minutes: 8
         run: tools/hist-witness target/${{ matrix.tier }}/pelt
 
-      # pelt#27, sh22: a harness whose case times out ends everything the
+      # pelt#27, #44: a harness whose case times out ends everything the
       # case started (tools/lib_reap.py), asked from outside: tests/reap's
       # one case times out on purpose with a child, a job in a group of
       # its own and the job's child, through tools/difftest and, on linux,
@@ -501,11 +501,11 @@ jobs:
   # The prompt: sessions typed into pelt through a pseudo-terminal and
   # compared with transcripts tools/session-record wrote from `dash -i +m`
   # (tests/session/, tools/lib_session.py), on every leg that builds, each
-  # host on each compiler tier as the gauntlet's. pelt#99 (sh34): its own
+  # host on each compiler tier as the gauntlet's. pelt#99 (#103): its own
   # job since the friendly campaign doubled the corpus (584 cases; 1,500 s
   # on macOS, 1,245 s on linux), so the two run side by side and each fits
   # its limit with room. Limits by the house rule, (peak + 180 s) x 1.4,
-  # over the ten nightlies to 2026-11-01 plus sh34's eight cases: the job's
+  # over the ten nightlies to 2026-11-01 plus #103's eight cases: the job's
   # peak 27.5 minutes (macOS release), 42.7, so 45; the corpus's own step
   # 25.1 minutes on macOS, 39.8, so 40, and 20.7 on linux, 33.6, so 35.
   # No case is skipped, filtered or sharded.
@@ -534,12 +534,12 @@ jobs:
       # The prompt: sessions typed into pelt through a pseudo-terminal
       # and compared with transcripts tools/session-record wrote from
       # `dash -i +m` (tests/session/, tools/lib_session.py).
-      # pelt#35, sh19: a break the sessions see is seen whatever the
+      # pelt#35, #36: a break the sessions see is seen whatever the
       # corpus said (a plant whose corpus was red once never showed its
-      # sessions, sh18's run 39160267977); in a job of their own since
-      # sh34 they wait on nothing but this leg's build.
-      # sh29: run 40160785846 reached about 408 sessions without a failure
-      # before macOS native exhausted the old 15-minute step cap; sh34
+      # sessions, #32's run 39160267977); in a job of their own since
+      # #103 they wait on nothing but this leg's build.
+      # #77: run 40160785846 reached about 408 sessions without a failure
+      # before macOS native exhausted the old 15-minute step cap; #103
       # (pelt#99) sizes the step by the house rule, above the job.
       - name: the session corpus, ${{ matrix.tier }} tier
         timeout-minutes: ${{ matrix.os == 'macos-latest' && 40 || 35 }}
@@ -571,7 +571,7 @@ jobs:
           NEEDS: ${{ toJSON(needs) }}
         run: python3 ci/tiers.py verdict
 
-  # A red nightly opens an issue (ruling #92): a scheduled run has no lane
+  # A red nightly opens an issue: a scheduled run has no lane
   # watching it, so the red has to come and find one. One open issue per
   # workflow, its title the dedupe key; a further red night comments on it
   # (ci/nightly-red.sh, tested by ci/tiers-test.py T8). Never on a pull
