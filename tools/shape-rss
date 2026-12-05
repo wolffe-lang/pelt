@@ -140,6 +140,7 @@ SHAPES = [
 ]
 
 ENV = {"PATH": "/usr/bin:/bin", "HOME": "/", "LC_ALL": "C"}
+ENV["HISTFILE"] = ""
 
 
 def linux_sampler():
