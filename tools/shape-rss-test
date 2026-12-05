@@ -259,6 +259,17 @@ class Processes(unittest.TestCase):
                 self.assertTrue(all(kb > 0 for kb in rows))
 
     @unittest.skipUnless(os.environ.get('PELT_TEST_SHELL'), 'set PELT_TEST_SHELL for pelt e2e rows')
+    def test_pelt_typed_real_environment_has_no_diagnostics(self):
+        # Exercise the real child ENV, not a patched environment or stderr filter.
+        # A resource row must not request a history file below the unwritable HOME.
+        shell = os.path.abspath(os.environ['PELT_TEST_SHELL'])
+        rows, ok, why = shape.run_typed(shell, 'true | true', 8)
+        self.assertTrue(ok, why)
+        self.assertTrue(all(kb > 0 for kb in rows), why)
+        self.assertEqual(shape.ENV['HOME'], '/')
+        self.assertEqual(shape.ENV.get('HISTFILE'), '')
+
+    @unittest.skipUnless(os.environ.get('PELT_TEST_SHELL'), 'set PELT_TEST_SHELL for pelt e2e rows')
     def test_pelt_monitor_retains_both_halves_until_after_samples(self):
         shell = os.path.abspath(os.environ['PELT_TEST_SHELL'])
         # Observe the table only AFTER both samples: jobs prints/frees it.
