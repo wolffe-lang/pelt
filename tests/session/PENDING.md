@@ -118,5 +118,5 @@ targets, not host passes. px70's measured 16-entry palette is the basis.
 | `sh30_pax_serial_colour` | `set -o highlight\r`, `echo )`, `\r`, `set +o highlight\r`, `echo plain\r` | erroneous token and caret bright red, ordinary message reset; after disabling, no syntax colours; terminal modes restored |
 
 At a px-owned resize step, narrow the first row's live edit to 16 columns
-and widen to 80 before Enter. No stale wrapped row may remain. This lane
+and widen to 80 before Enter. No stale wrapped row may remain. This change
 has not run either console or built PAX.
