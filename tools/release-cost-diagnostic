@@ -1,0 +1,317 @@
+#!/usr/bin/env python3
+"""Bounded, non-gating hosted arm64 release evidence; never a cost waiver."""
+import argparse
+import hashlib
+import importlib.util
+import json
+import os
+from pathlib import Path
+import platform
+import re
+import resource
+import signal
+import subprocess
+import sys
+import tempfile
+import time
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def owned(name, path):
+    spec = importlib.util.spec_from_file_location(name, path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+CONTRACT = owned('release_contract', ROOT/'ci/release-diagnostic-contract.py')
+REAP = owned('release_reap', ROOT/'tools/lib_reap.py')
+
+
+def digest(path):
+    return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+
+
+def short(symbol):
+    return re.sub(r'\$[0-9a-f]+', '', symbol.lstrip('_'))
+
+
+def assembly(text):
+    functions, starts, current = {}, {}, None
+    family = {'Wsh.'+name for name in CONTRACT.NAMES} | {'sh.'+name for name in CONTRACT.NAMES}
+    first, current_short = False, None
+    for line in text.splitlines():
+        if line.endswith(':') and not line[:1].isspace() and not line.startswith('0') and '(' not in line:
+            current = line[:-1].lstrip('_')
+            current_short = short(current)
+            if current in functions and current_short in family:
+                raise ValueError('duplicate Mach-O symbol '+current)
+            functions.setdefault(current, [])
+            first = True
+            continue
+        if current_short not in family and not first:
+            continue
+        match = re.match(r'^([0-9a-f]{8,16})\s+(\S+)\s*(.*)$', line)
+        if match and current is not None:
+            addr, op, args = match.groups()
+            if first:
+                starts[int(addr, 16)] = current_short
+                first = False
+            if current_short in family:
+                functions[current].append((op, args))
+    result = {}
+    for name in CONTRACT.NAMES:
+        keys = [key for key in functions if short(key) in ('Wsh.'+name, 'sh.'+name)]
+        if not keys:
+            result[name] = {'status': 'no separate Mach-O symbol'}
+            continue
+        if len(keys) != 1 or not functions[keys[0]]:
+            raise ValueError('unread/duplicate evaluator symbol '+name)
+        key = keys[0]
+        size, registers = 0, {}
+        for op, args in functions[key][:24]:
+            if op in ('stp', 'str'):
+                match = re.search(r'\[sp,\s*#-(0x[0-9a-f]+|\d+)\]!', args)
+                if match:
+                    size += int(match[1], 0)
+            if op == 'sub':
+                match = re.match(r'sp,\s*sp,\s*#(0x[0-9a-f]+|\d+)(?:,\s*lsl\s*#(\d+))?', args)
+                if match:
+                    size += int(match[1], 0) << (int(match[2]) if match[2] else 0)
+                match = re.match(r'sp,\s*sp,\s*([xw]\d+)\b', args)
+                if match:
+                    register = 'x'+match[1][1:]
+                    if register not in registers:
+                        raise ValueError('unread frame constant '+name)
+                    size += registers[register]
+            match = re.match(r'([xw]\d+),\s*#(0x[0-9a-f]+|\d+)(?:,\s*lsl\s*#(\d+))?', args)
+            if match and op in ('mov', 'movz', 'movk'):
+                register = 'x'+match[1][1:]
+                shift = int(match[3]) if match[3] else 0
+                value = int(match[2], 0) << shift
+                registers[register] = ((registers.get(register, 0) & ~(0xffff << shift)) | value) if op == 'movk' else value
+        calls, tails = set(), set()
+        for op, args in functions[key]:
+            if op not in ('bl', 'b', 'blr', 'br', 'blraa', 'blrab', 'braa', 'brab', 'blraaz', 'blrabz', 'braaz', 'brabz'):
+                continue
+            if op not in ('bl', 'b'):
+                target = 'indirect:'+args.split(';', 1)[0].strip()
+            else:
+                symbol = re.search(r'(_[A-Za-z_][^\s;]*)', args)
+                address = re.search(r'\b(?:0x)?([0-9a-f]{6,16})\b', args)
+                target = short(symbol[1]) if symbol else starts.get(int(address[1], 16)) if address else None
+                if target is None:
+                    if op == 'b':
+                        continue  # A branch within this symbol is not a tail edge.
+                    raise ValueError('unread direct call '+name+' '+args)
+            symbol_key = short(key)
+            if (target == symbol_key and not op.startswith('bl')) or target.startswith(symbol_key+'.cold') or target.startswith('OUTLINED_FUNCTION'):
+                continue
+            (calls if op.startswith('bl') else tails).add(target)
+        result[name] = dict(status='present', frame_bytes=size, calls=sorted(calls), tails=sorted(tails))
+    if not any(row['status'] == 'present' for row in result.values()):
+        raise ValueError('no arithmetic Mach-O symbols were read')
+    return result
+
+
+def arrangement(text):
+    if 'wolf codegen-report' not in text.splitlines():
+        raise ValueError('missing codegen report header')
+    present, groups = {}, {}
+    for line in text.splitlines():
+        match = re.match(r'^fn sh\.(\S+) home=\S+ size=(\d+) blocks=(\d+) ', line)
+        if match and match[1] in CONTRACT.NAMES:
+            if match[1] in present:
+                raise ValueError('duplicate report function '+match[1])
+            present[match[1]] = dict(status='present', wir_size=int(match[2]), blocks=int(match[3]))
+        match = re.match(r'^cluster c\d+ size=\d+ key=\S+ members=\[([^\]]*)\]', line)
+        if match:
+            members = sorted(x[3:] for x in match[1].split(',') if x.startswith('sh.') and x[3:] in CONTRACT.NAMES)
+            for member in members:
+                if member in groups:
+                    raise ValueError('duplicate cluster member '+member)
+                groups[member] = members
+    if not present or set(present) != set(groups):
+        raise ValueError('unread report/cluster correspondence')
+    return {name: dict(present[name], cluster_members=groups[name]) if name in present else {'status': 'absent'} for name in CONTRACT.NAMES}
+
+
+def script(shape, n):
+    if shape == 'func':
+        return 'f() { if [ "$1" -gt 0 ]; then f $(($1 - 1)); else echo bottom; fi; }\nf %d\necho after\n' % n
+    if shape == 'eval':
+        return 'f() { if [ "$1" -gt 0 ]; then eval "f $(($1 - 1))"; else echo bottom; fi; }\nf %d\necho after\n' % n
+    if shape == 'dot':
+        return "cat > d.sh <<'X'\nif [ \"$k\" -gt 0 ]; then k=$((k - 1)); . ./d.sh; else echo bottom; fi\nX\nk=%d; . ./d.sh\necho after\n" % n
+    if shape == 'parens':
+        return 'echo $(('+'('*n+'1'+')'*n+'))\necho after\n'
+    if shape == 'elsechain':
+        return 'echo $(('+'0 ? 0 : '*n+'1))\necho after\n'
+    raise ValueError('unknown shape '+shape)
+
+
+def limits():
+    for signum in (signal.SIGINT, signal.SIGQUIT, signal.SIGHUP):
+        signal.signal(signum, signal.SIG_DFL)
+    signal.pthread_sigmask(signal.SIG_SETMASK, [])
+    hard = resource.getrlimit(resource.RLIMIT_STACK)[1]
+    if hard != resource.RLIM_INFINITY and hard < 8192*1024:
+        os._exit(97)
+    resource.setrlimit(resource.RLIMIT_STACK, (8192*1024, hard))
+    resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
+
+
+class Run:
+    def __init__(self, out, seconds=150):
+        self.out, self.end = out, time.monotonic()+seconds
+        self.env = dict(os.environ, HOME=str(out/'home'), SHELL='/bin/sh')
+        for key in ('ENV', 'BASH_ENV', 'ZDOTDIR'):
+            self.env.pop(key, None)
+        (out/'home').mkdir()
+        (out/'scratch').mkdir()
+        REAP.subreaper()
+
+    def process(self, argv, cwd=ROOT, timeout=30, env=None, probe=False):
+        seconds = min(timeout, self.end-time.monotonic())
+        if seconds <= 0:
+            raise TimeoutError('150-second diagnostic budget exhausted')
+        before = REAP.children()
+        child = subprocess.Popen(argv, cwd=cwd, env=env or self.env, stdout=subprocess.PIPE,
+                                 stderr=subprocess.PIPE, start_new_session=True,
+                                 preexec_fn=limits if probe else None)
+        try:
+            stdout, stderr = child.communicate(timeout=seconds)
+        except subprocess.TimeoutExpired:
+            REAP.end_tree(child.pid, before)
+            child.communicate(timeout=5)
+            raise TimeoutError('bounded diagnostic subprocess timed out')
+        finally:
+            REAP.reap_adopted(before)
+        return child.returncode, stdout, stderr
+
+    def checked(self, argv, **kwargs):
+        code, stdout, stderr = self.process(argv, **kwargs)
+        if code:
+            raise ValueError('diagnostic command exit='+str(code)+' '+stderr.decode(errors='replace')[:400])
+        return stdout
+
+    def probe(self, binary, shape, n):
+        with tempfile.TemporaryDirectory(dir=self.out/'scratch') as temporary:
+            work = Path(temporary)
+            (work/'s.sh').write_text(script(shape, n))
+            (work/'home').mkdir()
+            env = dict(PATH='/usr/bin:/bin', HOME=str(work/'home'), SHELL='/bin/sh', LC_ALL='C')
+            code, stdout, stderr = self.process([str(binary), 's.sh'], cwd=work, env=env, probe=True)
+        stem = self.out/'probes'/(shape+'-'+str(n))
+        stem.parent.mkdir(exist_ok=True)
+        stem.with_suffix('.stdout').write_bytes(stdout)
+        stem.with_suffix('.stderr').write_bytes(stderr)
+        if code in (97, -signal.SIGKILL):
+            raise ValueError('refused/capped probe exit='+str(code))
+        row = dict(shape=shape, n=n, exit=code, completed=code == 0 and stdout.splitlines()[-1:] == [b'after'],
+                   stdout_sha256=hashlib.sha256(stdout).hexdigest(), stderr_sha256=hashlib.sha256(stderr).hexdigest())
+        with (self.out/'probes.jsonl').open('a') as stream:
+            stream.write(json.dumps(row, sort_keys=True)+'\n')
+        print('PROBE shape='+shape+' n='+str(n)+' exit='+str(code)+' completes='+str(int(row['completed'])), flush=True)
+        return row['completed']
+
+    def depth(self, binary, shape):
+        if not self.probe(binary, shape, 1):
+            raise ValueError('small valid probe did not complete '+shape)
+        if self.probe(binary, shape, 60000):
+            return dict(stack_kib=8192, cap=60000, completes=60000, fails=None, censored=True)
+        good, bad = 1, 60000
+        while bad-good > max(1, good//100):
+            middle = (good+bad)//2
+            if self.probe(binary, shape, middle):
+                good = middle
+            else:
+                bad = middle
+        return dict(stack_kib=8192, cap=60000, completes=good, fails=bad, censored=False)
+
+
+def render(data):
+    CONTRACT.payload(data)
+    text = 'RELEASE-DIAGNOSTIC-BEGIN source='+data['source_head']+' architecture=arm64\n'
+    for name in CONTRACT.NAMES:
+        report, machine = data['functions'][name]['report'], data['functions'][name]['machine']
+        text += 'FRAME name='+name+' '+json.dumps(machine, sort_keys=True)+' report='+json.dumps(report, sort_keys=True)+'\n'
+    for shape in CONTRACT.SHAPES:
+        text += 'DEPTH shape='+shape+' '+json.dumps(data['depths'][shape], sort_keys=True)+'\n'
+    text += 'RELEASE-DIAGNOSTIC-JSON '+json.dumps(data, sort_keys=True)+'\n'
+    text += 'RELEASE-DIAGNOSTIC-END status=measured functions=14 depths=5\n'
+    CONTRACT.emission(text)
+    return text
+
+
+def measure(out):
+    out = out.resolve()
+    out.mkdir(parents=True, exist_ok=False)
+    print('RELEASE-DIAGNOSTIC-BEGIN phase=collect architecture=arm64', flush=True)
+    try:
+        if os.environ.get('GITHUB_ACTIONS') != 'true' or platform.system() != 'Darwin' or platform.machine() != 'arm64':
+            raise ValueError('actual measurement requires hosted macOS arm64')
+        age = time.time()-int((Path(os.environ['RUNNER_TEMP'])/'release-diagnostic.started').read_text())
+        if not 0 <= age <= 1800:
+            raise ValueError('insufficient margin before unchanged40-minute job limit')
+        with Path(os.environ['GITHUB_OUTPUT']).open('a') as output:
+            output.write('upload=true\n')
+        run = Run(out)
+        paths = run.checked(['sh', '-c', '. "$PELT_ROOT/tools/lib-toolchain.sh"; printf "%s\\n%s\\n%s\\n" "$WOLF" "$LUPIN" "$WOLF_STD"'], env=dict(run.env, PELT_ROOT=str(ROOT))).decode().splitlines()
+        if len(paths) != 3:
+            raise ValueError('unread effective toolchain paths')
+        wolf, lupin, std = paths
+        identity = run.checked([wolf, '--version']).decode().splitlines()[0]
+        (out/'compiler-version.txt').write_text(identity+'\n')
+        git_env = dict(os.environ, SHELL='/bin/sh')
+        source_head = run.checked(['git', 'rev-parse', 'HEAD'], env=git_env).decode().strip()
+        source_tree = run.checked(['git', 'rev-parse', 'HEAD:src'], env=git_env).decode().strip()
+        dirty = run.checked(['git', 'status', '--porcelain', '--untracked-files=all', '--', 'src', 'tests', 'wolf-toolchain.toml'], env=git_env)
+        if dirty.strip():
+            raise ValueError('source, tests or toolchain pin differ from the reported commit')
+        binary = out/'pelt-release'
+        code, stdout, stderr = run.process([wolf, 'build', '--release', '--deny-warnings', '--codegen-report', 'src/pelt.lu', '-o', str(binary)], env=dict(run.env, WOLF_STD=std), timeout=120)
+        (out/'build.stdout').write_bytes(stdout)
+        (out/'codegen-report.txt').write_bytes(stderr)
+        if code:
+            raise ValueError('diagnostic release build exit='+str(code))
+        disassembly = run.checked(['otool', '-tv', str(binary)])
+        (out/'disassembly.txt').write_bytes(disassembly)
+        machine, report = assembly(disassembly.decode(errors='strict')), arrangement(stderr.decode(errors='strict'))
+        data = dict(schema='pelt-release-diagnostic-v1', status='measured', architecture='arm64',
+                    source_head=source_head, source_tree=source_tree,
+                    binary_sha256=digest(binary), compiler=identity,
+                    compiler_sha256=digest(wolf), lupin_sha256=digest(lupin),
+                    toolchain_sha256=digest(ROOT/'wolf-toolchain.toml'),
+                    lupin=run.checked([lupin, '--version']).decode().splitlines()[0],
+                    std_revision=(Path(std)/'STD-REV').read_text().strip(),
+                    functions={name: dict(report=report[name], machine=machine[name]) for name in CONTRACT.NAMES},
+                    depths={shape: run.depth(binary, shape) for shape in CONTRACT.SHAPES},
+                    artifacts={name: digest(out/name) for name in ('codegen-report.txt', 'disassembly.txt', 'probes.jsonl')})
+        text = render(data)
+        CONTRACT.emission(text)
+        (out/'summary.json').write_text(json.dumps(data, indent=2, sort_keys=True)+'\n')
+        print(text.split('\n', 1)[1], end='', flush=True)
+        return 0
+    except (AssertionError, KeyError, OSError, ValueError, TimeoutError, IndexError) as error:
+        (out/'unmeasured.json').write_text(json.dumps(dict(status='unmeasured', reason=str(error)), indent=2)+'\n')
+        print('UNMEASURED release-diagnostic '+str(error), flush=True)
+        return 75
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    group = parser.add_mutually_exclusive_group(required=True)
+    group.add_argument('--output', type=Path)
+    group.add_argument('--validate-log', type=Path)
+    args = parser.parse_args()
+    if args.validate_log:
+        CONTRACT.emission(args.validate_log.read_text())
+        print('PASS nonempty-release-diagnostic functions=14 depths=5')
+        return 0
+    return measure(args.output)
+
+
+if __name__ == '__main__':
+    sys.exit(main())

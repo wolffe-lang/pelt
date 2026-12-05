@@ -7,6 +7,8 @@ original command, matrix, budget and nightly/release check is preserved.
 import fnmatch
 import hashlib
 import json
+import importlib.util
+import sys
 from pathlib import Path
 import re
 import subprocess
@@ -14,12 +16,16 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 BASE = json.loads((ROOT / "ci/local-gate-baseline.json").read_text())
+_spec = importlib.util.spec_from_file_location("release_contract", ROOT / "ci/release-diagnostic-contract.py")
+DIAGNOSTIC = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(DIAGNOSTIC)
 GATE = "github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'full-matrix') || contains(github.event.pull_request.labels.*.name, 'ci') || contains(github.event.pull_request.labels.*.name, 'release-matrix')"
 EVENT = "github.event_name == 'pull_request' && !contains(github.event.pull_request.labels.*.name, 'release-matrix') && 'push' || github.event_name"
 CHEAP = f"      - name: local evidence gate\n        if: ${{{{ !({GATE}) }}}}\n        run: echo 'Local gauntlet evidence is the gate; request ci or full-matrix for CI.'\n"
 
 
 def blocks(text):
+    text = DIAGNOSTIC.without_steps(text)
     return dict(re.findall(r"^  ([A-Za-z0-9_-]+):\n(.*?)(?=^  [A-Za-z0-9_-]+:\n|\Z)", text.split("\njobs:\n", 1)[1], re.M | re.S))
 
 
@@ -56,6 +62,11 @@ def expression(expr, event, labels=()):
 
 
 class Gate(unittest.TestCase):
+    def test_release_diagnostic_is_non_gating_and_loud(self):
+        DIAGNOSTIC.workflow(self.main())
+        result = subprocess.run([sys.executable, "-I", str(ROOT / "ci/release-diagnostic-test.py")], cwd=ROOT, capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
     def main(self):
         return (ROOT / ".github/workflows" / BASE["main"]).read_text()
 
