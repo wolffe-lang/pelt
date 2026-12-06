@@ -553,6 +553,16 @@ def boundary_case(binary, home, typed, want):
               extra={'HO': str(home/'short'), 'HOME': str(home/'long')})
 
 
+def tilde_case(binary, home, typed, want):
+    (home/'~'/'literal-path').mkdir(parents=True)
+    path_case(binary, home, typed, want)
+
+
+TILDE_PATHS = [
+    ('path-tilde-single', b"echo '~/lit", "echo '~/literal-path/"),
+]
+
+
 def main():
     binary = Path(sys.argv[1]).resolve()
     only = sys.argv[2] if len(sys.argv) > 2 else 'all'
@@ -567,6 +577,8 @@ def main():
             ('history-unusable-said', history_unusable_said),
             ('history-append-fail-said', history_append_fail_said),
             ('history-start-keeps-file', history_start_keeps_file)]
+    for name, typed, want in TILDE_PATHS:
+        rows.append((name, lambda b, h, t=typed, w=want: tilde_case(b, h, t, w)))
     for name, typed, want in PATHS:
         rows.append((name, lambda b, h, t=typed, w=want: path_case(b, h, t, w)))
     for name, typed, want in [
