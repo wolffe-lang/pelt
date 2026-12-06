@@ -559,6 +559,7 @@ def tilde_case(binary, home, typed, want):
 
 
 TILDE_PATHS = [
+    ('path-tilde-escaped', b'echo \\~/lit', 'echo \\~/literal-path/'),
     ('path-tilde-double', b'echo "~/lit', 'echo "~/literal-path/'),
     ('path-tilde-single', b"echo '~/lit", "echo '~/literal-path/"),
 ]
