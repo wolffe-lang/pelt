@@ -6,6 +6,12 @@ lane) and in the README's status.
 
 ## Unreleased
 
+- **Completion respects literal delimiters and tilde prefixes.** Tab leaves
+  here-document delimiter words alone rather than expanding variables in
+  them. Quoted or escaped tilde prefixes complete literal directories,
+  not paths under `HOME`. Existing variable-path lookup and unquoted `~/`
+  completion keep the spelling already typed.
+
 - **History reads past defined crash-shaped damage and reports failures.**
   NUL runs ending at a newline, a 512-byte boundary or the end of the
   file no longer disable history permanently: the lines they touch are
