@@ -139,6 +139,7 @@ fn comp_ctx(cps: List[int]) -> Ctx {
     var q = 0
     var cmdpos = true
     var redir = false
+    var delimiter = false
     var in_word = false
     var word_cmd = true
     var lit = List[int]()
@@ -184,6 +185,7 @@ fn comp_ctx(cps: List[int]) -> Ctx {
             if in_word {
                 if redir {
                     redir = false
+                    delimiter = false
                 } else if word_cmd {
                     let w = cps_text(lit)
                     cmdpos = eq >= 0 || !quoted && leads_command(w)
@@ -192,9 +194,17 @@ fn comp_ctx(cps: List[int]) -> Ctx {
             }
             if c == 60 || c == 62 {
                 redir = true
+                delimiter = c == 60 && i + 1 < n && cps[i + 1] == 60
+                if delimiter {
+                    i += 2
+                    if i < n && cps[i] == 45 { i += 1 }
+                    dol = -1
+                    continue
+                }
             } else if c != 32 && c != 9 && c != 10 {
                 cmdpos = c != 41
                 redir = false
+                delimiter = false
             }
             dol = -1
             i += 1
@@ -275,6 +285,9 @@ fn comp_ctx(cps: List[int]) -> Ctx {
         }
         i += 1
     }
+    // Delimiters undergo quote removal, not parameter or pathname
+    // expansion (XCU 2.7.4); neither names nor paths belong here.
+    if delimiter { return no_ctx() }
     if q != 39 && dol >= 0 && in_word {
         return Ctx {
             kind: CK_VAR,
