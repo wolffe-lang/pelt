@@ -25,14 +25,15 @@
 //! the command name (XCU 2.9.1), though neither bash nor mksh completes
 //! it as one.
 //!
-//! **What it completes.** A word ending in `$name` or `${name`
+//! **What it completes.** Here-document delimiters and bodies are left
+//! alone. A word ending in `$name` or `${name`
 //! (unquoted or inside `"…"`) completes a variable's name. Otherwise a
 //! word in command position with no `/` completes a command: pelt's
 //! built-ins, the reserved words, the functions, and every file with an
 //! execute bit in a `PATH` directory (the search itself asks `may`; a
 //! listing asks the mode only). Anything else completes a file: the
-//! directory part as typed (`~` and `~/` from `HOME`, the tilde kept in
-//! the line), names that start with the rest, names starting with `.`
+//! directory part (`~` and `~/` from `HOME` only when unquoted, literal
+//! otherwise; the text kept in the line), names that start with the rest, names starting with `.`
 //! only when the rest does (pathname expansion's rule), and only
 //! directories and executables for a command word with a `/`. After
 //! `NAME=` in command position the value completes as a file.
