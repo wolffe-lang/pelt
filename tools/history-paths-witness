@@ -528,7 +528,7 @@ def path_case(binary, home, typed, want, extra=None, continuation=None):
 
 
 PATHS = [
-    ('path-heredoc-strip-delimiter', b'cat <<-$HOME/uni', 'cat <<-$HOME/uni'),
+    ('path-heredoc-strip-delimiter', b'cat <<- $HOME/uni', 'cat <<- $HOME/uni'),
     ('path-heredoc-delimiter', b'cat <<$HOME/uni', 'cat <<$HOME/uni'),
     ('path-home', b'echo $HOME/uni', 'echo $HOME/unique-path/'),
     ('path-brace', b'echo ${HOME}/uni', 'echo ${HOME}/unique-path/'),
