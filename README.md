@@ -130,8 +130,14 @@ functions, programs on `PATH`), a file name (relative, absolute or under
 `~`, quoted so the shell reads it back as itself) or a variable's name
 after `$` or `${`. A path such as `$HOME/` or `${PROJECT}/` uses the
 variable's current value for lookup, including relative paths and paths
-with spaces, without replacing the variable text you typed. Single-quoted
-and escaped dollars stay literal; unset variables offer no paths.
+with spaces, without replacing the variable text you typed. Double quotes
+allow this lookup; single-quoted and escaped dollars stay literal. Unset or
+empty variables offer no paths. Newly inserted filename bytes are quoted,
+but the prefix is not rewritten: double-quote a variable containing spaces
+to avoid field splitting when the completed word runs. Here-document
+delimiters and bodies are not completed. An unquoted `~/` uses `HOME`;
+quoted or escaped tilde prefixes name literal directories. `~user` lookup
+is not supported.
 A second Tab lists the candidates in columns sized to
 the window. History: `fc`, a shared `HISTFILE` kept to `HISTSIZE`
 (1000 entries when it is unset), Ctrl-R, vi's `v`, and `!` in `PS1`.
