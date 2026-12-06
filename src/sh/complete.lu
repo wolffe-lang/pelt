@@ -132,6 +132,21 @@ fn cps_text(cps: List[int]) -> str {
     text(Buf { b: o })
 }
 
+/// A quoted leading tilde is a literal path component, not HOME syntax.
+/// Normalize lookup only; insertion still appends to the untouched token.
+fn comp_literal_path(c: Ctx, tilde: bool) -> Ctx {
+    if tilde || !c.lit.starts_with("~") { return copy c }
+    var literal = copy c
+    literal.lit = "./" + c.lit
+    var i = 0
+    while i < literal.refs.len {
+        literal.refs[i].at += 2
+        if literal.refs[i].end >= 0 { literal.refs[i].end += 2 }
+        i += 1
+    }
+    literal
+}
+
 /// Read the line `cps` (its start up to the cursor) and say what the
 /// word at its end is (module doc).
 fn comp_ctx(cps: List[int]) -> Ctx {
@@ -145,6 +160,8 @@ fn comp_ctx(cps: List[int]) -> Ctx {
     var lit = List[int]()
     var refs = List[CRef]()
     var quoted = false
+    var tilde = -1
+    var tilde_end = false
     var eq = -1
     var dol = -1
     var dbrace = false
@@ -216,6 +233,8 @@ fn comp_ctx(cps: List[int]) -> Ctx {
             lit = List[int]()
             refs = List[CRef]()
             quoted = false
+            tilde = -1
+            tilde_end = false
             eq = -1
             dol = -1
         }
@@ -227,6 +246,7 @@ fn comp_ctx(cps: List[int]) -> Ctx {
             }
             let d = cps[i + 1]
             if d == 10 { i += 2; continue }
+            if !tilde_end { tilde = -1 }
             if q == 34 && !(d == 36 || d == 96 || d == 34 || d == 92 || d == 10) {
                 (mut lit).push(c)
                 dol = -1
@@ -246,12 +266,17 @@ fn comp_ctx(cps: List[int]) -> Ctx {
             continue
         }
         if q == 0 && (c == 39 || c == 34) {
+            if !tilde_end { tilde = -1 }
             q = c
             quoted = true
             dol = -1
             i += 1
             continue
         }
+        if c == 126 && q == 0 && !quoted && (lit.len == 0 || lit.len == eq) {
+            tilde = lit.len
+        }
+        if c == 47 && tilde >= 0 { tilde_end = true }
         // a character of the word: track a `$name` it may end in
         if c == 36 {
             (mut refs).push(CRef { at: lit.len, end: -1, name: "" })
@@ -317,15 +342,18 @@ fn comp_ctx(cps: List[int]) -> Ctx {
                 })
             }
         }
-        return Ctx {
-            kind: CK_FILE,
-            lit: value,
-            q: q,
-            brace: false,
-            exec_only: false,
-            lead: false,
-            refs: value_refs,
-        }
+        return comp_literal_path(
+            Ctx {
+                kind: CK_FILE,
+                lit: value,
+                q: q,
+                brace: false,
+                exec_only: false,
+                lead: false,
+                refs: value_refs,
+            },
+            tilde == eq,
+        )
     }
     let t = cps_text(lit)
     if word_cmd && !t.contains("/") {
@@ -339,7 +367,18 @@ fn comp_ctx(cps: List[int]) -> Ctx {
             refs: refs,
         }
     }
-    Ctx { kind: CK_FILE, lit: t, q: q, brace: false, exec_only: word_cmd, lead: lead, refs: refs }
+    comp_literal_path(
+        Ctx {
+            kind: CK_FILE,
+            lit: t,
+            q: q,
+            brace: false,
+            exec_only: word_cmd,
+            lead: lead,
+            refs: refs,
+        },
+        tilde == 0,
+    )
 }
 
 /// Expand only simple named parameters for lookup, never for insertion.
