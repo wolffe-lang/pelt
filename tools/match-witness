@@ -1,0 +1,139 @@
+#!/usr/bin/env python3
+"""Owned-pty ranked completion insertion, literal argv and isolation laws."""
+from pathlib import Path
+import os, sys, tempfile, time
+sys.path.insert(0,str(Path(__file__).resolve().parent))
+from lib_shadow import Shell
+
+
+def settle(sh, keys=b''):
+    if keys:
+        sh.type(keys)
+    end=time.monotonic()+.2
+    while time.monotonic()<end:
+        sh.pump(.01)
+
+
+def fixture(binary,home,options=()):
+    for name in ['project_notes.txt','report-final.txt','space ;$[x].txt','été.txt']:
+        (home/name).write_text('fixture\n')
+    (home/'root path').mkdir(exist_ok=True)
+    (home/'root path'/'project_notes.txt').write_text('fixture\n')
+    sh=Shell(binary,home,args=['-o','friendly',*options],cols=120,
+             env_overrides={'SHELL':'/bin/sh','ROOT':str(home/'root path'),
+                            'ZZVALUE':'variable value','TMPDIR':str(home)})
+    settle(sh)
+    old=len(sh.data['tty'])
+    sh.type(b'\x0c')
+    sh.until(lambda: b'\x1b[2J' in sh.data['tty'][old:])
+    settle(sh)
+    return sh
+
+
+def insertion(binary,home,typed,expected,output,keys=b'\t',suffix=0):
+    sh=fixture(binary,home)
+    try:
+        settle(sh,typed);settle(sh,keys)
+        snapshot=sh.screen.snapshot(0)
+        screen='\n'.join(snapshot)
+        assert snapshot[0]=='| $ '+expected.rstrip() and snapshot[-1]=='cursor 0 '+str(len('$ '+expected)-suffix),('buffer',screen)
+        before=len(sh.data['out'])
+        sh.command(b'\r');settle(sh)
+        assert sh.data['out'][before:]==output,('argv',sh.data['out'][before:],output)
+    finally:
+        settle(sh,b'\x03')
+        assert sh.close(),'terminal modes not restored'
+
+
+PREFIX=b"printf '<%s>\\n' "
+ROWS=[
+ ('completion_replace_substring',lambda b,h: insertion(b,h,PREFIX+b'ject',"printf '<%s>\\n' project_notes.txt ",b'<project_notes.txt>\n')),
+ ('completion_replace_casefold',lambda b,h: insertion(b,h,PREFIX+b'REPORT-F',"printf '<%s>\\n' report-final.txt ",b'<report-final.txt>\n')),
+ ('completion_replace_subsequence',lambda b,h: insertion(b,h,PREFIX+b'prjnts',"printf '<%s>\\n' project_notes.txt ",b'<project_notes.txt>\n')),
+ ('completion_replace_quotes',lambda b,h: insertion(b,h,PREFIX+b'"SPACE',"printf '<%s>\\n' \"space ;\\$[x].txt\" ",b'<space ;$[x].txt>\n')),
+ ('completion_replace_parameter_root',lambda b,h: insertion(b,h,PREFIX+b'"$ROOT/notes',"printf '<%s>\\n' \"$ROOT/project_notes.txt\" ",('<'+str(h/'root path'/'project_notes.txt')+'>\n').encode())),
+ ('completion_replace_braced_root',lambda b,h: insertion(b,h,PREFIX+b'"${ROOT}/prjnts',"printf '<%s>\\n' \"${ROOT}/project_notes.txt\" ",('<'+str(h/'root path'/'project_notes.txt')+'>\n').encode())),
+ ('completion_replace_variable',lambda b,h: insertion(b,h,PREFIX+b'$zzv',"printf '<%s>\\n' $ZZVALUE ",b'<variable>\n<value>\n')),
+ ('completion_replace_middle',lambda b,h: insertion(b,h,PREFIX+b'notes keep',"printf '<%s>\\n' project_notes.txt keep",b'<project_notes.txt>\n<keep>\n',b'\x1b[D'*5+b'\t',suffix=5)),
+]
+
+
+def controls(binary,home):
+    for options in [('+o','complete'),('+o','friendly')]:
+        sh=fixture(binary,home,options)
+        try:
+            settle(sh,PREFIX+b'REPORT-F');settle(sh,b'\t')
+            assert "$ printf '<%s>\\n' REPORT-F" in '\n'.join(sh.screen.snapshot(0))
+            assert b'report-final.txt' not in sh.data['tty']
+        finally:assert sh.close()
+    sh=fixture(binary,home)
+    try:
+        settle(sh,PREFIX+b'notes');settle(sh,b'\t');settle(sh,b'\x1f')
+        assert "$ printf '<%s>\\n' notes" in '\n'.join(sh.screen.snapshot(0)),sh.screen.snapshot(0)
+        settle(sh,b'\x15echo "$(echo BAD > side-effect)/prjnts');settle(sh,b'\t')
+        assert not (home/'side-effect').exists(),'completion evaluated a substitution'
+        settle(sh,b'\x03')
+    finally:assert sh.close()
+
+
+def pager(binary,home):
+    (home/'other_notes.txt').write_text('fixture\n')
+    sh=fixture(binary,home)
+    try:
+        typed=PREFIX+b'notes'
+        settle(sh,typed);settle(sh,b'\t')
+        assert 'completions ' in '\n'.join(sh.screen.snapshot(0))
+        settle(sh,b'\t')
+        assert sh.screen.snapshot(0)[0]=="| $ printf '<%s>\\n' notes",sh.screen.snapshot(0)
+        settle(sh,b'\x07')
+        assert sh.screen.snapshot(0)[0]=="| $ printf '<%s>\\n' notes",sh.screen.snapshot(0)
+        settle(sh,b'\t');settle(sh,b'\t');settle(sh,b'\r')
+        assert sh.screen.snapshot(0)[0]=="| $ printf '<%s>\\n' other_notes.txt",sh.screen.snapshot(0)
+        assert sh.data['out']==b'', 'pager acceptance executed the command'
+        sh.command(b'\r');settle(sh)
+        assert sh.data['out']==b'<other_notes.txt>\n',sh.data['out']
+    finally:
+        settle(sh,b'\x03')
+        assert sh.close()
+
+
+def literal_tilde(binary,home):
+    # A quoted tilde names the directory `~` here, not HOME: the leaf is
+    # matched in ./~ and the quoted prefix is kept as typed.
+    (home/'~').mkdir(exist_ok=True)
+    (home/'~'/'tilde_notes.txt').write_text('fixture\n')
+    insertion(binary,home,PREFIX+b"'~'/notes","printf '<%s>\\n' '~'/tilde_notes.txt ",b'<~/tilde_notes.txt>\n')
+
+
+def home_casefold(binary,home):
+    # An unquoted ~/ looks in HOME; a folded leaf keeps the ~/ spelling.
+    insertion(binary,home,PREFIX+b'~/REPORT-F',"printf '<%s>\\n' ~/report-final.txt ",('<'+str(home/'report-final.txt')+'>\n').encode())
+
+
+def heredoc_delimiter(binary,home):
+    # A here-document delimiter is never completed, ranked matching included.
+    sh=fixture(binary,home)
+    try:
+        settle(sh,b'cat <<prjnts');settle(sh,b'\t')
+        assert sh.screen.snapshot(0)[0]=='| $ cat <<prjnts',sh.screen.snapshot(0)
+        assert b'project_notes.txt' not in sh.data['tty'],'delimiter completed'
+    finally:
+        settle(sh,b'\x03')
+        assert sh.close()
+
+
+ROWS.append(('completion_match_heredoc_delimiter',heredoc_delimiter))
+ROWS.append(('completion_replace_literal_tilde',literal_tilde))
+ROWS.append(('completion_replace_home_casefold',home_casefold))
+ROWS.append(('completion_replace_pager',pager))
+ROWS.append(('completion_match_isolation',controls))
+if __name__=='__main__':
+    binary=Path(sys.argv[1]).resolve();selected=sys.argv[2:] or [name for name,_ in ROWS]
+    assert set(selected)<=set(name for name,_ in ROWS),'unknown row'
+    failed=0
+    for name,row in ROWS:
+        if name not in selected:continue
+        with tempfile.TemporaryDirectory(prefix='pelt-completion-match-') as d:
+            try:row(binary,Path(d));print('PASS '+name,flush=True)
+            except Exception as err:print('FAIL '+name+' '+repr(err),flush=True);failed+=1
+    sys.exit(1 if failed else 0)

@@ -245,7 +245,23 @@ parameter operators. Here-document bodies receive no shell-word completion.
 The ordinary common-prefix completion and file suggestions use the same
 lookup rules.
 
-With `complete` enabled, an ambiguous Tab opens a pager if no further
+With `complete` enabled, command, variable and final filename components use
+ASCII case-insensitive prefix matching, then contiguous substring matching if
+there is no prefix match, then ordered subsequence matching if neither exists.
+Only the best nonempty family is offered, with byte-sorted ties. For example,
+`notes` can find `project_notes.txt`, and `prjnts` can find it when no stronger
+match exists. A folded or non-prefix match replaces the typed component with
+the actual spelling, retaining the typed path root, simple parameter references,
+open quote and text after the cursor. Acceptance is one undoable edit.
+
+Unicode case folding and natural-number sorting are not performed. Hidden names
+still require a leading dot, and command paths still filter executables. Quote
+changes, escapes or expansions within the component retain prefix-only lookup
+rather than replacing shell syntax. Earlier path components are not fuzzy-matched.
+Turning off `complete` or `friendly` restores the previous prefix-only behavior;
+autosuggestions also retain their existing exact-prefix policy.
+
+An ambiguous Tab opens a pager if no further
 common prefix can be inserted. Builtins and reserved words have pelt's own
 descriptions; file entries show their type and regular-file byte size.
 Columns fit the current terminal width, with at most five candidate rows
