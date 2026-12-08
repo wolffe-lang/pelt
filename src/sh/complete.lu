@@ -666,6 +666,17 @@ fn comp_find(c: Ctx, fnames: List[str], vnames: List[str], path: str, home: str)
     find_files(dir, base, c.exec_only)
 }
 
+/// Whether the word `c` describes is an operand of `cd`, where friendly
+/// Tab offers directories only.
+fn completion_dirs_only(c: Ctx) -> bool {
+    false
+}
+
+/// The directories among `f`'s names, in order.
+fn completion_dirs(f: Found) -> Found {
+    copy f
+}
+
 /// What a unique match `name` (a directory when `isdir`) adds to the
 /// word: the rest of the name, quoted, then what ends it. `at_end`: the
 /// cursor is at the end of the line.

@@ -1,0 +1,65 @@
+//! `cd` operands complete directories only under friendly Tab. Measured from
+//! fish: `complete -C 'cd al'` offers only directories, after a separator, an
+//! assignment, a reserved word, a pipe, `command` and cd's options, while a
+//! redirection target and every other command keep files.
+
+fn want_cd_operand(mut bad: List[str], row: str, lines: List[str], want: bool) {
+    var miss = List[str]()
+    for line in lines {
+        if completion_dirs_only(comp_ctx(cps_of(line))) != want { (mut miss).push(line) }
+    }
+    if miss.len > 0 {
+        (mut bad).push("FAIL {row}: {joined(miss)}")
+    } else {
+        print("PASS {row}")
+    }
+}
+
+fn want_cd_completion(mut bad: List[str]) {
+    want_cd_operand(
+        mut bad,
+        "completion_cd_context",
+        [
+            "cd al",
+            "cd ",
+            "true; cd al",
+            "x=1 cd al",
+            "if cd al",
+            "echo hi | cd al",
+            "(cd al",
+            "command cd al",
+        ],
+        true,
+    )
+    want_cd_operand(
+        mut bad,
+        "completion_cd_options",
+        ["cd -P al", "cd -L al", "cd -- al", "cd -P -- al", "cd -- -x"],
+        true,
+    )
+    want_cd_operand(
+        mut bad,
+        "completion_cd_not_operand",
+        [
+            "echo al",
+            "cdx al",
+            "cd x >al",
+            "cd al; echo al",
+            "echo cd al",
+            "command -v cd al",
+            "cd -",
+            "cd -P",
+        ],
+        false,
+    )
+    let f = completion_dirs(Found {
+        names: ["alpha dir", "alpha.txt", "alpine"],
+        dirs: [true, false, true],
+        base: "al",
+    })
+    if joined(f.names) != "[alpha dir][alpine]" || f.dirs.len != 2 {
+        (mut bad).push("FAIL completion_cd_directories: {joined(f.names)}")
+    } else {
+        print("PASS completion_cd_directories")
+    }
+}
