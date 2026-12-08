@@ -110,6 +110,19 @@ def home_casefold(binary,home):
     insertion(binary,home,PREFIX+b'~/REPORT-F',"printf '<%s>\\n' ~/report-final.txt ",('<'+str(home/'report-final.txt')+'>\n').encode())
 
 
+def heredoc_delimiter(binary,home):
+    # A here-document delimiter is never completed, ranked matching included.
+    sh=fixture(binary,home)
+    try:
+        settle(sh,b'cat <<prjnts');settle(sh,b'\t')
+        assert sh.screen.snapshot(0)[0]=='| $ cat <<prjnts',sh.screen.snapshot(0)
+        assert b'project_notes.txt' not in sh.data['tty'],'delimiter completed'
+    finally:
+        settle(sh,b'\x03')
+        assert sh.close()
+
+
+ROWS.append(('completion_match_heredoc_delimiter',heredoc_delimiter))
 ROWS.append(('completion_replace_literal_tilde',literal_tilde))
 ROWS.append(('completion_replace_home_casefold',home_casefold))
 ROWS.append(('completion_replace_pager',pager))
