@@ -97,6 +97,21 @@ def pager(binary,home):
         assert sh.close()
 
 
+def literal_tilde(binary,home):
+    # A quoted tilde names the directory `~` here, not HOME: the leaf is
+    # matched in ./~ and the quoted prefix is kept as typed.
+    (home/'~').mkdir(exist_ok=True)
+    (home/'~'/'tilde_notes.txt').write_text('fixture\n')
+    insertion(binary,home,PREFIX+b"'~'/notes","printf '<%s>\\n' '~'/tilde_notes.txt ",b'<~/tilde_notes.txt>\n')
+
+
+def home_casefold(binary,home):
+    # An unquoted ~/ looks in HOME; a folded leaf keeps the ~/ spelling.
+    insertion(binary,home,PREFIX+b'~/REPORT-F',"printf '<%s>\\n' ~/report-final.txt ",('<'+str(home/'report-final.txt')+'>\n').encode())
+
+
+ROWS.append(('completion_replace_literal_tilde',literal_tilde))
+ROWS.append(('completion_replace_home_casefold',home_casefold))
 ROWS.append(('completion_replace_pager',pager))
 ROWS.append(('completion_match_isolation',controls))
 if __name__=='__main__':
