@@ -122,6 +122,31 @@ def heredoc_delimiter(binary,home):
         assert sh.close()
 
 
+def cd_fixture(home):
+    (home/'alpha dir').mkdir(exist_ok=True)
+    (home/'alpha.txt').write_text('fixture\n')
+
+
+def cd_dirs(binary,home):
+    # A cd operand offers directories only: the one directory is unique.
+    cd_fixture(home)
+    insertion(binary,home,b'cd al','cd alpha\\ dir/',b'')
+
+
+def cd_friendly_off(binary,home):
+    # With friendly completion off, cd keeps today's files and directories.
+    cd_fixture(home)
+    sh=fixture(binary,home,('+o','complete'))
+    try:
+        settle(sh,b'cd al');settle(sh,b'\t')
+        assert sh.screen.snapshot(0)[0]=='| $ cd alpha',sh.screen.snapshot(0)
+    finally:
+        settle(sh,b'\x03')
+        assert sh.close()
+
+
+ROWS.append(('completion_cd_dirs',cd_dirs))
+ROWS.append(('completion_cd_friendly_off',cd_friendly_off))
 ROWS.append(('completion_match_heredoc_delimiter',heredoc_delimiter))
 ROWS.append(('completion_replace_literal_tilde',literal_tilde))
 ROWS.append(('completion_replace_home_casefold',home_casefold))
