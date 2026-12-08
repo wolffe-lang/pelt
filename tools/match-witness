@@ -145,7 +145,32 @@ def cd_friendly_off(binary,home):
         assert sh.close()
 
 
+def cd_ranked(binary,home):
+    # Files are left out before ranking, so a prefix-matching file cannot
+    # hide a directory that matches as a substring.
+    (home/'alpha.txt').write_text('fixture\n')
+    (home/'xalpha').mkdir(exist_ok=True)
+    insertion(binary,home,b'cd al','cd xalpha/',b'')
+
+
+def cd_variable_root(binary,home):
+    # An expansion in the word keeps prefix-only lookup; it is still
+    # directories only.
+    (home/'root path').mkdir(exist_ok=True)
+    (home/'root path'/'alpha dir').mkdir(exist_ok=True)
+    (home/'root path'/'alpha.txt').write_text('fixture\n')
+    sh=fixture(binary,home)
+    try:
+        settle(sh,b'cd "$ROOT/al');settle(sh,b'\t')
+        assert sh.screen.snapshot(0)[0]=='| $ cd "$ROOT/alpha dir/',sh.screen.snapshot(0)
+    finally:
+        settle(sh,b'\x03')
+        assert sh.close()
+
+
 ROWS.append(('completion_cd_dirs',cd_dirs))
+ROWS.append(('completion_cd_ranked',cd_ranked))
+ROWS.append(('completion_cd_variable_root',cd_variable_root))
 ROWS.append(('completion_cd_friendly_off',cd_friendly_off))
 ROWS.append(('completion_match_heredoc_delimiter',heredoc_delimiter))
 ROWS.append(('completion_replace_literal_tilde',literal_tilde))
