@@ -141,6 +141,7 @@ fn completion_draw(mut e: Ed) {
 fn completion_pager(mut e: Ed, c: Ctx, f: Found, descriptions: List[str]) {
     e.cp_rows = List[str]()
     e.cp_insertions = List[str]()
+    e.cp_starts = List[int]()
     var i = 0
     while i < f.names.len && i < 256 {
         let desc = if i < descriptions.len {
@@ -149,8 +150,9 @@ fn completion_pager(mut e: Ed, c: Ctx, f: Found, descriptions: List[str]) {
             completion_description(e, c, f, i)
         }
         (mut e.cp_rows).push(comp_shown(c, f.names[i], f.dirs[i]) + " (" + desc + ")")
-        (mut e.
-            cp_insertions).push(comp_unique(c, f.base, f.names[i], f.dirs[i], e.cur == e.buf.len))
+        let (from, insertion) = completion_edit_data(e, c, f, i)
+        (mut e.cp_insertions).push(insertion)
+        (mut e.cp_starts).push(from)
         i += 1
     }
     e.cp_at = -1
@@ -173,10 +175,7 @@ fn completion_pager(mut e: Ed, c: Ctx, f: Found, descriptions: List[str]) {
             pager_clear(mut e)
             e.cp_active = false
             if e.cp_at >= 0 {
-                e.last_insert = false
-                e.this_insert = false
-                e.command_saved = false
-                insert(mut e, cps_of(e.cp_insertions[e.cp_at]))
+                completion_apply(mut e, e.cp_starts[e.cp_at], e.cp_insertions[e.cp_at])
             }
             return
         }
@@ -222,14 +221,15 @@ fn described_complete(mut e: Ed, c: Ctx) -> bool {
             }
         }
     }
-    if f.names.len == 0 { f = comp_find(c, e.fnames, e.vnames, e.cpath, e.home) }
+    if f.names.len == 0 { f = completion_ranked_find(c, e.fnames, e.vnames, e.cpath, e.home) }
     if f.names.len == 0 { bell(mut e); return true }
     if f.names.len == 1 {
-        insert(mut e, cps_of(comp_unique(c, f.base, f.names[0], f.dirs[0], e.cur == e.buf.len)))
+        let (from, insertion) = completion_edit_data(e, c, f, 0)
+        completion_apply(mut e, from, insertion)
         return true
     }
     let common = common_prefix(f.names)
-    if common.len > f.base.len {
+    if common.starts_with(f.base) && common.len > f.base.len {
         insert(
             mut e,
             cps_of(comp_quote(common[f.base.len..common.len], c.q, c.lead && f.base.len == 0)),

@@ -595,6 +595,7 @@ struct Ed {
     cp_at: int,
     cp_rows: List[str],
     cp_insertions: List[str],
+    cp_starts: List[int],
     help_cache: Map[str, str],
     abbrs: Map[str, str],
     prefix: List[int],
@@ -732,6 +733,7 @@ fn editor_state(sh: Sh, shown: str, q: Query, chars: List[int]) -> Ed {
         cp_at: -1,
         cp_rows: List[str](),
         cp_insertions: List[str](),
+        cp_starts: List[int](),
         help_cache: Map[str, str](),
         abbrs: if friendly_active(sh) && sh.opt_abbr {
             abbr_load(sh.vals["HOME"] else "")
