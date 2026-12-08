@@ -144,7 +144,7 @@ fn cps_text(cps: List[int]) -> str {
 fn comp_literal_path(c: Ctx, tilde: bool) -> Ctx {
     if tilde || !c.lit.starts_with("~") { return copy c }
     var literal = copy c
-    literal.lit = "./" + c.lit
+    literal.lit = c.lit
     var i = 0
     while i < literal.refs.len {
         literal.refs[i].at += 2
