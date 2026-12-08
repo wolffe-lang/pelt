@@ -111,6 +111,7 @@ fn completion_ranked_find(
         }
         let full = join_path(dir, name)
         let isdir = fs_is_dir(full)
+        if c.dirs_only && !isdir { continue }
         if c.exec_only && !isdir {
             let st = stat_of(full, false)
             if st.len <= 4 || st[0] != K_FILE || st[4] & 73 == 0 { continue }
