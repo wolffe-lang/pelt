@@ -78,6 +78,10 @@ struct Ctx {
     lead: bool,
     /// Raw-token parameter names and extents outside single quotes.
     refs: List[CRef],
+    /// Raw codepoint start of the final literal component (or parameter name).
+    leaf: int,
+    /// Rich replacement requires an unchanged quote context within the leaf.
+    leaf_safe: bool,
 }
 
 /// The names a word can become, sorted by byte; `base` is the part of
@@ -97,6 +101,8 @@ fn no_ctx() -> Ctx {
         exec_only: false,
         lead: false,
         refs: List[CRef](),
+        leaf: 0,
+        leaf_safe: false,
     }
 }
 
@@ -138,7 +144,7 @@ fn cps_text(cps: List[int]) -> str {
 fn comp_literal_path(c: Ctx, tilde: bool) -> Ctx {
     if tilde || !c.lit.starts_with("~") { return copy c }
     var literal = copy c
-    literal.lit = "./" + c.lit
+    literal.lit = c.lit
     var i = 0
     while i < literal.refs.len {
         literal.refs[i].at += 2
@@ -167,6 +173,8 @@ fn comp_ctx(cps: List[int]) -> Ctx {
     var dol = -1
     var dbrace = false
     var dname = List[int]()
+    var leaf = 0
+    var leaf_safe = true
     var i = 0
     while i < n {
         let c = cps[i]
@@ -178,8 +186,10 @@ fn comp_ctx(cps: List[int]) -> Ctx {
         if q == 39 {
             if c == 39 {
                 q = 0
+                leaf_safe = false
             } else {
                 (mut lit).push(c)
+                if c == 47 { leaf = i + 1; leaf_safe = true }
             }
             dol = -1
             i += 1
@@ -238,8 +248,11 @@ fn comp_ctx(cps: List[int]) -> Ctx {
             tilde_end = false
             eq = -1
             dol = -1
+            leaf = i
+            leaf_safe = true
         }
         if c == 92 {
+            leaf_safe = false
             if i + 1 >= n {
                 // a backslash just before the cursor: what follows it is
                 // the user's to type
@@ -262,12 +275,18 @@ fn comp_ctx(cps: List[int]) -> Ctx {
         }
         if q == 34 && c == 34 {
             q = 0
+            leaf_safe = false
             dol = -1
             i += 1
             continue
         }
         if q == 0 && (c == 39 || c == 34) {
             if !tilde_end { tilde = -1 }
+            if i == leaf {
+                leaf = i + 1
+            } else {
+                leaf_safe = false
+            }
             q = c
             quoted = true
             dol = -1
@@ -280,6 +299,7 @@ fn comp_ctx(cps: List[int]) -> Ctx {
         if c == 47 && tilde >= 0 { tilde_end = true }
         // a character of the word: track a `$name` it may end in
         if c == 36 {
+            leaf_safe = false
             (mut refs).push(CRef { at: lit.len, end: -1, name: "" })
             dol = i
             dbrace = false
@@ -302,12 +322,15 @@ fn comp_ctx(cps: List[int]) -> Ctx {
             }
         }
         (mut lit).push(c)
+        if c == 47 { leaf = i + 1; leaf_safe = true }
         if c == 61 &&
             eq < 0 &&
             q == 0 &&
             !quoted &&
             is_name(cps_text(slice_of(lit, 0, lit.len - 1))) {
             eq = lit.len
+            leaf = i + 1
+            leaf_safe = true
         }
         i += 1
     }
@@ -323,10 +346,14 @@ fn comp_ctx(cps: List[int]) -> Ctx {
             exec_only: false,
             lead: false,
             refs: List[CRef](),
+            leaf: dol + (if dbrace then 2 else 1),
+            leaf_safe: true,
         }
     }
     if !in_word {
         word_cmd = cmdpos && !redir
+        leaf = n
+        leaf_safe = true
         lit = List[int]()
         refs = List[CRef]()
     }
@@ -352,6 +379,8 @@ fn comp_ctx(cps: List[int]) -> Ctx {
                 exec_only: false,
                 lead: false,
                 refs: value_refs,
+                leaf: leaf,
+                leaf_safe: leaf_safe,
             },
             tilde == eq,
         )
@@ -366,6 +395,8 @@ fn comp_ctx(cps: List[int]) -> Ctx {
             exec_only: false,
             lead: lead,
             refs: refs,
+            leaf: leaf,
+            leaf_safe: leaf_safe,
         }
     }
     comp_literal_path(
@@ -377,6 +408,8 @@ fn comp_ctx(cps: List[int]) -> Ctx {
             exec_only: word_cmd,
             lead: lead,
             refs: refs,
+            leaf: leaf,
+            leaf_safe: leaf_safe,
         },
         tilde == 0,
     )
@@ -441,7 +474,9 @@ fn editor_comp_ctx(e: Ed, end: int) -> Ctx {
     var cps = copy e.prefix
     for cp in slice_of(e.buf, 0, end) { (mut cps).push(cp) }
     if e.prefix.len > 0 && comp_heredoc_body(e.prefix) { return no_ctx() }
-    comp_expand(comp_ctx(cps), e.vvals)
+    var c = comp_expand(comp_ctx(cps), e.vvals)
+    if c.leaf < e.prefix.len { c.leaf_safe = false }
+    c
 }
 
 /// A byte that must be quoted outside quotes to read back as itself

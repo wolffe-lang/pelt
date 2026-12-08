@@ -1,0 +1,143 @@
+//! Friendly completion match families, recorded from fish 4.9.3 as a black
+//! box. ASCII folding and byte-order ties are deliberate; no Unicode folding,
+//! natural sorting, providers or change to prefix-only suggestions.
+
+fn completion_fold(s: str) -> str {
+    var out = buf()
+    for b in s.bytes() {
+        let v = b as int
+        putb(mut out, if v >= 65 && v <= 90 then v + 32 else v)
+    }
+    text(out)
+}
+
+/// Prefix family, contiguous substring, ordered subsequence, or no match.
+/// The subsequence walk advances monotonically: no backtracking or edit distance.
+fn completion_rank(name: str, folded: str) -> int {
+    let lower = completion_fold(name)
+    if lower.starts_with(folded) { return 0 }
+    if lower.contains(folded) { return 1 }
+    let wanted = cps_of(folded)
+    var at = 0
+    for cp in cps_of(lower) {
+        if at < wanted.len && cp == wanted[at] { at += 1 }
+    }
+    if at == wanted.len then 2 else -1
+}
+
+fn completion_family(f: Found) -> Found {
+    let folded = completion_fold(f.base)
+    var best = 3
+    var names = List[str]()
+    var dirs = List[bool]()
+    var i = 0
+    while i < f.names.len {
+        let rank = completion_rank(f.names[i], folded)
+        if rank >= 0 && rank <= best {
+            if rank < best {
+                names = List[str]()
+                dirs = List[bool]()
+                best = rank
+            }
+            (mut names).push(f.names[i])
+            (mut dirs).push(f.dirs[i])
+        }
+        i += 1
+    }
+    Found { names: names, dirs: dirs, base: f.base }
+}
+
+/// Check spelling before stat: unrelated PATH entries never need metadata.
+fn completion_commands(pre: str, fnames: List[str], path: str) -> Found {
+    let folded = completion_fold(pre)
+    var all = List[str]()
+    for name in builtin_names() { (mut all).push(name) }
+    for name in reserved_words() { (mut all).push(name) }
+    for name in fnames { (mut all).push(name) }
+    for dir in path.split(":") {
+        let d = if dir.len == 0 then "." else dir
+        for name in fs_read_dir(d) else |_| List[str]() {
+            if name.starts_with(".") && !pre.starts_with(".") || completion_rank(name, folded) < 0 {
+                continue
+            }
+            let st = stat_of(join_path(d, name), false)
+            if st.len > 4 && st[0] == K_FILE && st[4] & 73 != 0 { (mut all).push(name) }
+        }
+    }
+    let names = uniq_sorted(sort_strs(all))
+    var dirs = List[bool]()
+    for _name in names { (mut dirs).push(false) }
+    completion_family(Found { names: names, dirs: dirs, base: pre })
+}
+
+fn completion_ranked_find(
+    c: Ctx,
+    fnames: List[str],
+    vnames: List[str],
+    path: str,
+    home: str,
+) -> Found {
+    // Quote islands, escapes and expansions inside the leaf keep the existing
+    // prefix-only path rather than risk replacing shell syntax as filename text.
+    if !c.leaf_safe { return comp_find(c, fnames, vnames, path, home) }
+    if c.kind == CK_CMD { return completion_commands(c.lit, fnames, path) }
+    if c.kind == CK_VAR {
+        let names = sort_strs(vnames)
+        var dirs = List[bool]()
+        for _name in names { (mut dirs).push(false) }
+        return completion_family(Found { names: names, dirs: dirs, base: c.lit })
+    }
+    if c.kind != CK_FILE || c.lit == "~" || c.lit.starts_with("~") && !c.lit.starts_with("~/") {
+        return comp_find(c, fnames, vnames, path, home)
+    }
+    var look = c.lit
+    if look.starts_with("~/") {
+        if home.len == 0 { return comp_find(c, fnames, vnames, path, home) }
+        look = home + look[1..look.len]
+    }
+    let slash = look.rfind("/") else -1
+    let dir = if slash < 0 then "" else look[0..slash + 1]
+    let base = if slash < 0 then look else look[slash + 1..look.len]
+    let folded = completion_fold(base)
+    let got = fs_read_dir(if dir.len == 0 then "." else dir) else |_| List[str]()
+    var names = List[str]()
+    var dirs = List[bool]()
+    for name in sort_strs(got) {
+        if name == "." ||
+            name == ".." ||
+            name.starts_with(".") && !base.starts_with(".") ||
+            completion_rank(name, folded) < 0 {
+            continue
+        }
+        let full = join_path(dir, name)
+        let isdir = fs_is_dir(full)
+        if c.exec_only && !isdir {
+            let st = stat_of(full, false)
+            if st.len <= 4 || st[0] != K_FILE || st[4] & 73 == 0 { continue }
+        }
+        (mut names).push(name)
+        (mut dirs).push(isdir)
+    }
+    completion_family(Found { names: names, dirs: dirs, base: base })
+}
+
+/// Prefix completion keeps typed spelling; a non-prefix match replaces only
+/// the raw literal leaf. Lookup-expanded roots never enter editable storage.
+fn completion_edit_data(e: Ed, c: Ctx, f: Found, at: int) -> (int, str) {
+    let name = f.names[at]
+    if name.starts_with(f.base) {
+        return (e.cur, comp_unique(c, f.base, name, f.dirs[at], e.cur == e.buf.len))
+    }
+    var literal = copy c
+    literal.lead = true
+    (c.leaf - e.prefix.len, comp_unique(literal, "", name, f.dirs[at], e.cur == e.buf.len))
+}
+
+fn completion_apply(mut e: Ed, from: int, text: str) {
+    if from < 0 || from > e.cur { bell(mut e); return }
+    e.last_insert = false
+    e.this_insert = false
+    e.command_saved = false
+    delete(mut e, from, e.cur)
+    insert(mut e, cps_of(text))
+}
