@@ -315,7 +315,7 @@ fn record_complete(r: Record, c: Ctx) -> RecFound {
         if k < 0 {
             return RecFound { names: List[str](), descs: List[str](), base: word, also: RF_NONE }
         }
-        return rec_value(r.opts[k], word[at + 1..word.len], word[0..at + 1])
+        return rec_value(r.opts[k], word[at + 1..word.len], "")
     }
     var names = List[str]()
     var descs = List[str]()
