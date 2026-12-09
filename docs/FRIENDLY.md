@@ -261,6 +261,15 @@ rather than replacing shell syntax. Earlier path components are not fuzzy-matche
 Turning off `complete` or `friendly` restores the previous prefix-only behavior;
 autosuggestions also retain their existing exact-prefix policy.
 
+With `complete` enabled, an operand of `cd` completes directories only, as
+fish's does: `cd al` offers `alpha dir/` and not `alpha.txt`. That holds after
+`;`, `|`, `(`, a reserved word, leading assignments or `command`, and
+after `-L`, `-P` or `--`. Files are left out before matching, so a directory
+that matches only as a substring is still found when a file matches as a
+prefix. A word starting with `-` (before `--`), a redirection target and every
+other command keep files. `CDPATH` is not searched for candidates. With
+`complete` or `friendly` off, `cd` completes files and directories as before.
+
 An ambiguous Tab opens a pager if no further
 common prefix can be inserted. Builtins and reserved words have pelt's own
 descriptions; file entries show their type and regular-file byte size.

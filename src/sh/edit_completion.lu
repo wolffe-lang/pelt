@@ -222,6 +222,7 @@ fn described_complete(mut e: Ed, c: Ctx) -> bool {
         }
     }
     if f.names.len == 0 { f = completion_ranked_find(c, e.fnames, e.vnames, e.cpath, e.home) }
+    if completion_dirs_only(c) { f = completion_dirs(f) }
     if f.names.len == 0 { bell(mut e); return true }
     if f.names.len == 1 {
         let (from, insertion) = completion_edit_data(e, c, f, 0)

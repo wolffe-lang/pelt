@@ -6,6 +6,12 @@ lane) and in the README's status.
 
 ## Unreleased
 
+- **Friendly Tab completes only directories for `cd`.** With `complete`
+  on, an operand of `cd` (also after `command`, `-L`, `-P` or `--`) offers
+  directories only, as fish does, and files are left out before matching so
+  a directory matching as a substring is not hidden by a file matching as a
+  prefix. Redirection targets, option words and other commands keep files;
+  `CDPATH` is not searched; friendly-off completion is unchanged.
 - **Friendly Tab finds more than exact prefixes.** Command, variable and final
   filename components match ASCII-folded prefixes, then substrings, then ordered
   subsequences. Non-prefix matches replace the literal component while keeping
