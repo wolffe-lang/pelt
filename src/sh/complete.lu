@@ -84,6 +84,11 @@ struct Ctx {
     leaf_safe: bool,
     /// An operand of `cd`: friendly Tab offers directories only.
     dirs_only: bool,
+    /// For an argument word: the current simple command's literal name and
+    /// the words between it and this one (completion records); "" and none
+    /// for a command word or a redirection target.
+    cmd: str,
+    args: List[str],
 }
 
 /// The names a word can become, sorted by byte; `base` is the part of
@@ -106,6 +111,8 @@ fn no_ctx() -> Ctx {
         leaf: 0,
         leaf_safe: false,
         dirs_only: false,
+        cmd: "",
+        args: List[str](),
     }
 }
 
@@ -184,6 +191,7 @@ fn comp_ctx(cps: List[int]) -> Ctx {
     var nargs = 0
     var arg1 = ""
     var dashdash = false
+    var args = List[str]()
     var i = 0
     while i < n {
         let c = cps[i]
@@ -231,11 +239,13 @@ fn comp_ctx(cps: List[int]) -> Ctx {
                         nargs = 0
                         arg1 = ""
                         dashdash = false
+                        args = List[str]()
                     }
                 } else if cmd.len > 0 {
                     let w = cps_text(lit)
                     nargs += 1
                     if nargs == 1 { arg1 = w }
+                    (mut args).push(w)
                     if w == "--" { dashdash = true }
                 }
                 in_word = false
@@ -372,6 +382,8 @@ fn comp_ctx(cps: List[int]) -> Ctx {
             leaf: dol + (if dbrace then 2 else 1),
             leaf_safe: true,
             dirs_only: false,
+            cmd: "",
+            args: List[str](),
         }
     }
     if !in_word {
@@ -406,6 +418,8 @@ fn comp_ctx(cps: List[int]) -> Ctx {
                 leaf: leaf,
                 leaf_safe: leaf_safe,
                 dirs_only: false,
+                cmd: "",
+                args: List[str](),
             },
             tilde == eq,
         )
@@ -423,6 +437,8 @@ fn comp_ctx(cps: List[int]) -> Ctx {
             leaf: leaf,
             leaf_safe: leaf_safe,
             dirs_only: false,
+            cmd: "",
+            args: List[str](),
         }
     }
     // an operand of cd (or of `command cd`), not a redirection target and
@@ -443,6 +459,8 @@ fn comp_ctx(cps: List[int]) -> Ctx {
             leaf: leaf,
             leaf_safe: leaf_safe,
             dirs_only: cd_operand,
+            cmd: if !redir && !word_cmd then cmd else "",
+            args: args,
         },
         tilde == 0,
     )

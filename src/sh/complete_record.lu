@@ -1,0 +1,344 @@
+//! Completion records: a command's subcommands, options and option values,
+//! as data read from `$HOME/.pelt/complete/NAME`. The one description of the
+//! format and its bounds is `docs/FRIENDLY.md`, "Completion records"; this
+//! module is its one reader. Nothing in a record is ever run.
+
+/// What an option's value is.
+const RA_NONE: int = 0
+
+const RA_FILE: int = 1
+
+const RA_DIR: int = 2
+
+const RA_VALUE: int = 3
+
+/// What a word completes to beside the names a record lists.
+const RF_NONE: int = 0
+
+const RF_FILES: int = 1
+
+const RF_DIRS: int = 2
+
+struct RecSub {
+    name: str,
+    desc: str,
+}
+
+struct RecOpt {
+    /// Its spellings, `-m` and `--mode`.
+    names: List[str],
+    arg: int,
+    values: List[str],
+    /// The subcommands it belongs to; none: every one.
+    owners: List[str],
+    desc: str,
+}
+
+struct Record {
+    /// Whether an ordinary argument also completes to files.
+    files: bool,
+    subs: List[RecSub],
+    opts: List[RecOpt],
+}
+
+struct RecParse {
+    ok: bool,
+    reason: str,
+    rec: Record,
+}
+
+/// Names with their descriptions, the typed text they extend, and what
+/// else the word completes to.
+struct RecFound {
+    names: List[str],
+    descs: List[str],
+    base: str,
+    also: int,
+}
+
+fn empty_record() -> Record {
+    Record { files: true, subs: List[RecSub](), opts: List[RecOpt]() }
+}
+
+/// The bounds (docs/FRIENDLY.md, "Completion records").
+const REC_MAX_BYTES: int = 32768
+
+const REC_MAX_RECORDS: int = 256
+
+const REC_MAX_NAME: int = 64
+
+const REC_MAX_DESC: int = 120
+
+/// A name a record may use: no space, quote, `=`, `$`, backslash, backquote
+/// or control character, at most 64 bytes.
+fn rec_name_ok(name: str) -> bool {
+    if name.len == 0 || name.len > REC_MAX_NAME { return false }
+    for cp in cps_of(name) {
+        if cp <= 32 ||
+            cp == 127 ||
+            cp == 34 ||
+            cp == 39 ||
+            cp == 61 ||
+            cp == 36 ||
+            cp == 92 ||
+            cp == 96 {
+            return false
+        }
+    }
+    true
+}
+
+/// Why a description is refused, or "".
+fn rec_desc_why(desc: str, at: int) -> str {
+    if desc.len > REC_MAX_DESC {
+        return "size: line {at}: a description longer than {REC_MAX_DESC} bytes"
+    }
+    for cp in cps_of(desc) {
+        if cp < 32 || cp == 127 {
+            return "control: line {at}: a control character in a description"
+        }
+    }
+    ""
+}
+
+fn rec_reject(why: str) -> RecParse {
+    RecParse { ok: false, reason: why, rec: empty_record() }
+}
+
+/// The words of a space-separated field, each a name, or none if one is not.
+fn rec_names(field: str) -> List[str] {
+    var out = List[str]()
+    for w in field.split(" ") {
+        if !rec_name_ok(w) { return List[str]() }
+        (mut out).push(w)
+    }
+    out
+}
+
+/// Read a record's text; a record that breaks any bound is refused whole.
+fn record_parse(text: str) -> RecParse {
+    if text.len > REC_MAX_BYTES { return rec_reject("size: more than {REC_MAX_BYTES} bytes") }
+    let rows = text.split("\n")
+    if rows.len == 0 || rows[0] != "pelt-complete\t1" {
+        return rec_reject("header: the first line is not pelt-complete, a tab and 1")
+    }
+    var r = Record { files: true, subs: List[RecSub](), opts: List[RecOpt]() }
+    var count = 0
+    var i = 1
+    while i < rows.len {
+        let row = rows[i]
+        i += 1
+        if row.len == 0 || row.starts_with("#") { continue }
+        count += 1
+        if count > REC_MAX_RECORDS { return rec_reject("records: more than {REC_MAX_RECORDS}") }
+        let f = row.split("\t")
+        let kind = f[0]
+        let f1 = if f.len > 1 then f[1] else ""
+        let f2 = if f.len > 2 then f[2] else ""
+        let f3 = if f.len > 3 then f[3] else ""
+        if kind == "files" {
+            if f.len != 2 || !(f[1] == "yes" || f[1] == "no") {
+                return rec_reject("fields: line {i}: files takes yes or no")
+            }
+            r.files = f[1] == "yes"
+        } else if kind == "sub" {
+            if f.len != 3 {
+                return rec_reject("fields: line {i}: sub takes a name and a description")
+            }
+            if !rec_name_ok(f1) { return rec_reject("name: line {i}: {f1}") }
+            let why = rec_desc_why(f[2], i)
+            if why.len > 0 { return rec_reject(why) }
+            (mut r.subs).push(RecSub { name: f[1], desc: f[2] })
+        } else if kind == "opt" {
+            if f.len != 5 {
+                return rec_reject(
+                    "fields: line {i}: opt takes names, a value, subcommands and a description",
+                )
+            }
+            let names = rec_names(f[1])
+            if names.len == 0 || names.len > 2 { return rec_reject("name: line {i}: {f1}") }
+            for n in names {
+                if !n.starts_with("-") {
+                    return rec_reject("name: line {i}: {n} does not start with -")
+                }
+            }
+            var arg = RA_NONE
+            var values = List[str]()
+            if f[2] == "file" {
+                arg = RA_FILE
+            } else if f[2] == "dir" {
+                arg = RA_DIR
+            } else if f[2].starts_with("value ") {
+                arg = RA_VALUE
+                values = rec_names(f[2][6..f[2].len])
+                if values.len == 0 { return rec_reject("name: line {i}: {f2}") }
+            } else if f[2] != "-" {
+                return rec_reject(
+                    "fields: line {i}: a value is -, file, dir or value and its words",
+                )
+            }
+            var owners = List[str]()
+            if f[3] != "-" {
+                owners = rec_names(f[3])
+                if owners.len == 0 { return rec_reject("name: line {i}: {f3}") }
+            }
+            let why = rec_desc_why(f[4], i)
+            if why.len > 0 { return rec_reject(why) }
+            (mut r.opts).push(RecOpt {
+                names: names,
+                arg: arg,
+                values: values,
+                owners: owners,
+                desc: f[4],
+            })
+        } else {
+            return rec_reject("kind: line {i}: {kind} is not files, sub or opt")
+        }
+    }
+    RecParse { ok: true, reason: "", rec: r }
+}
+
+/// The name a word's record is found by: the literal basename of the
+/// current simple command, or "" where no record applies.
+fn record_name(c: Ctx) -> str {
+    if c.cmd.len == 0 { return "" }
+    var name = c.cmd
+    if name == "command" {
+        if c.args.len == 0 || c.args[0].starts_with("-") { return "" }
+        name = c.args[0]
+    }
+    let slash = name.rfind("/") else -1
+    if slash < 0 { name = name[slash + 1..name.len] }
+    if !rec_name_ok(name) || name == "." || name == ".." { return "" }
+    name
+}
+
+/// The words before the one being completed, after the command's name.
+fn record_args(c: Ctx) -> List[str] {
+    var out = List[str]()
+    var i = if c.cmd == "command" then 1 else 0
+    while i < c.args.len {
+        (mut out).push(c.args[i])
+        i += 1
+    }
+    out
+}
+
+/// The option spelled `w`, or -1.
+fn rec_opt_at(r: Record, w: str) -> int {
+    var k = 0
+    while k < r.opts.len {
+        for n in r.opts[k].names {
+            if n == w { return k }
+        }
+        k += 1
+    }
+    -1
+}
+
+fn rec_has_sub(r: Record, w: str) -> bool {
+    for s in r.subs {
+        if s.name == w { return true }
+    }
+    false
+}
+
+/// `names` with their `descs`, in byte order, kept to the best match
+/// family for `typed` (`completion_rank`), each name once.
+fn rec_ranked(names: List[str], descs: List[str], typed: str, prefix: str, also: int) -> RecFound {
+    var rows = List[str]()
+    var i = 0
+    while i < names.len {
+        (mut rows).push(names[i] + "\t" + descs[i])
+        i += 1
+    }
+    let folded = completion_fold(typed)
+    var best = 3
+    var out_names = List[str]()
+    var out_descs = List[str]()
+    var last = ""
+    for row in sort_strs(rows) {
+        let at = row.find("\t") else row.len
+        let name = row[0..at]
+        if name == last { continue }
+        let rank = completion_rank(name, folded)
+        if rank < 0 || rank > best { continue }
+        if rank < best {
+            out_names = List[str]()
+            out_descs = List[str]()
+            best = rank
+        }
+        (mut out_names).push(prefix + name)
+        (mut out_descs).push(row[at + 1..row.len])
+        last = name
+    }
+    RecFound { names: out_names, descs: out_descs, base: prefix + typed, also: also }
+}
+
+/// An option's value: its listed words, or files or directories.
+fn rec_value(o: RecOpt, typed: str, prefix: str) -> RecFound {
+    if o.arg == RA_VALUE {
+        var descs = List[str]()
+        for _v in o.values { (mut descs).push(o.desc) }
+        return rec_ranked(o.values, descs, typed, prefix, RF_NONE)
+    }
+    // a file or directory: in its own word only; `--opt=path` offers none
+    var also = RF_FILES
+    if o.arg == RA_DIR { also = RF_DIRS }
+    if prefix.len > 0 { also = RF_NONE }
+    RecFound { names: List[str](), descs: List[str](), base: prefix + typed, also: also }
+}
+
+/// What the word `c` describes completes to under the record `r`.
+fn record_complete(r: Record, c: Ctx) -> RecFound {
+    var sub = ""
+    var dashdash = false
+    var pending = -1
+    for w in record_args(c) {
+        if pending >= 0 {
+            // that option's value
+            pending = -1
+        } else if dashdash || !w.starts_with("-") {
+            if sub.len == 0 && rec_has_sub(r, w) { sub = w }
+        } else if w == "--" {
+            dashdash = true
+        } else if !w.contains("=") {
+            let k = rec_opt_at(r, w)
+            if k >= 0 && r.opts[k].arg != RA_NONE { pending = k }
+        }
+    }
+    let word = c.lit
+    if pending >= 0 { return rec_value(r.opts[pending], word, "") }
+    if !dashdash && word.starts_with("--") && word.contains("=") {
+        let at = word.find("=") else 0
+        let k = rec_opt_at(r, word[0..at])
+        if k < 0 {
+            return RecFound { names: List[str](), descs: List[str](), base: word, also: RF_NONE }
+        }
+        return rec_value(r.opts[k], word[at + 1..word.len], word[0..at + 1])
+    }
+    var names = List[str]()
+    var descs = List[str]()
+    if !dashdash && word.starts_with("-") {
+        for o in r.opts {
+            var owned = o.owners.len == 0
+            for owner in o.owners {
+                if owner == sub { owned = true }
+            }
+            if owned {
+                for n in o.names {
+                    (mut names).push(n)
+                    (mut descs).push(o.desc)
+                }
+            }
+        }
+        return rec_ranked(names, descs, word, "", RF_NONE)
+    }
+    if sub.len == 0 {
+        for s in r.subs {
+            (mut names).push(s.name)
+            (mut descs).push(s.desc)
+        }
+    }
+    rec_ranked(names, descs, word, "", if r.files then RF_FILES else RF_NONE)
+}
