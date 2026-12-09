@@ -206,10 +206,77 @@ fn completion_pager(mut e: Ed, c: Ctx, f: Found, descriptions: List[str]) {
     }
 }
 
+/// A completion record's text as read from `path`: `+` and the text, `-`
+/// when there is no such file, or `!` and why it is refused unread.
+fn record_read(path: str) -> str {
+    let st = stat_of(path, false)
+    if st.len < 2 || st[0] != K_FILE { return "-" }
+    if st[1] > REC_MAX_BYTES { return "!size: more than {REC_MAX_BYTES} bytes" }
+    let fd = fs_open(path) else |_| { return "-" }
+    defer fs_close(fd) else |_| {}
+    let bytes = fs_read_chunk(fd, REC_MAX_BYTES + 1) else |_| { return "-" }
+    let raw = str_from_utf8(bytes) else |_| { return "!text: bytes that are not UTF-8" }
+    "+" + raw
+}
+
+/// The record named `name` under `$HOME/.pelt/complete`, read at most once
+/// a line. A refused one is named on the terminal once a shell
+/// (`Hist.rec_said`) and is no record.
+fn record_for(mut e: Ed, name: str) -> RecParse {
+    if e.home.len == 0 { return rec_reject("") }
+    let path = e.home + "/.pelt/complete/" + name
+    if !e.rec_cache.has(path) { e.rec_cache[path] = record_read(path) }
+    let raw = e.rec_cache[path] else "-"
+    if raw == "-" { return rec_reject("") }
+    let p = if raw.starts_with("!") {
+        rec_reject(raw[1..raw.len])
+    } else {
+        record_parse(raw[1..raw.len])
+    }
+    if !p.ok && !e.rec_said {
+        e.rec_said = true
+        put_s(mut e, "\r\n")
+        put_shown(
+            mut e,
+            "pelt: complete: {path} is not a completion record ({p.reason}); it is ignored",
+        )
+        put_s(mut e, "\r\n")
+        redraw_all(mut e, false)
+    }
+    p
+}
+
+/// A record's names for the word, or, where it lists none and allows them,
+/// files or directories.
+fn record_found(e: Ed, c: Ctx, rf: RecFound) -> Found {
+    if rf.names.len == 0 && rf.also != RF_NONE {
+        let files = completion_ranked_find(c, e.fnames, e.vnames, e.cpath, e.home)
+        if rf.also == RF_DIRS { return completion_dirs(files) }
+        return files
+    }
+    var dirs = List[bool]()
+    for _name in rf.names { (mut dirs).push(false) }
+    Found { names: copy rf.names, dirs: dirs, base: rf.base }
+}
+
 fn described_complete(mut e: Ed, c: Ctx) -> bool {
     var f = Found { names: List[str](), dirs: List[bool](), base: c.lit }
     var descriptions = List[str]()
-    if c.kind == CK_FILE && c.lit.starts_with("-") {
+    // a completion record for the command: its names, and no --help probe
+    var recorded = false
+    if c.kind == CK_FILE {
+        let name = record_name(c)
+        if name.len > 0 {
+            let p = record_for(mut e, name)
+            if p.ok {
+                recorded = true
+                let rf = record_complete(p.rec, c)
+                f = record_found(e, c, rf)
+                if rf.names.len > 0 { descriptions = copy rf.descs }
+            }
+        }
+    }
+    if !recorded && c.kind == CK_FILE && c.lit.starts_with("-") {
         let words = history_words(slice_of(e.buf, 0, e.cur))
         if words.len > 1 {
             let exe = completion_exe(cps_text(words[0]), e.cpath)
@@ -221,7 +288,9 @@ fn described_complete(mut e: Ed, c: Ctx) -> bool {
             }
         }
     }
-    if f.names.len == 0 { f = completion_ranked_find(c, e.fnames, e.vnames, e.cpath, e.home) }
+    if !recorded && f.names.len == 0 {
+        f = completion_ranked_find(c, e.fnames, e.vnames, e.cpath, e.home)
+    }
     if completion_dirs_only(c) { f = completion_dirs(f) }
     if f.names.len == 0 { bell(mut e); return true }
     if f.names.len == 1 {
