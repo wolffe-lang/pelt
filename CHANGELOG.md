@@ -9,3 +9,16 @@
 - Variables such as `$HOME/` and `${HOME}/` name completion paths; the typed text stays intact and nothing is executed.
 - Editor test controllers wait for the editor's readiness, and idle samples start only after the editor has answered a key.
 - Linux runners are pinned to ubuntu-24.04, and the release gate is regenerated from that CI.
+- A readonly variable assigned as a prefix to a program is refused, as dash and bash --posix refuse it (#168): the program does not run, the message is `r: is read-only` and the status is 2. A script that relied on the program running now stops at that line. For a function or a regular built-in, the message now goes where the command's own `2>` sends it.
+- Prefix assignments made before a refused readonly one are put back at the prompt, and are made for a program too, so an EXIT trap sees them as in dash (#172).
+- A special built-in's redirections are performed before its prefix assignments, as in dash and bash --posix: `x=old; x=new : > "$x"` makes `old`. Where the two shells differ, pelt gives dash's answer.
+- In arithmetic, an assignment as the third operand of `?:` (`0 ? 4 : y=3`) is refused, as in dash and bash --posix (#178).
+- A command's redirections are opened once (#156): a FIFO target no longer sees two opens, and under `set -C` a command that is not found reports status 127.
+- A here-document too large for a pipe goes through a temporary file in /tmp when TMPDIR's directory cannot hold one (#165).
+- `fc` lists and re-executes the inherited history in a subshell, a pipeline stage or a command substitution of an interactive shell (`fc -l | tail`, `$(fc -ln -1)`).
+- A history file damaged the way a crash damages it (runs of NUL bytes) is read past instead of disabling history; a history file that cannot be used is named once on standard error, and a failed append is reported once and retried.
+- Completion leaves here-document delimiter words alone, and a quoted or escaped tilde completes a literal directory.
+- Arithmetic reads each token once, and a value that is a single arithmetic expansion is taken from the evaluator directly. Nothing pelt prints or does changes.
+- Built with wolf 0.2.44 and lupin 0.1.63, pinned by digest in `wolf-toolchain.toml`.
+- The oracle of record is Arch's dash 0.5.13.4-1, with bash 5.3.20-1 as the second opinion, recorded in an image whose inputs are pinned by digest.
+- Known limits: at an 8 MiB stack, a shell function recursing past about 1,200 levels ends pelt on the release tier, where dash and bash --posix go past 5,000 (#184); a bare `LINENO` in arithmetic reads 0 (#177). docs/CENSUS.md lists every POSIX clause still missing.
