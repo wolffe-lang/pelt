@@ -208,7 +208,7 @@ fn record_name(c: Ctx) -> str {
         name = c.args[0]
     }
     let slash = name.rfind("/") else -1
-    if slash >= 0 { name = name[slash + 1..name.len] }
+    if slash < 0 { name = name[slash + 1..name.len] }
     if !rec_name_ok(name) || name == "." || name == ".." { return "" }
     name
 }
