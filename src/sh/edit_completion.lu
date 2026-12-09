@@ -276,7 +276,7 @@ fn described_complete(mut e: Ed, c: Ctx) -> bool {
             }
         }
     }
-    if !recorded && c.kind == CK_FILE && c.lit.starts_with("-") {
+    if c.kind == CK_FILE && c.lit.starts_with("-") {
         let words = history_words(slice_of(e.buf, 0, e.cur))
         if words.len > 1 {
             let exe = completion_exe(cps_text(words[0]), e.cpath)
