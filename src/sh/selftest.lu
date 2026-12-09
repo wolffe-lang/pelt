@@ -1073,6 +1073,7 @@ pub fn self_test() -> List[str] {
     want_complete(mut bad)
     want_completion_matches(mut bad)
     want_cd_completion(mut bad)
+    want_record_completion(mut bad)
     want_friendly(mut bad)
     want_shadow(mut bad)
     want_read(mut bad, ":", "a:b:c:", 3, "[a][b][c]")

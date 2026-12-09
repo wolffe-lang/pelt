@@ -1,0 +1,77 @@
+//! Completion records: a command's subcommands, options and option values,
+//! as data read from `$HOME/.pelt/complete/NAME`. The one description of the
+//! format and its bounds is `docs/FRIENDLY.md`, "Completion records"; this
+//! module is its one reader. Nothing in a record is ever run.
+
+/// What an option's value is.
+const RA_NONE: int = 0
+
+const RA_FILE: int = 1
+
+const RA_DIR: int = 2
+
+const RA_VALUE: int = 3
+
+/// What a word completes to beside the names a record lists.
+const RF_NONE: int = 0
+
+const RF_FILES: int = 1
+
+const RF_DIRS: int = 2
+
+struct RecSub {
+    name: str,
+    desc: str,
+}
+
+struct RecOpt {
+    /// Its spellings, `-m` and `--mode`.
+    names: List[str],
+    arg: int,
+    values: List[str],
+    /// The subcommands it belongs to; none: every one.
+    owners: List[str],
+    desc: str,
+}
+
+struct Record {
+    /// Whether an ordinary argument also completes to files.
+    files: bool,
+    subs: List[RecSub],
+    opts: List[RecOpt],
+}
+
+struct RecParse {
+    ok: bool,
+    reason: str,
+    rec: Record,
+}
+
+/// Names with their descriptions, the typed text they extend, and what
+/// else the word completes to.
+struct RecFound {
+    names: List[str],
+    descs: List[str],
+    base: str,
+    also: int,
+}
+
+fn empty_record() -> Record {
+    Record { files: true, subs: List[RecSub](), opts: List[RecOpt]() }
+}
+
+/// Read a record's text.
+fn record_parse(text: str) -> RecParse {
+    RecParse { ok: true, reason: "", rec: empty_record() }
+}
+
+/// The name a word's record is found by: the literal basename of the
+/// current simple command, or "" where no record applies.
+fn record_name(c: Ctx) -> str {
+    ""
+}
+
+/// What the word `c` describes completes to under the record `r`.
+fn record_complete(r: Record, c: Ctx) -> RecFound {
+    RecFound { names: List[str](), descs: List[str](), base: c.lit, also: RF_NONE }
+}
