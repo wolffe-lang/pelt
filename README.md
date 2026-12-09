@@ -196,7 +196,9 @@ equivalents are in [`docs/FRIENDLY.md`](docs/FRIENDLY.md).
 under `$HOME/.pelt/abbr`; a whole unquoted command word expands on Space
 or Enter. Friendly Tab matches ASCII-folded prefixes, then substrings and
 ordered subsequences, replacing only the literal component while preserving path
-roots and quoting. An operand of `cd` completes directories only.
+roots and quoting. An operand of `cd` completes directories only. A
+command's subcommands, options and option values can be described as plain
+data in `$HOME/.pelt/complete/NAME`; such a record is never run.
 Suggestions and friendly-off completion stay prefix-only.
 Tab offers descriptions in a bounded pager; selecting a row
 never executes, and Enter accepts it without running the line. An explicit
