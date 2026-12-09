@@ -1073,6 +1073,7 @@ pub fn self_test() -> List[str] {
     want_complete(mut bad)
     want_completion_matches(mut bad)
     want_cd_completion(mut bad)
+    want_record_completion(mut bad)
     want_friendly(mut bad)
     want_shadow(mut bad)
     want_read(mut bad, ":", "a:b:c:", 3, "[a][b][c]")
@@ -1541,6 +1542,8 @@ fn want_complete(mut bad: List[str]) {
         leaf: 0,
         leaf_safe: true,
         dirs_only: false,
+        cmd: "",
+        args: List[str](),
     }
     if comp_unique(v, "ZQV_O", "ZQV_ONE", false, true) != "NE}}\" " {
         (mut bad).push("comp_unique(var) = {comp_unique(v, "ZQV_O", "ZQV_ONE", false, true)}")
@@ -1556,6 +1559,8 @@ fn want_complete(mut bad: List[str]) {
         leaf: 0,
         leaf_safe: true,
         dirs_only: false,
+        cmd: "",
+        args: List[str](),
     }
     if comp_unique(f, "su", "sub", true, true) != "b/" ||
         comp_unique(f, "su", "sum", false, false) != "m" {

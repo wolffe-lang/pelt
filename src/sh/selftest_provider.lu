@@ -1,0 +1,165 @@
+//! Completion records, measured from fish 4.9.3 on an owned fixture command
+//! (`regtool`): subcommands until one is typed, options a subcommand owns,
+//! option values, `--opt=value`, `--` and the command found after a
+//! separator, an assignment or `command`. Byte order is pelt's own.
+
+fn rec_fixture() -> str {
+    "pelt-complete\t1\n" +
+        "files\tno\n" +
+        "sub\tstart\tStart service\n" +
+        "sub\tstop\tStop service\n" +
+        "opt\t-h --help\t-\t-\tShow help\n" +
+        "opt\t-m --mode\tvalue fast safe\t-\tExecution mode\n" +
+        "opt\t--force\t-\tstart\tForce start\n" +
+        "opt\t--graceful\t-\tstop\tDrain first\n" +
+        "opt\t--config\tfile\t-\tConfiguration file\n"
+}
+
+fn rec_dump(r: Record) -> str {
+    var o = buf()
+    put(mut o, if r.files then "files=yes" else "files=no")
+    for s in r.subs { put(mut o, " sub[{s.name}|{s.desc}]") }
+    for p in r.opts {
+        put(mut o, " opt[{joined(p.names)}|{p.arg}|{joined(p.values)}|{joined(p.owners)}|{p.desc}]")
+    }
+    text(o)
+}
+
+/// Each case is `line<TAB>want`; `want` is the names then the descriptions.
+fn want_rec(mut bad: List[str], row: str, cases: List[str]) {
+    let parsed = record_parse(rec_fixture())
+    var miss = List[str]()
+    for item in cases {
+        let at = item.find("\t") else -1
+        let line = item[0..at]
+        let want = item[at + 1..item.len]
+        let f = record_complete(parsed.rec, comp_ctx(cps_of(line)))
+        let got = "{joined(f.names)}{joined(f.descs)}"
+        if got != want { (mut miss).push("{line} -> {got}") }
+    }
+    if miss.len > 0 {
+        (mut bad).push("FAIL {row}: {joined(miss)}")
+    } else {
+        print("PASS {row}")
+    }
+}
+
+fn want_rec_reject(mut bad: List[str]) {
+    var big = "pelt-complete\t1\n"
+    while big.len <= 33 * 1024 { big = big + "# a comment that only takes room\n" }
+    var many = "pelt-complete\t1\n"
+    var i = 0
+    while i < 257 {
+        many = many + "sub\ts{i}\tx\n"
+        i += 1
+    }
+    var miss = List[str]()
+    for item in [
+        "header\tsub\tstart\tStart service\n",
+        "kind\tpelt-complete\t1\nverb\tstart\tStart service\n",
+        "fields\tpelt-complete\t1\nsub\tstart\n",
+        "control\tpelt-complete\t1\nsub\tstart\tStart\x07service\n",
+        "name\tpelt-complete\t1\nsub\tst art\tStart service\n",
+        "size\t" + big,
+        "records\t" + many,
+    ] {
+        let at = item.find("\t") else -1
+        let why = item[0..at]
+        let p = record_parse(item[at + 1..item.len])
+        if p.ok || !p.reason.contains(why) { (mut miss).push("{why}: ok={p.ok} {p.reason}") }
+    }
+    if miss.len > 0 {
+        (mut bad).push("FAIL completion_provider_reject: {joined(miss)}")
+    } else {
+        print("PASS completion_provider_reject")
+    }
+}
+
+fn want_rec_context(mut bad: List[str]) {
+    var miss = List[str]()
+    for line in [
+        "true; regtool st",
+        "X=1 regtool st",
+        "echo x | regtool st",
+        "command regtool st",
+        "/bin/regtool st",
+    ] {
+        let name = record_name(comp_ctx(cps_of(line)))
+        if name != "regtool" { (mut miss).push("{line} -> {name}") }
+    }
+    if miss.len > 0 {
+        (mut bad).push("FAIL completion_provider_context: {joined(miss)}")
+    } else {
+        print("PASS completion_provider_context")
+    }
+}
+
+fn want_record_completion(mut bad: List[str]) {
+    let parsed = record_parse(rec_fixture())
+    let want_dump = "files=no sub[start|Start service] sub[stop|Stop service]" +
+        " opt[[-h][--help]|0|||Show help]" +
+        " opt[[-m][--mode]|3|[fast][safe]||Execution mode]" +
+        " opt[[--force]|0||[start]|Force start]" +
+        " opt[[--graceful]|0||[stop]|Drain first]" +
+        " opt[[--config]|1|||Configuration file]"
+    if !parsed.ok || rec_dump(parsed.rec) != want_dump {
+        (mut bad).push(
+            "FAIL completion_provider_parse: ok={parsed.ok} {parsed.reason} {rec_dump(parsed.rec)}",
+        )
+    } else {
+        print("PASS completion_provider_parse")
+    }
+    want_rec_reject(mut bad)
+    let subs = "[start][stop][Start service][Stop service]"
+    want_rec(
+        mut bad,
+        "completion_provider_subcommands",
+        ["regtool \t" + subs, "regtool st\t" + subs, "regtool start \t"],
+    )
+    want_rec(
+        mut bad,
+        "completion_provider_options",
+        [
+            "regtool -\t[--config][--help][--mode][-h][-m]" +
+                "[Configuration file][Show help][Execution mode][Show help][Execution mode]",
+            "regtool --he\t[--help][Show help]",
+        ],
+    )
+    want_rec(
+        mut bad,
+        "completion_provider_applicability",
+        [
+            "regtool start --\t[--config][--force][--help][--mode]" +
+                "[Configuration file][Force start][Show help][Execution mode]",
+            "regtool stop --\t[--config][--graceful][--help][--mode]" +
+                "[Configuration file][Drain first][Show help][Execution mode]",
+        ],
+    )
+    let values = "[fast][safe][Execution mode][Execution mode]"
+    want_rec(
+        mut bad,
+        "completion_provider_values",
+        [
+            "regtool --mode \t" + values,
+            "regtool -m \t" + values,
+            "regtool start --mode \t" + values,
+            "regtool --mode=s\t[--mode=safe][Execution mode]",
+        ],
+    )
+    want_rec(
+        mut bad,
+        "completion_provider_args",
+        [
+            "regtool --mode fast st\t" + subs,
+            "regtool --config x st\t" + subs,
+            "regtool -- \t" + subs,
+            "regtool -- -\t",
+        ],
+    )
+    want_rec_context(mut bad)
+    want_rec(
+        mut bad,
+        "completion_provider_ranked",
+        ["regtool STA\t[start][Start service]", "regtool tar\t[start][Start service]"],
+    )
+}
