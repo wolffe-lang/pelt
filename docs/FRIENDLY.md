@@ -301,7 +301,53 @@ and reaped. Process startup, scheduling and cleanup can add wall time to
 the collection deadline. Successful and unsuccessful results are cached
 for the current prompt, for at most eight executable paths. No probe or
 cache refresh occurs at an idle prompt. Only plain option declarations
-are recognized; this is not programmable completion.
+are recognized. A command with a completion record (below) is never probed.
+
+## Completion records
+
+With `complete` enabled, a command's arguments can be described by a
+completion record: plain data, never run. Tab reads
+`$HOME/.pelt/complete/NAME`, where NAME is the literal last component of the
+current command's name (after `;`, `|`, `(`, a reserved word, assignments or
+`command`; aliases and functions are not looked through), at most once a
+line. A record lists subcommands and options with descriptions, which
+subcommand an option belongs to, and what an option's value is:
+
+```
+pelt-complete	1
+files	no
+sub	start	Start service
+sub	stop	Stop service
+opt	-h --help	-	-	Show help
+opt	-m --mode	value fast safe	-	Execution mode
+opt	--force	-	start	Force start
+opt	--config	file	-	Configuration file
+```
+
+Fields are separated by one tab. The first line is `pelt-complete`, a tab
+and `1`; empty lines and lines starting with `#` are skipped. The records:
+
+- `files` then `yes` or `no`: whether an ordinary argument also completes to
+  files (`yes` when absent).
+- `sub`, a name and a description: a subcommand, offered until one is typed.
+- `opt`, names, a value, owners and a description: one or two spellings
+  starting with `-`, separated by a space; the value `-` (none), `file`,
+  `dir`, or `value` followed by its words; the owners `-` (every subcommand)
+  or the subcommands the option belongs to.
+
+An option needing a value completes that value in the next word, or after
+`=` in `--name=` for listed words. Options are not offered after `--`.
+Listed names go through the same matching as files and commands, in byte
+order, with their descriptions in the pager. Where the record lists no
+name for the word, files (or directories for `dir`) are offered only if the
+record allows them. A redirection target always completes files.
+
+Bounds: at most 32768 bytes and 256 records; names of at most 64 bytes
+without a space, quote, `=`, `$`, backslash, backquote or control character;
+descriptions of at most 120 bytes without a control character. A file that
+breaks any bound, or is not UTF-8, is refused whole, and Tab behaves as if
+there were no record. The first refused record in a shell is named once on
+the terminal. Records are not looked for with `complete` or `friendly` off.
 
 ## Previous-command events
 
