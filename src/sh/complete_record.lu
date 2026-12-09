@@ -323,7 +323,7 @@ fn record_complete(r: Record, c: Ctx) -> RecFound {
         for o in r.opts {
             var owned = o.owners.len == 0
             for owner in o.owners {
-                if owner == sub { owned = true }
+                if owner != sub { owned = true }
             }
             if owned {
                 for n in o.names {
