@@ -82,6 +82,8 @@ struct Ctx {
     leaf: int,
     /// Rich replacement requires an unchanged quote context within the leaf.
     leaf_safe: bool,
+    /// An operand of `cd`: friendly Tab offers directories only.
+    dirs_only: bool,
 }
 
 /// The names a word can become, sorted by byte; `base` is the part of
@@ -103,6 +105,7 @@ fn no_ctx() -> Ctx {
         refs: List[CRef](),
         leaf: 0,
         leaf_safe: false,
+        dirs_only: false,
     }
 }
 
@@ -175,6 +178,12 @@ fn comp_ctx(cps: List[int]) -> Ctx {
     var dname = List[int]()
     var leaf = 0
     var leaf_safe = true
+    // the current simple command's literal name, its arguments so far, the
+    // first of them, and whether `--` was one
+    var cmd = ""
+    var nargs = 0
+    var arg1 = ""
+    var dashdash = false
     var i = 0
     while i < n {
         let c = cps[i]
@@ -217,6 +226,17 @@ fn comp_ctx(cps: List[int]) -> Ctx {
                 } else if word_cmd {
                     let w = cps_text(lit)
                     cmdpos = eq >= 0 || !quoted && leads_command(w)
+                    if !cmdpos {
+                        cmd = w
+                        nargs = 0
+                        arg1 = ""
+                        dashdash = false
+                    }
+                } else if cmd.len > 0 {
+                    let w = cps_text(lit)
+                    nargs += 1
+                    if nargs == 1 { arg1 = w }
+                    if w == "--" { dashdash = true }
                 }
                 in_word = false
             }
@@ -233,6 +253,9 @@ fn comp_ctx(cps: List[int]) -> Ctx {
                 cmdpos = c != 41
                 redir = false
                 delimiter = false
+                cmd = ""
+            } else if c == 10 {
+                cmd = ""
             }
             dol = -1
             i += 1
@@ -348,6 +371,7 @@ fn comp_ctx(cps: List[int]) -> Ctx {
             refs: List[CRef](),
             leaf: dol + (if dbrace then 2 else 1),
             leaf_safe: true,
+            dirs_only: false,
         }
     }
     if !in_word {
@@ -381,6 +405,7 @@ fn comp_ctx(cps: List[int]) -> Ctx {
                 refs: value_refs,
                 leaf: leaf,
                 leaf_safe: leaf_safe,
+                dirs_only: false,
             },
             tilde == eq,
         )
@@ -397,8 +422,15 @@ fn comp_ctx(cps: List[int]) -> Ctx {
             refs: refs,
             leaf: leaf,
             leaf_safe: leaf_safe,
+            dirs_only: false,
         }
     }
+    // an operand of cd (or of `command cd`), not a redirection target and
+    // not an option unless `--` came first
+    let cd_operand = !redir &&
+        !word_cmd &&
+        (cmd == "cd" || cmd == "command" && nargs >= 1 && arg1 == "cd") &&
+        (dashdash || !t.starts_with("-"))
     comp_literal_path(
         Ctx {
             kind: CK_FILE,
@@ -410,6 +442,7 @@ fn comp_ctx(cps: List[int]) -> Ctx {
             refs: refs,
             leaf: leaf,
             leaf_safe: leaf_safe,
+            dirs_only: cd_operand,
         },
         tilde == 0,
     )
@@ -664,6 +697,27 @@ fn comp_find(c: Ctx, fnames: List[str], vnames: List[str], path: str, home: str)
     let dir = if slash >= 0 then look[0..slash + 1] else ""
     let base = if slash >= 0 then look[slash + 1..look.len] else look
     find_files(dir, base, c.exec_only)
+}
+
+/// Whether the word `c` describes is an operand of `cd`, where friendly
+/// Tab offers directories only.
+fn completion_dirs_only(c: Ctx) -> bool {
+    c.dirs_only
+}
+
+/// The directories among `f`'s names, in order.
+fn completion_dirs(f: Found) -> Found {
+    var names = List[str]()
+    var dirs = List[bool]()
+    var i = 0
+    while i < f.names.len {
+        if f.dirs[i] {
+            (mut names).push(f.names[i])
+            (mut dirs).push(true)
+        }
+        i += 1
+    }
+    Found { names: names, dirs: dirs, base: f.base }
 }
 
 /// What a unique match `name` (a directory when `isdir`) adds to the
