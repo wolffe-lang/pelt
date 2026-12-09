@@ -1,0 +1,152 @@
+#!/usr/bin/env python3
+"""Owned-pty completion-record laws: a record's names and descriptions at a
+friendly prompt, files only where the record allows, no `--help` probe on a
+record, the probe still on a miss, and a rejected record named once."""
+from pathlib import Path
+import sys, tempfile, time
+sys.path.insert(0,str(Path(__file__).resolve().parent))
+from lib_shadow import Shell
+
+RECORD=('pelt-complete\t1\n'
+        'files\tno\n'
+        'sub\tstart\tStart service\n'
+        'sub\tstop\tStop service\n'
+        'opt\t-h --help\t-\t-\tShow help\n'
+        'opt\t-m --mode\tvalue fast safe\t-\tExecution mode\n'
+        'opt\t--force\t-\tstart\tForce start\n'
+        'opt\t--graceful\t-\tstop\tDrain first\n'
+        'opt\t--config\tfile\t-\tConfiguration file\n')
+
+
+def settle(sh, keys=b''):
+    if keys:
+        sh.type(keys)
+    end=time.monotonic()+.2
+    while time.monotonic()<end:
+        sh.pump(.01)
+
+
+def fixture(binary,home,record=RECORD,options=()):
+    (home/'alpha.txt').write_text('fixture\n')
+    (home/'bin').mkdir(exist_ok=True)
+    tool=home/'bin'/'regtool'
+    tool.write_text('#!/bin/sh\nprintf x >> "$HOME/help-probes"\necho "  --verbose  Say more"\n')
+    tool.chmod(0o755)
+    if record is not None:
+        (home/'.pelt'/'complete').mkdir(parents=True,exist_ok=True)
+        (home/'.pelt'/'complete'/'regtool').write_text(record)
+    sh=Shell(binary,home,args=['-o','friendly',*options],cols=120,
+             env_overrides={'SHELL':'/bin/sh','PATH':str(home/'bin')+':/usr/bin:/bin','TMPDIR':str(home)})
+    settle(sh)
+    old=len(sh.data['tty'])
+    sh.type(b'\x0c')
+    sh.until(lambda: b'\x1b[2J' in sh.data['tty'][old:])
+    settle(sh)
+    return sh
+
+
+def line(sh):
+    return sh.screen.snapshot(0)[0]
+
+
+def insert(binary,home):
+    sh=fixture(binary,home)
+    try:
+        settle(sh,b'regtool sta');settle(sh,b'\t')
+        assert line(sh)=='| $ regtool start',sh.screen.snapshot(0)
+        assert sh.screen.snapshot(0)[-1]=='cursor 0 '+str(len('$ regtool start ')),sh.screen.snapshot(0)
+    finally:
+        settle(sh,b'\x03');assert sh.close()
+
+
+def pager(binary,home):
+    sh=fixture(binary,home)
+    try:
+        before=len(sh.data['tty'])
+        settle(sh,b'regtool st');settle(sh,b'\t')
+        shown=sh.data['tty'][before:]
+        assert b'Start service' in shown and b'Stop service' in shown,shown[-400:]
+        assert line(sh)=='| $ regtool st',sh.screen.snapshot(0)
+    finally:
+        settle(sh,b'\x03');assert sh.close()
+
+
+def files(binary,home):
+    sh=fixture(binary,home)
+    try:
+        settle(sh,b'regtool --config al');settle(sh,b'\t')
+        assert line(sh)=='| $ regtool --config alpha.txt',sh.screen.snapshot(0)
+        settle(sh,b'\x15regtool start >al');settle(sh,b'\t')
+        assert line(sh)=='| $ regtool start >alpha.txt',sh.screen.snapshot(0)
+        settle(sh,b'\x15regtool al');settle(sh,b'\t')
+        assert line(sh)=='| $ regtool al',sh.screen.snapshot(0)
+    finally:
+        settle(sh,b'\x03');assert sh.close()
+
+
+def noexec(binary,home):
+    sh=fixture(binary,home)
+    try:
+        settle(sh,b'regtool --');settle(sh,b'\t')
+        assert not (home/'help-probes').exists(),'a record hit ran the --help probe'
+    finally:
+        settle(sh,b'\x03');assert sh.close()
+
+
+def miss(binary,home):
+    sh=fixture(binary,home,record=None)
+    try:
+        settle(sh,b'regtool --');settle(sh,b'\t')
+        end=time.monotonic()+2
+        while not (home/'help-probes').exists() and time.monotonic()<end:
+            sh.pump(.05)
+        assert (home/'help-probes').exists(),'a record miss did not run the --help probe'
+    finally:
+        settle(sh,b'\x03');assert sh.close()
+
+
+def friendly_off(binary,home):
+    sh=fixture(binary,home,options=('+o','complete'))
+    try:
+        before=len(sh.data['tty'])
+        settle(sh,b'regtool st');settle(sh,b'\t')
+        assert line(sh)=='| $ regtool st',sh.screen.snapshot(0)
+        assert b'Start service' not in sh.data['tty'][before:]
+    finally:
+        settle(sh,b'\x03');assert sh.close()
+
+
+def rejected_named(binary,home):
+    sh=fixture(binary,home,record='sub\tstart\tStart service\n')
+    needle=b'.pelt/complete/regtool'
+    try:
+        settle(sh,b'regtool st');settle(sh,b'\t')
+        assert sh.data['tty'].count(needle)==1,sh.data['tty'][-400:]
+        settle(sh,b'\x15regtool st');settle(sh,b'\t')
+        settle(sh,b'\x15');sh.command(b'\r');settle(sh)
+        settle(sh,b'regtool st');settle(sh,b'\t')
+        assert sh.data['tty'].count(needle)==1,('named again',sh.data['tty'][-400:])
+        assert b'Start service' not in sh.data['tty'],'a rejected record was used'
+    finally:
+        settle(sh,b'\x03');assert sh.close()
+
+
+ROWS=[
+ ('completion_provider_insert',insert),
+ ('completion_provider_pager',pager),
+ ('completion_provider_files',files),
+ ('completion_provider_noexec',noexec),
+ ('completion_provider_miss',miss),
+ ('completion_provider_friendly_off',friendly_off),
+ ('completion_provider_rejected_named',rejected_named),
+]
+if __name__=='__main__':
+    binary=Path(sys.argv[1]).resolve();selected=sys.argv[2:] or [name for name,_ in ROWS]
+    assert set(selected)<=set(name for name,_ in ROWS),'unknown row'
+    failed=0
+    for name,row in ROWS:
+        if name not in selected:continue
+        with tempfile.TemporaryDirectory(prefix='pelt-completion-record-') as d:
+            try:row(binary,Path(d));print('PASS '+name,flush=True)
+            except Exception as err:print('FAIL '+name+' '+repr(err),flush=True);failed+=1
+    sys.exit(1 if failed else 0)

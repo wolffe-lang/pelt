@@ -6,6 +6,13 @@ lane) and in the README's status.
 
 ## Unreleased
 
+- **Completion records describe a command's arguments.** With friendly
+  `complete` on, Tab reads `$HOME/.pelt/complete/NAME` for the current
+  command: its subcommands and options with descriptions, options that
+  belong to a subcommand, and option values (listed words, files or
+  directories), as fish completes them. Records are plain data, bounded and
+  refused whole when they break a bound; the first refused one is named
+  once. A command with a record is never probed with `--help`.
 - **Friendly Tab completes only directories for `cd`.** With `complete`
   on, an operand of `cd` (also after `command`, `-L`, `-P` or `--`) offers
   directories only, as fish does, and files are left out before matching so
