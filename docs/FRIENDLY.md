@@ -330,10 +330,10 @@ and `1`; empty lines and lines starting with `#` are skipped. The records:
 - `files` then `yes` or `no`: whether an ordinary argument also completes to
   files (`yes` when absent).
 - `sub`, a name and a description: a subcommand, offered until one is typed.
-- `opt`, names, a value, owners and a description: one or two spellings
-  starting with `-`, separated by a space; the value `-` (none), `file`,
-  `dir`, or `value` followed by its words; the owners `-` (every subcommand)
-  or the subcommands the option belongs to.
+- `opt`, names, a value, its subcommands and a description: one or two
+  spellings starting with `-`, separated by a space; the value `-` (none),
+  `file`, `dir`, or `value` followed by its words; then `-` (every
+  subcommand) or the subcommands the option belongs to.
 
 An option needing a value completes that value in the next word, or after
 `=` in `--name=` for listed words. Options are not offered after `--`.

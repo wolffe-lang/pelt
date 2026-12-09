@@ -152,7 +152,7 @@ fn record_parse(text: str) -> RecParse {
         } else if kind == "opt" {
             if f.len != 5 {
                 return rec_reject(
-                    "fields: line {i}: opt takes names, a value, owners and a description",
+                    "fields: line {i}: opt takes names, a value, subcommands and a description",
                 )
             }
             let names = rec_names(f[1])
