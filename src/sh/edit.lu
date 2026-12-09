@@ -597,6 +597,9 @@ struct Ed {
     cp_insertions: List[str],
     cp_starts: List[int],
     help_cache: Map[str, str],
+    /// Completion records read this line, by path (`record_for`).
+    rec_cache: Map[str, str],
+    rec_said: bool,
     abbrs: Map[str, str],
     prefix: List[int],
     colour_off: bool,
@@ -675,6 +678,8 @@ struct EdOut {
     mem_set: bool,
     /// vi `v`'s count when the line ended with it.
     num: int,
+    /// A refused completion record was named (`Hist.rec_said`).
+    rec_said: bool,
 }
 
 /// Input state construction also used by the stored-bytes invariant test.
@@ -735,6 +740,8 @@ fn editor_state(sh: Sh, shown: str, q: Query, chars: List[int]) -> Ed {
         cp_insertions: List[str](),
         cp_starts: List[int](),
         help_cache: Map[str, str](),
+        rec_cache: Map[str, str](),
+        rec_said: sh.ed.h.rec_said,
         abbrs: if friendly_active(sh) && sh.opt_abbr {
             abbr_load(sh.vals["HOME"] else "")
         } else {
@@ -807,7 +814,7 @@ fn editor_state(sh: Sh, shown: str, q: Query, chars: List[int]) -> Ed {
 /// how it ended (`ED_OK`, `ED_EOF`, `ED_INTR`).
 fn ed_line(sh: Sh, shown: str, q: Query, previous: str) -> EdOut {
     let old = os_term_mode(0) else |_| {
-        return EdOut { line: "", how: ED_EOF, mem: "", mem_set: false, num: 0 }
+        return EdOut { line: "", how: ED_EOF, mem: "", mem_set: false, num: 0, rec_said: false }
     }
     var e = editor_state(sh, shown, q, term_chars())
     e.prefix = cps_of(previous)
@@ -841,7 +848,7 @@ fn ed_line(sh: Sh, shown: str, q: Query, previous: str) -> EdOut {
     e.wait_ok = e.wait_set != 0
     os_term_set_mode(0, raw_mode(old)) else |_| {
         ed_unlisten(e)
-        return EdOut { line: "", how: ED_EOF, mem: "", mem_set: false, num: 0 }
+        return EdOut { line: "", how: ED_EOF, mem: "", mem_set: false, num: 0, rec_said: false }
     }
     start_line(mut e)
     if sh.ed.resume.len > 0 {
@@ -866,7 +873,7 @@ fn ed_line(sh: Sh, shown: str, q: Query, previous: str) -> EdOut {
         // not return); what follows is for a host that would not end it
         ed_unlisten(e)
         hangup(sh, -1)
-        return EdOut { line: "", how: ED_EOF, mem: "", mem_set: false, num: 0 }
+        return EdOut { line: "", how: ED_EOF, mem: "", mem_set: false, num: 0, rec_said: false }
     }
     var line = ""
     if e.done == ED_CHILD {
@@ -876,6 +883,7 @@ fn ed_line(sh: Sh, shown: str, q: Query, previous: str) -> EdOut {
             mem: if e.mem_set then mem_txt(e.mem) else "",
             mem_set: e.mem_set,
             num: e.cur,
+            rec_said: e.rec_said,
         }
     }
     if e.done == ED_OK || e.done == ED_VISUAL {
@@ -890,6 +898,7 @@ fn ed_line(sh: Sh, shown: str, q: Query, previous: str) -> EdOut {
         mem: if e.mem_set then mem_txt(e.mem) else "",
         mem_set: e.mem_set,
         num: e.vnum,
+        rec_said: e.rec_said,
     }
 }
 

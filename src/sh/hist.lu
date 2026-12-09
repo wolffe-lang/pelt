@@ -100,6 +100,8 @@ struct Hist {
     /// flag leaves before the next `int`, so the shell state the native
     /// tier copies by value does not grow.
     said: bool,
+    /// The editor has named a refused completion record (once a shell).
+    rec_said: bool,
     /// How deep `fc` re-executions are nested.
     depth: int,
 }
@@ -120,6 +122,7 @@ fn new_hist() -> Hist {
         own: List[str](),
         unsynced: false,
         said: false,
+        rec_said: false,
         depth: 0,
     }
 }
