@@ -19,6 +19,7 @@
 - A history file damaged the way a crash damages it (runs of NUL bytes) is read past instead of disabling history; a history file that cannot be used is named once on standard error, and a failed append is reported once and retried.
 - Completion leaves here-document delimiter words alone, and a quoted or escaped tilde completes a literal directory.
 - Arithmetic reads each token once, and a value that is a single arithmetic expansion is taken from the evaluator directly. Nothing pelt prints or does changes.
+- In arithmetic, a bare `LINENO` reads the current line, as `$LINENO` does (#177): `$((LINENO))` no longer reads 0.
 - Built with wolf 0.2.44 and lupin 0.1.63, pinned by digest in `wolf-toolchain.toml`.
 - The oracle of record is Arch's dash 0.5.13.4-1, with bash 5.3.20-1 as the second opinion, recorded in an image whose inputs are pinned by digest.
-- Known limits: at an 8 MiB stack, a shell function recursing past about 1,200 levels ends pelt on the release tier, where dash and bash --posix go past 5,000 (#184); a bare `LINENO` in arithmetic reads 0 (#177). docs/CENSUS.md lists every POSIX clause still missing.
+- Known limits: at an 8 MiB stack, a shell function recursing past about 1,200 levels ends pelt on the release tier, where dash and bash --posix go past 5,000 (#184). docs/CENSUS.md lists every POSIX clause still missing.
