@@ -388,5 +388,5 @@ wolf-toolchain.toml  the pinned compiler and interpreter, by digest
 
 ## Licence
 
-GPL-3.0-only (`LICENSE`), with the wolf Training Data Permission
+GPL-3.0-or-later (`LICENSE`), with the wolf Training Data Permission
 (`LICENSE-TRAINING-DATA`), as boreutils.
