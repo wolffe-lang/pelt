@@ -56,15 +56,16 @@ change, in the history at c34932e) and in the README's status.
   are unchanged. The cost: on the release tier, arithmetic nested in
   parentheses reaches about 5% less deep (28,906 levels at an 8 MiB stack
   on Linux x86-64, from 30,625), because the frame of the function that
-  reads `?:` is 16 bytes larger; `notes/evaluator-corners.md` says why.
+  reads `?:` is 16 bytes larger; `notes/evaluator-corners.md`, in the
+  history at d804638, says why.
 - **Rows for how deep a call can go, and for LINENO.** pelt's stack
   holds a shell function recursing about 1,200 levels on the release
   tier and about 140 on the native tier at an 8 MiB stack, where dash
   and bash --posix go past 5,000 (pelt#184). Floor rows hold what pelt
   reaches today; three deeper rows are pending. `LINENO` after `unset LINENO` (pelt#185) and in a command of
   assignments that spans lines (pelt#186) remain pending; bare arithmetic
-  `LINENO` is corrected above. `notes/evaluator-corners.md`
-  has the measurements.
+  `LINENO` is corrected above. `notes/evaluator-corners.md`, in the
+  history at d804638, has the measurements.
 - **An assignment value that is one arithmetic expansion is taken from
   the evaluator as it stands.** In `i=$((i+1))`, bare or as
   `i="$((i+1))"`, the value is the expansion's result: no tilde
