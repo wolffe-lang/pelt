@@ -14,7 +14,7 @@ use sh
 fn main() -> int {
     let args = env_args()
     if args.len == 1 && args[0] == "--version" {
-        print("pelt 0.1.0")
+        print("pelt 0.1.1")
         return 0
     }
     // argv[0] as bytes, never decoded: the name decides `friendly`
