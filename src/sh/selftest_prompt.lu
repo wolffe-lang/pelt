@@ -63,8 +63,10 @@ fn want_prompt(mut bad: List[str]) {
         ["/logical/home/alpha", "/physical/home/alpha", "/logical/home", "", "~/alpha"],
         ["/other/alpha", "/other/alpha", "/missing", "", "/o/alpha"],
         ["/other/alpha", "/other/alpha", "", "", "/o/alpha"],
-        ["/", "/", "/", "/", "~"],
-        ["/alpha/beta", "/alpha/beta", "/", "/", "~/a/beta"],
+        ["/", "/", "/", "/", "/"],
+        ["/home/alice", "/home/alice", "/", "/", "/h/alice"],
+        ["/home/alice/src", "/home/alice/src", "///", "/", "/h/a/src"],
+        ["/home/alice/src", "/home/alice/src", "/home/alice", "/home/alice", "~/src"],
     ] {
         if prompt_paths(row[0], row[1], row[2], row[3]) != row[4] {
             (mut bad).push("prompt-logical-physical-HOME: " + row[0])

@@ -63,6 +63,35 @@ def home_aliases(binary,base):
     finally:assert sh.close()
     print('ok prompt-symlink-HOME/logical-PWD/physical-fallback/boundary/missing',flush=True)
 
+def slash_home(binary,home):
+    child=home/'alpha'/'beta';child.mkdir(parents=True)
+    parts=child.resolve().parts[1:]
+    # Darwin's physical path can include a hidden scratch component.
+    absolute='/'+'/'.join([part[:2] if part.startswith('.') else part[0]
+                           for part in parts[:-1]]+[parts[-1]])
+    cases=[
+        ('prompt-HOME-normal',b'cd alpha/beta\r','~/a/beta'),
+        ('prompt-HOME-root-descendant',b'HOME=/\r',absolute),
+        ('prompt-HOME-root',b'cd /\r','/'),
+        ('prompt-HOME-slash-only',b'HOME=///\r','/'),
+        ('prompt-HOME-empty',b'HOME=\r','/'),
+    ]
+    sh=ready(binary,home,cols=200)
+    bad=[]
+    try:
+        for name,keys,want in cases:
+            old=len(sh.data['tty']);sh.type(keys)
+            suffix=b'\x1b[0m'+MARK
+            sh.until(lambda: suffix in sh.data['tty'][old:])
+            colour.settled(sh,.02)
+            raw=sh.data['tty'][old:].split(colour.CPR)[-1]
+            ok=b'@box '+want.encode()+suffix in raw
+            print(('ok ' if ok else 'FAIL ')+name+('' if ok else ' '+repr(raw)),flush=True)
+            if not ok:bad.append(name)
+    finally:assert sh.close()
+    assert not bad,bad
+
+
 def laws(binary,home):
     (home/'alpha/beta/日本語').mkdir(parents=True)
     for cols in (24,39,40,80,200):
@@ -140,7 +169,7 @@ def identity(binary,home,library):
         ('prompt-user-LOGNAME',{**bare,'LOGNAME':'envlog','HOSTNAME':'box'},'envlog@box ',unknown,b'> '),
         ('prompt-host-node',{**bare,'USER':'tester'},'tester@'+node+' ',unknown,b'> '),
         ('prompt-host-HOSTNAME',{**bare,'USER':'tester','HOSTNAME':'envhost.example'},'tester@envhost ',unknown,b'> '),
-        ('prompt-identity-bare',{**bare,'HOME':'/'},'?@'+node+' ',unknown,b'> '),
+        ('prompt-identity-bare',bare,'?@'+node+' ',unknown,b'> '),
     ]
     try:
         name=pwd.getpwuid(os.geteuid()).pw_name
@@ -291,6 +320,9 @@ def cost(binary,home):
 
 if __name__=='__main__':
     binary=Path(sys.argv[1]).resolve()
+    if '--slash-home-only' in sys.argv:
+        with tempfile.TemporaryDirectory(prefix='prompt-slash-home-') as temp:slash_home(binary,Path(temp))
+        sys.exit(0)
     if '--vcs-only' in sys.argv:
         with tempfile.TemporaryDirectory(prefix='prompt-vcs-') as temp:vcs(binary,Path(temp))
         sys.exit(0)
@@ -310,6 +342,7 @@ if __name__=='__main__':
     witness(binary, ready, step)
     if '--probe-only' in sys.argv:sys.exit(0)
     with tempfile.TemporaryDirectory(prefix='sh32b-home-') as temp:home_aliases(binary,Path(temp))
+    with tempfile.TemporaryDirectory(prefix='prompt-slash-home-') as temp:slash_home(binary,Path(temp))
     with tempfile.TemporaryDirectory(prefix='sh32-laws-') as temp: laws(binary,Path(temp))
     with tempfile.TemporaryDirectory(prefix='prompt-identity-') as temp:identity(binary,Path(temp),library)
     with tempfile.TemporaryDirectory(prefix='vcs-backoff-') as temp:backoff(binary,Path(temp))
