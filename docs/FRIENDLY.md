@@ -335,8 +335,8 @@ prompts get no hint. Script diagnostics retain their line location.
 ## Friendly prompt
 
 With `friendly` and `prompt_friendly`, an unset-at-start `PS1` gets a
-fish-shaped `user@host path> ` prompt. HOME is `~`; intermediate directory
-components shorten to their first character (a hidden component keeps its
+fish-shaped `user@host path> ` prompt. The home directory is `~` unless
+`HOME` is empty or `/`. Intermediate directory components shorten to their first character (a hidden component keeps its
 dot too), with Unicode codepoints kept intact. A failed command adds its
 status in brackets; root uses `#`, determined by effective uid, not `USER`.
 The foreground is the terminal default, with a bold nonzero status.
