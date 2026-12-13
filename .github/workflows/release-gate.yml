@@ -182,6 +182,11 @@ jobs:
         if: ${{ matrix.builds && !cancelled() }}
         run: tools/self-check ${{ matrix.tier }}
 
+      - name: the startup language boundary, ${{ matrix.tier }} tier
+        if: ${{ matrix.builds && !cancelled() }}
+        timeout-minutes: 5
+        run: python3 -I -B tools/bash-mode-test --pelt target/${{ matrix.tier }}/pelt --selfcheck target/${{ matrix.tier }}/selfcheck
+
       - name: no directory read for a non-pattern word, ${{ matrix.tier }} tier
         if: ${{ matrix.builds && !cancelled() }}
         run: tools/glob-rss target/${{ matrix.tier }}/pelt

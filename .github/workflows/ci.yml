@@ -329,6 +329,11 @@ jobs:
         if: ${{ matrix.builds && !cancelled() }}
         run: tools/self-check ${{ matrix.tier }}
 
+      - name: the startup language boundary, ${{ matrix.tier }} tier
+        if: ${{ matrix.builds && !cancelled() }}
+        timeout-minutes: 5
+        run: python3 -I -B tools/bash-mode-test --pelt target/${{ matrix.tier }}/pelt --selfcheck target/${{ matrix.tier }}/selfcheck
+
       # pelt#3: a word that is not a pattern (`[`, `a]`, `[a`) reads no
       # directory. End to end: a `[ … ]` loop's peak RSS in a directory
       # of 64 files must match an empty directory's (tools/glob-rss).
