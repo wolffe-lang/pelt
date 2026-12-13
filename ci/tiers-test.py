@@ -1429,5 +1429,31 @@ say(not _oracle_problems and _oracle_none,
     + ((": " + "; ".join(_oracle_problems)) if _oracle_problems else "")
     + ("" if _oracle_none else "; a damaged gate was accepted"))
 
+BASH_MODE_STEP = """      - name: the startup language boundary, ${{ matrix.tier }} tier
+        if: ${{ matrix.builds && !cancelled() }}
+        timeout-minutes: 5
+        run: python3 -I -B tools/bash-mode-test --pelt target/${{ matrix.tier }}/pelt --selfcheck target/${{ matrix.tier }}/selfcheck
+"""
+
+
+def bash_mode_step_ok(gauntlet):
+    name = BASH_MODE_STEP.splitlines()[0] + "\n"
+    before, found, after = gauntlet.partition(BASH_MODE_STEP)
+    return (gauntlet.count(name) == 1 and bool(found)
+            and "        run: tools/self-check ${{ matrix.tier }}\n" in before
+            and BASH_ORACLE_STEP in after)
+
+
+_mode_selfcheck = "      - name: selfcheck\n        run: tools/self-check ${{ matrix.tier }}\n"
+_mode_good = _mode_selfcheck + BASH_MODE_STEP + BASH_ORACLE_STEP
+_mode_bad = (_mode_good.replace(BASH_MODE_STEP, ""),
+             _mode_good.replace(BASH_MODE_STEP, BASH_MODE_STEP * 2),
+             _mode_good.replace("matrix.builds && !cancelled()", "matrix.tier == 'native'"),
+             _mode_good.replace("        timeout-minutes: 5", "        continue-on-error: true", 1),
+             BASH_MODE_STEP + _mode_selfcheck + BASH_ORACLE_STEP)
+say(bash_mode_step_ok(blocks["gauntlet"]) and bash_mode_step_ok(_mode_good)
+    and not any(bash_mode_step_ok(bad) for bad in _mode_bad),
+    "T23 the startup language boundary runs once as a required step after selfcheck on every built tier")
+
 print("tiers-test: %s" % ("PASS" if fails == 0 else "FAIL (%d)" % fails))
 sys.exit(1 if fails else 0)
