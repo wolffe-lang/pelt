@@ -380,8 +380,8 @@ prompt styles. An explicit PS1 suppresses the right hook entirely.
 If an executable `den` is on PATH, the friendly prompt runs it directly as
 `den status --porcelain` once per primary prompt until it misses two deadlines
 in a row in the same directory. It then stops starting the probe there until
-a primary prompt observes a different working directory, including when you
-leave and return. No prompt-count or elapsed-time retry is made. A completion
+a foreground command runs or a primary prompt observes a different working
+directory. Empty Enter and redraws do not re-arm it. There is no timed retry. A completion
 within the deadline resets the consecutive-miss count, even if its answer is
 rejected. It shows `[vcs:clean]` or
 `[vcs:N]`, the number of nonempty porcelain rows, not a branch name or a
