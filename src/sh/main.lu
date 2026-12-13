@@ -306,14 +306,7 @@ pub fn status_probe(args: List[str]) -> int {
     var sh = new_sh(name)
     import_env(mut sh)
     sh.count_routes = true
-    let st = run_source_state(
-        mut sh,
-        src,
-        args[1..args.len],
-        List[str](),
-        false,
-        true,
-    )
+    let st = run_source_state(mut sh, src, args[1..args.len], List[str](), false, true)
     eprint("ROUTE corpus done={sh.route_status} total={sh.route_total}")
     st
 }
@@ -361,13 +354,7 @@ fn run_source_state(
 /// starts with `friendly` on unless its invocation says otherwise
 /// (`sh.edit`'s `friendly_default`, before the command line's own
 /// options, so `pelt +o friendly` starts with it off).
-fn run_input(
-    name: str,
-    rest: List[str],
-    opts: List[str],
-    force_i: bool,
-    startup: Startup,
-) -> int {
+fn run_input(name: str, rest: List[str], opts: List[str], force_i: bool, startup: Startup) -> int {
     var sh = invocation_state(name, startup)
     sh.pos = copy rest
     sh.from_stdin = true
