@@ -3,6 +3,7 @@
 fn want_words(mut bad: List[str]) {
     want_events(mut bad)
     want_completion_words(mut bad)
+    want_abbr_cli(mut bad)
     let records = abbr_records(
         "zz\techo expanded\nempty\t\nquoted\techo 'two words'\nmalformed\nno name\tx\nbad\tx\tmore\nesc\t\x1b[31m\nzz\techo latest\n",
     )
@@ -43,6 +44,53 @@ fn want_words(mut bad: List[str]) {
     if cps_text(e.buf) != "zz " { (mut bad).push("abbr disabled gate") }
     if !stored_plain(e.buf) || !stored_plain(e.mem.kill) {
         (mut bad).push("abbr control in storage")
+    }
+}
+
+// With no HOME a valid mutation reaches save and returns 1; a usage error
+// returns 2 without saving. The PTY rows exercise real file writes and output.
+fn want_abbr_cli(mut bad: List[str]) {
+    for (row, args, want) in [
+        ("implicit-add", ["zz", "echo", "hi"], 1),
+        ("short-add", ["-a", "zz", "echo", "hi"], 1),
+        ("long-add", ["--add", "zz", "echo", "hi"], 1),
+        ("legacy-multiword-add", ["add", "zz", "echo", "hi"], 1),
+        ("short-erase", ["-e", "zz"], 1),
+        ("long-erase", ["--erase", "zz"], 1),
+        ("short-list", ["-l"], 0),
+        ("long-list", ["--list"], 0),
+        ("show", ["--show"], 0),
+        ("bare", List[str](), 0),
+        ("delimiter", ["--", "list", "echo", "hi"], 1),
+        ("add-delimiter", ["-a", "--", "-zz", "echo hi"], 1),
+        ("erase-delimiter", ["--erase", "--", "-zz"], 1),
+        ("legacy-dash-name", ["add", "--", "echo hi"], 1),
+        ("legacy-dash-erase", ["erase", "--"], 1),
+        ("missing-expansion", ["-a", "zz"], 2),
+        ("missing-delimited-name", ["--"], 2),
+        ("unknown-option", ["--bogus", "zz", "echo hi"], 2),
+        ("unknown-add-option", ["-a", "--bogus", "echo hi"], 2),
+        ("extra-list-operand", ["-l", "zz"], 2),
+        ("extra-show-operand", ["--show", "zz"], 2),
+        ("extra-erase-operand", ["-e", "zz", "other"], 2),
+        ("invalid-name", ["-a", "bad name", "echo hi"], 2),
+        ("invalid-expansion", ["-a", "zz", "echo", "bad\x1b"], 2),
+    ] {
+        var sh = new_sh("abbr-test")
+        sh.vals["HOME"] = ""
+        fd_set(mut sh, 2, FD_CLOSED)
+        let got = bi_abbr(mut sh, args)
+        if got != want { (mut bad).push("abbr-cli-{row}: status {got}, want {want}") }
+    }
+    var sh = new_sh("abbr-test")
+    sh.vals["HOME"] = ""
+    cap_begin(mut sh)
+    fd_set(mut sh, 2, fd_get(sh, 1))
+    let _st = bi_abbr(mut sh, ["--bogus"])
+    let got = cap_end(mut sh, false)
+    if got !=
+        "pelt: abbr-test: abbr: try abbr add gs 'git status'; see abbr list; no control characters\n" {
+        (mut bad).push("abbr-cli-usage: {escaped(got)}")
     }
 }
 
