@@ -1196,8 +1196,8 @@ fn take_deferred(mut t: Sh, mut enc: Buf) {
     (mut t.sstk).clear()
 }
 
-/// `enc` as the `str` a `Fast` carries: the empty literal when there is
-/// nothing, so the copy out of the region has nothing to make.
+/// Encode operations only when there are bytes to replay. With no
+/// operations the payload is absent, so promotion copies no string.
 fn enc_text(enc: Buf) -> FastText {
     if enc.b.len == 0 {
         return fast_text("")
