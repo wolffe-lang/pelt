@@ -181,29 +181,48 @@ def vcs(binary,home):
                    'printf x >> calls\n'
                    'read -r mode < mode\n'
                    'case $mode in\n'
-                   'slow) sleep 0.2 ;;\n'
+                   'slow) exec sleep 0.2 ;;\n'
                    'dirty) printf \'?? file\\n\' ;;\n'
                    'bad) printf \'\\377\' ;;\n'
                    'esac\n')
     den.chmod(0o755);(home/'mode').write_text('dirty')
     warm=subprocess.run([str(den),'status','--porcelain'],cwd=home,capture_output=True,timeout=10)
     assert warm.returncode==0 and warm.stdout==b'?? file\n';(home/'calls').write_text('')
-    sh=ready(binary,home,env={'PATH':str(bindir)+':/usr/bin:/bin'})
-    try:
-        assert b'[vcs:1]' in sh.data['tty'],('prompt-vcs-real-probe',sh.data['tty'])
-        calls=(home/'calls').read_text();raw=step(sh,b'echo editing');assert (home/'calls').read_text()==calls,'vcs per-key probe'
-        (home/'mode').write_text('slow')
-        raw=step(sh,b'\r');colour.settled(sh,.15);raw=sh.data['tty'][-1500:]
-        assert b'\x1b[0;2m [vcs:1]\x1b[0m' in raw,('prompt-vcs-deadline',raw)
-        (home/'mode').write_text('bad');raw=step(sh,b'true\r');assert b'\x1b[0;2m [vcs:1]' in raw,('prompt-vcs-invalid',raw)
-        (home/'mode').write_text('clean');raw=step(sh,b'true\r');assert b'[vcs:clean]' in raw,('prompt-vcs-clean',raw)
-        other=home/'other';other.mkdir();(other/'mode').write_text('slow')
-        raw=step(sh,b'cd other\r');colour.settled(sh,.15)
-        # Last prompt is a new directory, not the previous clean cache.
-        raw=sh.data['tty'].split(b'\x1b[0mtester@box ')[-1]
-        assert b'[vcs:' not in raw,('prompt-vcs-directory',raw)
-        print('ok prompt-vcs-real-probe/deadline/invalid/clean/directory/zero-key-probes',flush=True)
-    finally:assert sh.close()
+    bad=[]
+    def row(name,ok,detail):
+        print(('ok ' if ok else 'FAIL ')+name+('' if ok else ' '+repr(detail)),flush=True)
+        if not ok:bad.append(name)
+
+    for highlight in (True,False):
+        mode=home/'mode';mode.write_text('dirty')
+        args=() if highlight else ('+o','highlight')
+        sh=ready(binary,home,env={'PATH':str(bindir)+':/usr/bin:/bin','SHELL':'/bin/sh'},args=args)
+        try:
+            assert b'[vcs:1]' in sh.data['tty'],('prompt-vcs-real-probe',sh.data['tty'])
+            calls=(home/'calls').read_text();step(sh,b'echo editing')
+            assert (home/'calls').read_text()==calls,'vcs per-key probe'
+            def turn(keys):
+                old=len(sh.data['tty']);sh.type(keys)
+                sh.until(lambda: b'@box ' in sh.data['tty'][old:])
+                colour.settled(sh,.02)
+                return sh.data['tty'][old:].split(colour.CPR)[-1]
+            marker=b' [vcs:?]'
+            want=b'\x1b[0;2m'+marker+b'\x1b[0m' if highlight else marker
+            mode.write_text('slow');raw=turn(b'\r')
+            row('prompt-vcs-stale-'+('highlight' if highlight else 'plain'),
+                want in raw and b'[vcs:1]' not in raw and (highlight or b'\x1b[0;2m' not in raw),raw)
+            if highlight:
+                mode.write_text('bad');raw=turn(b'true\r')
+                row('prompt-vcs-invalid-marker',want in raw and b'[vcs:1]' not in raw,raw)
+            mode.write_text('clean');raw=turn(b'true\r')
+            row('prompt-vcs-clean-'+('highlight' if highlight else 'plain'),
+                b'[vcs:clean]' in raw and b'[vcs:?]' not in raw,raw)
+            if highlight:
+                other=home/'other';other.mkdir();(other/'mode').write_text('slow')
+                raw=turn(b'cd other\r')
+                row('prompt-vcs-directory',b'[vcs:' not in raw,raw)
+        finally:assert sh.close()
+    assert not bad,bad
 
 def backoff(binary,home):
     """Count owned probe starts, not elapsed time, at each primary prompt."""
@@ -282,6 +301,9 @@ def cost(binary,home):
 
 if __name__=='__main__':
     binary=Path(sys.argv[1]).resolve()
+    if '--vcs-only' in sys.argv:
+        with tempfile.TemporaryDirectory(prefix='prompt-vcs-') as temp:vcs(binary,Path(temp))
+        sys.exit(0)
     if '--backoff-only' in sys.argv:
         with tempfile.TemporaryDirectory(prefix='vcs-backoff-') as temp:backoff(binary,Path(temp))
         sys.exit(0)
