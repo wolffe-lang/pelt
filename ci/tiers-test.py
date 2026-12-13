@@ -87,6 +87,11 @@ ci/tiers-test.py, cut to pelt). python3, git and bash only.
       agree, and the CHANGELOG's newest heading names the same version when
       it names one (an Unreleased newest section, not yet cut, is allowed);
       the rule is checked on hand-made inputs of both shapes first.
+  T21 the plan job runs tools/contract-test, the bash surface's contracts
+      (stdlib, nothing built), in a step of its own with the same gate as the
+      status census step, after it and before the plan. The check is shown to
+      say no to a plan job without the step, to one whose step lacks the
+      gate, and to one that runs it after the plan.
 
 Exit 0 when every check passes, 1 otherwise.
 """
@@ -1348,6 +1353,46 @@ t20_why = one_version(t20_printed, _t20_read("src/wolf.pkg"), _t20_read("CHANGEL
 say(t20_why is None, "T20 one version: %s" % (t20_why or "%s in src/pelt.lu, src/wolf.pkg and the CHANGELOG" % t20_printed[0]))
 if t20_why:
     print("FAIL one-version " + t20_why)  # by name, for a record's plant evidence
+
+# T21 the bash surface's contracts run in CI: the plan job runs tools/contract-test, gated as the status census
+# step is, after it and before the plan. Like T12, it needs no build, so the plan job's runner is enough.
+SURFACE_STEP = ("      - name: the bash surface contracts (tools/contract-test)\n%s"
+                "        run: python3 -I tools/contract-test\n")
+
+
+def surface_problems(plan_block):
+    """What keeps the plan job from running the bash surface contracts as T21 asks: [] when nothing does."""
+    census = re.search(r"^      - name: the status census contracts \(tools/status-census-test\)\n(        if: .*\n)?"
+                       r"        run: python3 -I tools/status-census-test\n", plan_block, re.M)
+    gate = census.group(1) if census and census.group(1) else None
+    if gate is None:
+        return ["the status census step or its gate is not where T21 reads it"]
+    want = SURFACE_STEP % gate
+    if want not in plan_block:
+        bare = re.search(r"^      - name: the bash surface contracts \(tools/contract-test\)\n", plan_block, re.M)
+        return ["the step is there without the status census step's gate" if bare else "no step runs python3 -I tools/contract-test"]
+    at = plan_block.index(want)
+    found = []
+    if at < census.start():
+        found.append("it runs before the status census step")
+    plan_at = plan_block.find("      - name: the plan\n")
+    if plan_at < 0 or at > plan_at:
+        found.append("it runs after the plan")
+    return found
+
+
+_sgate = (re.search(r"^      - name: the status census contracts \(tools/status-census-test\)\n(        if: .*\n)", blocks["plan"], re.M)
+          or [None, "        if: ${{ x }}\n"])[1]
+_census = CENSUS_STEP % _sgate
+surface_says_no = (not surface_problems(_census + SURFACE_STEP % _sgate + _plan)
+                   and surface_problems(_census + _plan)
+                   and surface_problems(_census + SURFACE_STEP % "" + _plan)
+                   and surface_problems(_census + _plan + SURFACE_STEP % _sgate))
+surface = surface_problems(blocks["plan"])
+say(not surface and surface_says_no,
+    "T21 the plan job runs the bash surface contracts (python3 -I tools/contract-test), gated as the status census "
+    "step, after it and before the plan%s%s" % ((": " + "; ".join(surface)) if surface else "",
+                                                "" if surface_says_no else "; the check does not say no to a plan job without it"))
 
 print("tiers-test: %s" % ("PASS" if fails == 0 else "FAIL (%d)" % fails))
 sys.exit(1 if fails else 0)
