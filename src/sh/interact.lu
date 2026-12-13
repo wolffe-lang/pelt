@@ -583,7 +583,6 @@ fn run_lines(mut sh: Sh) -> int {
             if r.kind != R_SLOW {
                 sh.line = line
                 let st = commit_fast(mut sh, r)
-                sh.prompt_vcs.misses = 0
                 check_e(mut sh, st)
                 poll_traps(mut sh)
                 fast = true
