@@ -1,0 +1,192 @@
+#!/usr/bin/env python3
+"""Oracle image entry point. Use tools/bash-oracle; do not run this on the host."""
+import json
+from pathlib import Path
+import platform
+import re
+import resource
+import shutil
+import sys
+import tempfile
+
+TOOLS = Path(__file__).resolve().parent
+sys.path.insert(0, str(TOOLS))
+
+from lib_bash_accounting import diff_verdict, validate_ledger
+from lib_bash_oracle import (Refused, check_stage, checked_path, clean_environment, compare, execute,
+                             local_path, require_default, sha256, verify_identity)
+
+DATA = Path("/oracle/data")
+ARCHIVE = Path("/oracle/package")
+SCRATCH = Path("/scratch")
+
+
+def load_json(path):
+    def unique(pairs):
+        obj = {}
+        for key, value in pairs:
+            if key in obj:
+                raise Refused(f"{path.name}: duplicate JSON key {key!r}")
+            obj[key] = value
+        return obj
+    return json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=unique)
+
+
+def directories(root):
+    home, work = root / "home", root / "work"
+    home.mkdir(mode=0o700)
+    work.mkdir(mode=0o700)
+    return work, clean_environment(home)
+
+
+def invoke(argv, work, env, stdin=b"", effects=(), timeout=5):
+    return execute(argv, stdin, work, env, timeout, effects, reap_tree=True)
+
+
+def identify(pin, work, env):
+    if (sys.platform, platform.machine()) != ("linux", "x86_64") or pin["platform"] != "linux/amd64":
+        raise Refused("requires the linux/amd64 oracle image")
+    if not ARCHIVE.is_file():
+        raise Refused("missing bash package archive in image runner")
+    shell = Path(pin["executable"])
+    if shell != Path("/usr/bin/bash") or not shell.is_file():
+        raise Refused("missing oracle executable /usr/bin/bash")
+    actual = {"package_sha256": sha256(ARCHIVE), "executable_sha256": sha256(shell)}
+    # Do not execute a binary of the wrong digest, even to ask its version.
+    for key, digest in actual.items():
+        if digest != pin["identity"][key]:
+            raise Refused(f"{key}: got {digest}; expected {pin['identity'][key]}")
+    package = invoke(["/usr/bin/pacman", "-Q", "bash"], work, env)
+    version = invoke([str(shell), "--noprofile", "--norc", "--version"], work, env)
+    if any(out["timed_out"] or out["status"] or out["stderr_hex"] for out in (package, version)):
+        raise Refused("unable to read package or GNU bash version")
+    version_line = bytes.fromhex(version["stdout_hex"]).decode("ascii").split("\n", 1)[0]
+    match = re.fullmatch(r"GNU bash, version (\S+) \(.+\)", version_line)
+    actual.update(package=bytes.fromhex(package["stdout_hex"]).decode("ascii").strip(),
+                  version=match[1] if match else version_line)
+    verify_identity(pin["identity"], actual)
+    return actual
+
+
+def probe(command, work, env):
+    result = invoke([*command, "-c", "builtin shopt -qo posix"], work, env)
+    if result["timed_out"] or result["stdout_hex"] or result["stderr_hex"]:
+        raise Refused(f"mode probe: {result}")
+    return require_default(result["status"])
+
+
+def exercise_mode_controls(command, work, env):
+    controls = {}
+    for name, cmd, environ in (("--posix", [*command, "--posix"], env),
+                               ("POSIXLY_CORRECT", command, dict(env, POSIXLY_CORRECT="1"))):
+        try:
+            probe(cmd, work, environ)
+        except Refused as error:
+            if str(error) != "effective posix option is on":
+                raise
+            controls[name] = "refused"
+        else:
+            raise Refused(f"effective POSIX-on control was accepted: {name}")
+    return controls
+
+
+def run_case(command, case):
+    with tempfile.TemporaryDirectory(dir=SCRATCH, prefix="case.") as temp:
+        work, env = directories(Path(temp))
+        for name, fixture in case["fixtures"].items():
+            target = local_path(work, name)
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(checked_path(DATA, fixture), target)
+        source = checked_path(DATA, case["source"]).read_bytes()
+        stdin = b""
+        if case["invocation"] == "script":
+            # Keep the source outside the cwd's fixture namespace.
+            script = work.parent / "case.sh"
+            script.write_bytes(source)
+            argv = [*command, "../case.sh", *case["argv"]]
+        elif case["invocation"] == "command":
+            argv = [*command, "-c", source.decode("utf-8"), "case.sh", *case["argv"]]
+        else:
+            argv = [*command, "-s", "--", *case["argv"]]
+            stdin = source
+        options = probe(command, work, env)
+        outcome = invoke(argv, work, env, stdin, effects=case["effects"])
+        return {"argv": argv, "options": options, "env": env, "cwd": str(work), "outcome": outcome}
+
+
+def stage_report(action, command, report):
+    path = DATA / "stage.json"
+    stage = load_json(path)
+    surface = load_json(DATA / "surfaces" / (stage["surface"] + ".json"))
+    ledger = validate_ledger(load_json(DATA / "differences.json"), [surface])
+    recording = action == "record"
+    check_stage(DATA, stage, None, surface, recording=recording)
+    executed = {}
+    for case in stage["cases"]:
+        cid = case["id"]
+        result = run_case(command, case)
+        result["source_sha256"] = case["source"]["sha256"]
+        result["fixtures_sha256"] = {name: spec["sha256"] for name, spec in case["fixtures"].items()}
+        result["expectation_sha256"] = (case.get("expectation") or {}).get("sha256")
+        if result["outcome"]["timed_out"]:
+            verdict = "timeout"
+        elif recording:
+            verdict = "recorded"
+        else:
+            expected = load_json(checked_path(DATA, case["expectation"]))
+            changes = compare(expected, result["outcome"], case["stderr"])
+            result["mismatch"] = changes
+            try:
+                verdict = diff_verdict(changes, cid, case.get("difference"), ledger)
+            except Refused as error:
+                result["problem"] = str(error)
+                verdict = "fail"
+        result["verdict"] = verdict
+        executed[cid] = result
+    check_stage(DATA, stage, {key: run["verdict"] for key, run in executed.items()}, surface, recording=recording)
+    report.update(executed=executed, stage_sha256=sha256(path), surface=stage["surface"])
+    return any(run["verdict"] != ("recorded" if recording else "pass") for run in executed.values())
+
+
+def timeout_control(command, work, env):
+    # The blocked case owns a child before it reports readiness. The container
+    # subreaper must clean up the shell AND its descendant before returning.
+    blocked = invoke([*command, "-c", "/usr/bin/sleep 60 & printf 'READY\\n'; wait"], work, env, timeout=2)
+    ready = invoke([*command, "-c", "printf 'READY\\n'"], work, env)
+    return {"blocked": blocked, "ready": ready}
+
+
+def main(action, image):
+    resource.setrlimit(resource.RLIMIT_FSIZE, (2 * 1024 * 1024, 2 * 1024 * 1024))
+    pin = load_json(DATA / "ORACLE")
+    if pin["schema"] != 1:
+        raise Refused("unrecognized oracle pin schema")
+    with tempfile.TemporaryDirectory(dir=SCRATCH, prefix="identity.") as temp:
+        work, env = directories(Path(temp))
+        command = [pin["executable"], "--noprofile", "--norc"]
+        actual = identify(pin, work, env)
+        options = probe(command, work, env)
+        report = {"image": image, "identity": actual, "options": options,
+                  "runner_sha256": {name: sha256(TOOLS / name) for name in
+                                    ("bash-oracle", "bash-oracle-inner", "lib_bash_oracle.py",
+                                     "lib_bash_accounting.py", "lib_reap.py")}}
+        red = False
+        if action == "smoke":
+            report["mode_controls"] = exercise_mode_controls(command, work, env)
+            red = stage_report(action, command, report)
+        elif action in ("check", "record"):
+            red = stage_report(action, command, report)
+        elif action == "timeout-control":
+            report.update(timeout_control(command, work, env))
+        elif action != "verify":
+            raise Refused("unknown action")
+        print(json.dumps(report, sort_keys=True), flush=True)
+        return int(red)
+
+
+if __name__ == "__main__":
+    try:
+        sys.exit(main(*sys.argv[1:]))
+    except (OSError, ValueError, TypeError, KeyError) as error:
+        print(f"bash-oracle: REFUSED: {error}", file=sys.stderr)
+        sys.exit(2)

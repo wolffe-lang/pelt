@@ -1,0 +1,194 @@
+"""Default-bash recorder primitives, separate from the POSIX recorders."""
+import hashlib
+import os
+from pathlib import Path
+import re
+import stat
+import subprocess
+import tempfile
+import time
+
+
+class Refused(ValueError):
+    """The prerequisites or recording contract were not satisfied."""
+
+
+def verify_identity(pin, observed):
+    for name in ("package", "version", "package_sha256", "executable_sha256"):
+        if not pin.get(name) or observed.get(name) != pin[name]:
+            raise Refused(f"{name}: expected {pin.get(name)!r}, got {observed.get(name)!r}")
+
+
+def clean_environment(home):
+    # Never start with os.environ, even to subtract a list of known offenders.
+    return {"HOME": str(home), "SHELL": "/bin/sh", "PATH": "/usr/bin:/bin", "LC_ALL": "C", "TZ": "UTC"}
+
+
+def require_default(status):
+    # builtin shopt -qo posix: 0 is on, 1 is off, anything else is not a probe.
+    if status == 0:
+        raise Refused("effective posix option is on")
+    if status not in (0, 1):
+        raise Refused(f"mode probe exited {status}")
+    return {"posix": status == 0}
+
+
+def local_path(root, name):
+    if (not isinstance(name, str) or not name or name.startswith("/")
+            or any(c in ("", ".", "..") for c in name.split("/"))):
+        raise Refused(f"not a relative file path: {name!r}")
+    path = root / name
+    if path.resolve() != path.absolute():
+        raise Refused(f"symlink not allowed: {name}")
+    return path
+
+
+def sha256(path):
+    with path.open("rb") as stream:
+        digest = hashlib.sha256()
+        for block in iter(lambda: stream.read(65536), b""):
+            digest.update(block)
+        return digest.hexdigest()
+
+
+def checked_path(root, spec):
+    path = local_path(root, spec["path"])
+    if not path.is_file() or sha256(path) != spec["sha256"]:
+        raise Refused(f"missing or stale hash: {spec['path']}")
+    return path
+
+
+def file_effects(root, declared):
+    files = {}
+    for name in declared:
+        path = local_path(root, name)
+        try:
+            mode = path.stat().st_mode
+        except FileNotFoundError:
+            files[name] = None
+            continue
+        if not stat.S_ISREG(mode):
+            raise Refused(f"declared effect is not a regular file: {name}")
+        with path.open("rb") as stream:
+            files[name] = {"hex": read_bounded(stream).hex(), "mode": f"{stat.S_IMODE(mode):04o}"}
+    return files
+
+
+def read_bounded(stream):
+    limit = 1024 * 1024
+    data = stream.read(limit + 1)
+    if len(data) > limit:
+        raise Refused("captured stream or declared file exceeds 1 MiB")
+    return data
+
+
+def execute(argv, stdin, directory, env, timeout, effects, *, reap_tree=False):
+    """Capture raw streams even on timeout, without hanging on inherited pipes.
+
+    Real recordings enable tree cleanup in their private Linux PID namespace.
+    Portable controls start only a single directly owned process.
+    """
+    if reap_tree:
+        import lib_reap
+        if not lib_reap.subreaper():
+            raise Refused("no child subreaper in oracle container")
+        before = lib_reap.children()
+    timed_out = False
+    with (tempfile.TemporaryFile(dir=directory) as inf,
+          tempfile.TemporaryFile(dir=directory) as out,
+          tempfile.TemporaryFile(dir=directory) as err):
+        inf.write(stdin)
+        inf.seek(0)
+        try:
+            proc = subprocess.Popen(argv, cwd=directory, env=env, stdin=inf, stdout=out, stderr=err)
+        except FileNotFoundError as error:
+            raise Refused(f"missing executable: {argv[0]}") from error
+        with proc:
+            try:
+                proc.wait(timeout=timeout)
+            except subprocess.TimeoutExpired:
+                timed_out = True
+                if reap_tree:
+                    lib_reap.end_tree(proc.pid, before)
+                else:
+                    proc.kill()
+                proc.wait(timeout=5)
+            if reap_tree:
+                # Even an otherwise successful case may not leave live children.
+                leaked = lib_reap.children() - before
+                if leaked:
+                    lib_reap.end_tree(proc.pid, before)
+                deadline = time.monotonic() + 2
+                while lib_reap.children() - before:
+                    lib_reap.reap_adopted(before)
+                    if time.monotonic() >= deadline:
+                        raise Refused("case descendants were not reaped")
+                    time.sleep(0.01)
+                if leaked and not timed_out:
+                    raise Refused("case left descendants after exit")
+        out.seek(0)
+        err.seek(0)
+        stdout, stderr = read_bounded(out), read_bounded(err)
+    return {"status": proc.returncode, "stdout_hex": stdout.hex(), "stderr_hex": stderr.hex(),
+            "files": file_effects(directory, effects), "timed_out": timed_out}
+
+
+def compare(expected, actual, stderr):
+    if stderr not in ("presence", "bytes"):
+        raise Refused(f"unknown stderr comparison: {stderr}")
+    if actual["timed_out"] or expected["timed_out"]:
+        return ["timeout"]
+    changes = [key for key, field in (("status", "status"), ("stdout", "stdout_hex"), ("files", "files"))
+               if expected[field] != actual[field]]
+    transform = bool if stderr == "presence" else str
+    if transform(expected["stderr_hex"]) != transform(actual["stderr_hex"]):
+        changes.append("stderr")
+    return changes
+
+
+def check_stage(root, stage, executed, surface, *, recording=False):
+    """Validate the stage and its independent inventory of executed case IDs."""
+    if stage["schema"] != 1 or stage["surface"] != surface["surface"]:
+        raise Refused("unknown stage schema or surface")
+    features = {feature["id"]: feature for feature in surface["features"]}
+    cases = {}
+    for case in stage["cases"]:
+        cid = case["id"]
+        if not re.fullmatch(r"[a-z0-9-]+", cid) or cid in cases:
+            raise Refused(f"invalid or duplicate case ID: {cid}")
+        cases[cid] = case
+        if case["invocation"] not in ("script", "command", "stream") or case["stderr"] not in ("bytes", "presence"):
+            raise Refused(f"unknown invocation or stderr policy: {cid}")
+        if case["role"] == "feature":
+            if case["feature"] not in features or cid not in features[case["feature"]]["rows"]:
+                raise Refused(f"unknown feature or row mapping: {cid} ({case['feature']})")
+        elif case["role"] != "harness" or case.get("feature") is not None:
+            raise Refused(f"unknown case role or harness feature mapping: {cid}")
+        if not isinstance(case["argv"], list) or not all(isinstance(a, str) and "\0" not in a for a in case["argv"]):
+            raise Refused(f"invalid argv: {cid}")
+        checked_path(root, case["source"])
+        for name, fixture in case["fixtures"].items():
+            local_path(root, name)
+            checked_path(root, fixture)
+        if len(set(case["effects"])) != len(case["effects"]):
+            raise Refused(f"duplicate declared effect: {cid}")
+        for name in case["effects"]:
+            local_path(root, name)
+        if not recording or case.get("expectation") is not None:
+            checked_path(root, case["expectation"])
+    if not cases:
+        raise Refused("empty stage inventory")
+    if executed is not None and set(cases) != set(executed):
+        raise Refused(f"execution inventory differs: missing={sorted(set(cases) - set(executed))}, "
+                      f"unknown={sorted(set(executed) - set(cases))}")
+    for fid, feature in features.items():
+        evidence = feature["evidence"]
+        if feature["status"] != "implemented":
+            if evidence:
+                raise Refused(f"{fid}: a planned or different feature cannot claim coverage")
+            continue
+        rows = set(feature["rows"])
+        if (not rows or rows != set(evidence) or not rows <= cases.keys()
+                or any(cases[row].get("feature") != fid or cases[row].get("expectation") is None for row in rows)
+                or (executed is not None and any(executed[row] != "pass" for row in rows))):
+            raise Refused(f"{fid}: implemented without required coverage")

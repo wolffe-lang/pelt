@@ -1,0 +1,58 @@
+#!/usr/bin/env python3
+"""Run the pinned default-bash oracle in an inspected local image."""
+import argparse
+import os
+from pathlib import Path
+import re
+import subprocess
+import sys
+
+ROOT = Path(__file__).resolve().parent.parent
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("action", choices=("verify", "record", "check", "smoke", "timeout-control"))
+    parser.add_argument("--image", help="the observed immutable image ID (sha256:…)")
+    parser.add_argument("--package", type=Path, help="the pinned bash package archive used to build the image")
+    parser.add_argument("--engine", default=os.environ.get("ORACLE_ENGINE", "podman"))
+    args = parser.parse_args()
+    try:
+        if not args.image or not re.fullmatch(r"sha256:[0-9a-f]{64}", args.image):
+            raise ValueError("missing or invalid immutable image ID")
+        if not args.package or not args.package.is_file():
+            raise ValueError("missing package archive")
+        try:
+            inspect = subprocess.run([args.engine, "image", "inspect", "--format", "{{.Id}}", args.image],
+                                     capture_output=True, text=True, timeout=30)
+        except FileNotFoundError as error:
+            raise ValueError(f"missing container engine: {args.engine}") from error
+        if inspect.returncode or inspect.stdout.strip().removeprefix("sha256:") != args.image[7:]:
+            raise ValueError(f"image unavailable or identity mismatch: {args.image}; {inspect.stderr.strip()}")
+        # Do not mount the checkout, .git (which can hold checkout credentials),
+        # the caller's home or any environment override for the program under test.
+        command = [args.engine, "run", "--rm", "--pull=never", "--init", "--timeout=70", "--network=none",
+                   "--read-only", "--memory=256m", "--memory-swap=256m", "--pids-limit=128",
+                   "--userns=keep-id", "-u", f"{os.getuid()}:{os.getgid()}",
+                   "--cap-drop=all", "--security-opt=no-new-privileges",
+                   "--tmpfs", "/scratch:rw,nosuid,nodev,size=64m,mode=1777",
+                   "-v", f"{ROOT / 'tools'}:/oracle/tools:ro",
+                   "-v", f"{ROOT / 'tests/bash'}:/oracle/data:ro",
+                   "-v", f"{args.package.resolve()}:/oracle/package:ro",
+                   "--entrypoint", "/usr/bin/python3", args.image,
+                   "-I", "-B", "/oracle/tools/bash-oracle-inner", args.action, args.image]
+        result = subprocess.run(command, capture_output=True, timeout=90)
+        if result.stderr:
+            sys.stderr.buffer.write(result.stderr)
+        if result.stdout:
+            sys.stdout.buffer.write(result.stdout)
+        if result.returncode and not result.stderr:
+            print(f"bash-oracle: REFUSED: image runner exited {result.returncode}", file=sys.stderr)
+        return result.returncode
+    except (ValueError, OSError, subprocess.TimeoutExpired) as error:
+        print(f"bash-oracle: REFUSED: {error}", file=sys.stderr)
+        return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main())
