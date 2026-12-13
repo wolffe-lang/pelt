@@ -212,9 +212,9 @@ fn first_name_line(text: str) -> str {
 
 /// Prefer the effective uid's account to inherited display names.
 fn prompt_user_pick(user: str, logname: str, account: str) -> str {
-    if account.len > 0 { return account }
     if user.len > 0 { return user }
     if logname.len > 0 { return logname }
+    if account.len > 0 { return account }
     "?"
 }
 
