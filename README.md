@@ -269,6 +269,14 @@ Each gap is named with the primitive it waits on in
 [`tests/session/PENDING.md`](tests/session/PENDING.md), and every
 pending case still runs on every pass and is reported, never skipped.
 
+A named bash subset is planned, not implemented: `bash-core-1` would be
+opt-in at startup, off by default, and would not make pelt bash. Its surface
+and language boundary are written down in
+[`tests/bash/surfaces/bash-core-1.md`](tests/bash/surfaces/bash-core-1.md),
+and the differences from bash will be listed in
+[`docs/BASH-DIFFERENCES.md`](docs/BASH-DIFFERENCES.md). Nothing a user can
+run has changed.
+
 - Where wolf's `os_fork` does not fork (the checked machine of `wolf
   test` and `wolf conform-run --checked`, which answers `unsupported`),
   a subshell, a list after `&` and a pipeline stage pelt runs itself
@@ -317,6 +325,7 @@ the tree so the measurement can be taken again.
 | `python3 tools/status-witness --selfcheck target/release/selfcheck --pelt target/release/pelt` | readonly status-builtin route counters and paired eligible/general differential probes; `--probe-candidate` runs the same executor through the test driver and reports fallback counters |
 | `python3 tools/status-probe --source "$PWD" --output ../pelt-status-probe --tier release --wolf "$PWD/.wolf-bin/wolf" --std "$PWD/.wolf-bin/std"` | builds only an isolated, instrumented test executor; prints its complete two-file generated diff and records source, diff and binary identities without editing or rebuilding the ordinary interpreter inputs |
 | `python3 tools/status-census --selfcheck ../pelt-status-probe/probe --probe-manifest ../pelt-status-probe/probe.json --pelt target/release/pelt --output counts.json` | report-only parent-interpreter coverage, separate missing-counter and behavior-mismatch classes, and raw ordinary/probe outcomes; existing parse/stdin and reexecuted-shell exclusions remain explicit, with no child aggregation |
+| `python3 -I tools/contract-test` | the bash-core-1 manifest names every feature of its surface once, as planned, matching the surface list, and the surface document states its language boundary |
 | `python3 tools/status-census-test` | moved-anchor rejection, generated-diff/source tampering, independent missing/mismatch reasons, raw outcomes and legacy runner compatibility |
 
 The controlled pool record gates the short ratio at 3.46, the long ratio at
