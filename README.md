@@ -204,7 +204,9 @@ never change scripts, `-c` or piped input. Quoting, limits and controls are
 in [`docs/FRIENDLY.md`](docs/FRIENDLY.md).
 
 **Friendly prompt.** `friendly` enables `prompt_friendly`: a
-fish-shaped user/host/path/status prompt, unless PS1 was explicitly set.
+fish-shaped user/host/path/status prompt, unless `PS1` was explicitly set.
+Without that decoration, an unset-at-start `PS1` defaults to `# ` for
+root (effective uid 0) or `$ ` otherwise.
 The user comes from the effective uid's account, falling back to `USER`
 and `LOGNAME` if no account is found. The host comes from `HOSTNAME` or
 from the system.

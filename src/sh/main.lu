@@ -399,11 +399,12 @@ fn import_env(mut sh: Sh) {
     }
 }
 
-/// Keep an imported PS1, including an explicitly empty one.
-fn init_ps1(mut sh: Sh, _uid: int) {
+/// Keep an imported PS1, including an explicitly empty one. A default
+/// belongs to this shell's startup identity, not its inherited USER.
+fn init_ps1(mut sh: Sh, uid: int) {
     sh.ps1_explicit = sh.vals.has("PS1")
-    if !sh.vals.has("PS1") {
-        sh.vals["PS1"] = "$ "
+    if !sh.ps1_explicit {
+        sh.vals["PS1"] = if uid == 0 then "# " else "$ "
     }
 }
 
