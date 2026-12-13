@@ -108,7 +108,7 @@ fn bi_abbr(mut sh: Sh, args: List[str]) -> int {
                 emit(mut sh, name + "\t" + (records[name] else "") + "\n")
             } else if mode == "--show" {
                 let value = records[name] else ""
-                emit(mut sh, "abbr -a -- {abbr_show_word(name)} {abbr_show_word(value)}\n")
+                emit(mut sh, "abbr -a -- {abbr_show_word(name)} {value}\n")
             } else {
                 emit(mut sh, name + "\n")
             }
