@@ -16,6 +16,11 @@ fn main() -> int {
     if args.len > 0 && args[0] == "--status-corpus" {
         return sh.status_probe(args[1..args.len])
     }
+    if args.len > 0 && args[0] == "--mode-trace" {
+        let all = env_args_bytes()
+        let argv0 = if all.len > 0 then all[0] else List[byte]()
+        return sh.mode_probe(argv0, args[1..args.len])
+    }
     var bad = sh.self_test()
     let ch = channel[int](1)
     var line = ""

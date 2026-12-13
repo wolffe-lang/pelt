@@ -76,7 +76,16 @@ fn is_cap(h: int) -> bool {
     h <= CAP_BASE
 }
 
+/// The source language selected before reading any program text.
+/// It is not a shell option: frames and option changes do not write it.
+enum ShellMode {
+    Posix,
+    BashCore1,
+}
+
 struct Sh {
+    mode: ShellMode,
+    trace_mode: bool,
     ast: Ast,
     vals: Map[str, str],
     exported: Map[str, bool],
@@ -424,7 +433,13 @@ struct Sh {
 }
 
 fn new_sh(name: str) -> Sh {
+    new_sh_in(name, ShellMode.Posix)
+}
+
+fn new_sh_in(name: str, mode: ShellMode) -> Sh {
     Sh {
+        mode: mode,
+        trace_mode: false,
         ast: new_ast(),
         vals: Map[str, str](),
         exported: Map[str, bool](),

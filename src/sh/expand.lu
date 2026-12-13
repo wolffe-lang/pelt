@@ -359,7 +359,7 @@ fn cmdsub_at(mut sh: Sh, w: str, i: int) -> (int, int) {
     var node = -1
     var end = j + 1
     if ch(w, j) != ')' {
-        var p = new_parser(w, sh.line)
+        var p = new_parser_in(w, sh.line, sh.mode)
         p.pos = i + 2
         node = parse_clist(mut p, mut sh.ast)
         let k = peek(mut p, mut sh.ast)
@@ -883,7 +883,7 @@ fn bq_node_of(mut sh: Sh, w: str, i: int, dq: bool) -> (int, int) {
 /// A whole script parsed at once into one LIST whose kids are its
 /// complete commands; a syntax error is fatal.
 fn parse_script_list(mut sh: Sh, src: str) -> int {
-    var p = new_parser(src, sh.line)
+    var p = new_parser_in(src, sh.line, sh.mode)
     let top = add(mut sh.ast, K_LIST, "", sh.line)
     loop {
         let n = parse_complete(mut p, mut sh.ast)

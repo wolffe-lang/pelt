@@ -31,6 +31,7 @@ const T_OP: int = 4
 const T_IONUM: int = 5
 
 struct P {
+    mode: ShellMode,
     src: str,
     pos: int,
     line: int,
@@ -79,7 +80,12 @@ struct P {
 }
 
 fn new_parser(src: str, line: int) -> P {
+    new_parser_in(src, line, ShellMode.Posix)
+}
+
+fn new_parser_in(src: str, line: int, mode: ShellMode) -> P {
     P {
+        mode: mode,
         src: src,
         pos: 0,
         line: line,
@@ -113,7 +119,7 @@ fn new_parser(src: str, line: int) -> P {
 }
 
 /// `p` made ready for `src` from line `line`, its lists emptied in
-/// place: `new_parser` without building one.
+/// place. The pool belongs to a single shell, so the mode stays put.
 fn reset_parser(mut p: P, src: str, line: int) {
     p.src = src
     p.pos = 0

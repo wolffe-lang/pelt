@@ -122,7 +122,7 @@ fn delim_of(fd: int, d: int, raw: bool) -> (str, int) {
 /// Whether `src` stops short of a complete command only because it
 /// ended (`P.more`). Parsed in a scratch region: nothing it builds is
 /// kept.
-fn needs_more(src: str, aliases: Map[str, str]) -> bool {
+fn needs_more(src: str, aliases: Map[str, str], mode: ShellMode) -> bool {
     var more = false
     region scratch {
         var a = new_ast()
@@ -130,7 +130,7 @@ fn needs_more(src: str, aliases: Map[str, str]) -> bool {
             // an alias's value may open what the next line closes
             a.aliases = copy aliases
         }
-        var p = new_parser(src, 1)
+        var p = new_parser_in(src, 1, mode)
         loop {
             let n = parse_complete(mut p, mut a)
             if n < 0 {
@@ -412,7 +412,7 @@ fn run_lines(mut sh: Sh) -> int {
     // one buffer and one parser for every line, emptied in place
     // (pelt#19)
     var o = buf()
-    var lp = new_parser("", line)
+    var lp = new_parser_in("", line, sh.mode)
     loop {
         // a one-line command is kept as read; only a continued one is
         // joined in a buffer
@@ -476,7 +476,7 @@ fn run_lines(mut sh: Sh) -> int {
                 break
             }
             first = false
-            if !needs_more(if joined then text(o) else src, sh.ast.aliases) {
+            if !needs_more(if joined then text(o) else src, sh.ast.aliases, sh.mode) {
                 break
             }
         }
@@ -572,7 +572,7 @@ fn run_lines(mut sh: Sh) -> int {
             fast_ok(sh) &&
             sh.ast.aliases.len == 0 {
             one = copy region ask {
-                turn_simple(src, line) >= 0
+                turn_simple(src, line, sh.mode) >= 0
             }
         }
         if one {

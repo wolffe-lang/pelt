@@ -756,7 +756,7 @@ fn eval_input(mut sh: Sh, src: str) -> int {
 fn eval_from(mut sh: Sh, src: str, line: int, echo: bool) -> int {
     // a parser from the state's pool, given back after; an `eval` inside
     // this one takes another (pelt#39)
-    var p = (mut sh.ppool).pop() else new_parser(src, line)
+    var p = (mut sh.ppool).pop() else new_parser_in(src, line, sh.mode)
     let st = eval_top(mut sh, mut p, src, line, echo)
     (mut sh.ppool).push(take p)
     st
@@ -770,6 +770,9 @@ fn eval_from(mut sh: Sh, src: str, line: int, echo: bool) -> int {
 /// here-document still to be read belongs to what follows.
 fn eval_top(mut sh: Sh, mut p: P, src: str, line: int, echo: bool) -> int {
     reset_parser(mut p, src, line)
+    if sh.trace_mode {
+        mode_trace("parse", p.mode, sh.fdepth, sh.dots)
+    }
     var st = 0
     // `set -v` (pelt#6): where the text written so far ends
     var shown = 0
@@ -1090,7 +1093,7 @@ fn is_pure_builtin(name: str) -> bool {
 /// else that would have to write (`unset`, `diag`, a command
 /// substitution) sets `bail` instead.
 fn shadow_of(sh: Sh) -> Sh {
-    var t = new_sh(sh.name)
+    var t = new_sh_in(sh.name, sh.mode)
     t.vals = copy sh.vals
     t.exported = copy sh.exported
     t.ronly = copy sh.ronly
@@ -1137,7 +1140,7 @@ fn shadow_of(sh: Sh) -> Sh {
 /// `$0` and the line read; no marks, descriptors or identity, which
 /// only a command reads. It refuses every write (`defer_ok` off).
 fn shadow_read(sh: Sh) -> Sh {
-    var t = new_sh(sh.name)
+    var t = new_sh_in(sh.name, sh.mode)
     t.vals = copy sh.vals
     t.pos = copy sh.pos
     t.arg0 = sh.arg0
@@ -1342,6 +1345,8 @@ fn run_fast(sh: Sh, a: Ast, n: int, nowait: bool, bg: bool) -> Fast {
     // real state, the shadow keeps no assignment an expansion makes
     // (`defer_ok` off), so the ordinary path makes it and checks it.
     var t = Sh {
+        mode: sh.mode,
+        trace_mode: false,
         ast: new_ast(),
         vals: copy sh.vals,
         exported: Map[str, bool](),
@@ -1962,7 +1967,7 @@ fn hex_val(c: int) -> int {
 /// is kept, not even its parse tree (`sh.interact`).
 fn run_turn_fast(sh: Sh, src: str, line: int) -> Fast {
     var a = new_ast()
-    let k = simple_in(mut a, src, line)
+    let k = simple_in(mut a, src, line, sh.mode)
     if k < 0 {
         return slow()
     }
@@ -1971,13 +1976,13 @@ fn run_turn_fast(sh: Sh, src: str, line: int) -> Fast {
 
 /// Whether `src` is one simple command and nothing else: its node in a
 /// scratch tree, or -1.
-fn turn_simple(src: str, line: int) -> int {
+fn turn_simple(src: str, line: int, mode: ShellMode) -> int {
     var a = new_ast()
-    simple_in(mut a, src, line)
+    simple_in(mut a, src, line, mode)
 }
 
-fn simple_in(mut a: Ast, src: str, line: int) -> int {
-    var p = new_parser(src, line)
+fn simple_in(mut a: Ast, src: str, line: int, mode: ShellMode) -> int {
+    var p = new_parser_in(src, line, mode)
     let n = parse_complete(mut p, mut a)
     if n < 0 || parse_complete(mut p, mut a) != -1 {
         return -1
@@ -2563,6 +2568,9 @@ fn call_enc(mut sh: Sh, body: int, enc: str) -> int {
 
 fn call_body(mut sh: Sh, body: int, base: int) -> int {
     sh.fdepth += 1
+    if sh.trace_mode {
+        mode_trace("function", sh.mode, sh.fdepth, sh.dots)
+    }
     (mut sh.lframes).push(sh.lnames.len)
     let saved_loops = sh.loops
     sh.loops = 0

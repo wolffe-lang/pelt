@@ -11,7 +11,7 @@
 /// default when that name is `sh` (`named_sh`), and
 /// on when `set -o friendly` asks (pelt#113).
 pub fn run_main_named(argv0: List[byte], args: List[str]) -> int {
-    run_main_as(named_sh(argv0), args)
+    run_main_as(named_sh(argv0), args, false)
 }
 
 /// Whether argv[0] names `sh`: its basename (after the last `/`), with a
@@ -35,12 +35,28 @@ pub fn named_sh(argv0: List[byte]) -> bool {
 /// The whole shell: parse the command line `args` (argv without argv[0]),
 /// run what it names, and answer the exit status.
 pub fn run_main(args: List[str]) -> int {
-    run_main_as(false, args)
+    run_main_as(false, args, false)
 }
 
-fn run_main_as(invoked_sh: bool, args: List[str]) -> int {
+/// The separate selfcheck program can observe the actual parser and shell.
+/// No invocation of pelt selects this trace.
+pub fn mode_probe(argv0: List[byte], args: List[str]) -> int {
+    run_main_as(named_sh(argv0), args, true)
+}
+
+struct Startup {
+    posix_mode: bool,
+    invoked_sh: bool,
+    mode: ShellMode,
+    trace_mode: bool,
+}
+
+const SUBSET_PREFIX: str = "--bash-subset="
+
+fn run_main_as(invoked_sh: bool, args: List[str], trace_mode: bool) -> int {
     var i = 0
     var posix_mode = false
+    var subset = ""
     var parse_only = false
     var dump_tree = false
     var cmd_string = false
@@ -51,6 +67,20 @@ fn run_main_as(invoked_sh: bool, args: List[str]) -> int {
         let a = args[i]
         if a == "--posix" {
             posix_mode = true
+            i += 1
+            continue
+        }
+        if a == "--bash-subset" || a == SUBSET_PREFIX {
+            eprint("pelt: unknown bash subset: missing name")
+            return 2
+        }
+        if a.starts_with(SUBSET_PREFIX) {
+            let name = a[SUBSET_PREFIX.len..a.len]
+            if subset.len > 0 && subset != name {
+                eprint("pelt: conflicting bash subsets")
+                return 2
+            }
+            subset = name
             i += 1
             continue
         }
@@ -116,6 +146,30 @@ fn run_main_as(invoked_sh: bool, args: List[str]) -> int {
         }
         break
     }
+    // Resolve the whole option prefix before reading any input. A single
+    // unknown name is not a request for the latest supported language.
+    var mode = ShellMode.Posix
+    if subset.len > 0 {
+        if subset != "bash-core-1" {
+            eprint("pelt: unknown bash subset: {subset}")
+            return 2
+        }
+        if invoked_sh {
+            eprint("pelt: bash subset unavailable when invoked as sh")
+            return 2
+        }
+        if posix_mode {
+            eprint("pelt: bash subset conflicts with --posix")
+            return 2
+        }
+        mode = ShellMode.BashCore1
+    }
+    let startup = Startup {
+        posix_mode: posix_mode,
+        invoked_sh: invoked_sh,
+        mode: mode,
+        trace_mode: trace_mode,
+    }
     var src = ""
     var name = "pelt"
     var rest = List[str]()
@@ -146,7 +200,7 @@ fn run_main_as(invoked_sh: bool, args: List[str]) -> int {
             (mut rest).push(args[i])
             i += 1
         }
-        return run_input(name, rest, opts, force_i, posix_mode, invoked_sh)
+        return run_input(name, rest, opts, force_i, startup)
     } else {
         var o = buf()
         loop {
@@ -165,24 +219,45 @@ fn run_main_as(invoked_sh: bool, args: List[str]) -> int {
         i += 1
     }
     if dump_tree {
-        return dump_all(src, name)
+        return dump_all(src, name, startup)
     }
     if parse_only {
-        return check_all(src, name)
+        return check_all(src, name, startup)
     }
     // `-c` with `-s`: the string, then standard input (unspecified by
     // POSIX; dash, black-box: `echo 'echo b' | sh -cs 'echo a'` prints
     // both)
-    run_source(src, name, rest, opts, cmd_string && read_stdin, posix_mode, invoked_sh, !cmd_string)
+    var sh = invocation_state(name, startup)
+    run_source_state(mut sh, src, rest, opts, cmd_string && read_stdin, !cmd_string)
+}
+
+fn invocation_state(name: str, startup: Startup) -> Sh {
+    var sh = new_sh_in(name, startup.mode)
+    import_env(mut sh)
+    sh.posix_mode = startup.posix_mode
+    sh.invoked_sh = startup.invoked_sh
+    sh.trace_mode = startup.trace_mode
+    sh
+}
+
+fn mode_trace(context: str, mode: ShellMode, depth: int, dots: int) {
+    let name = match mode {
+        Posix => "posix",
+        BashCore1 => "bash-core-1",
+    }
+    eprint("MODE {context} {name} {os_pid()} {depth} {dots}")
 }
 
 fn report(name: str, line: int, msg: str) {
     eprint("pelt: {name}: line {line}: {msg}")
 }
 
-fn dump_all(src: str, name: str) -> int {
+fn dump_all(src: str, name: str, startup: Startup) -> int {
     var a = new_ast()
-    var p = new_parser(src, 1)
+    var p = new_parser_in(src, 1, startup.mode)
+    if startup.trace_mode {
+        mode_trace("parse", p.mode, 0, 0)
+    }
     var o = buf()
     loop {
         let n = parse_complete(mut p, mut a)
@@ -200,9 +275,12 @@ fn dump_all(src: str, name: str) -> int {
     0
 }
 
-fn check_all(src: str, name: str) -> int {
+fn check_all(src: str, name: str, startup: Startup) -> int {
     var a = new_ast()
-    var p = new_parser(src, 1)
+    var p = new_parser_in(src, 1, startup.mode)
+    if startup.trace_mode {
+        mode_trace("parse", p.mode, 0, 0)
+    }
     loop {
         let n = parse_complete(mut p, mut a)
         if n == -1 {
@@ -214,23 +292,6 @@ fn check_all(src: str, name: str) -> int {
         }
     }
     0
-}
-
-/// `echo`: `src` is the shell's input (a script operand), which `set
-/// -v` writes as it is read; a `-c` string is not (dash, black-box).
-fn run_source(
-    src: str,
-    name: str,
-    rest: List[str],
-    opts: List[str],
-    then_stdin: bool,
-    posix_mode: bool,
-    invoked_sh: bool,
-    echo: bool,
-) -> int {
-    var sh = new_sh(name)
-    import_env(mut sh)
-    run_source_state(mut sh, src, rest, opts, then_stdin, posix_mode, invoked_sh, echo)
 }
 
 /// Run the same executor with an observable parent-shell route census.
@@ -251,26 +312,22 @@ pub fn status_probe(args: List[str]) -> int {
         args[1..args.len],
         List[str](),
         false,
-        false,
-        false,
         true,
     )
     eprint("ROUTE corpus done={sh.route_status} total={sh.route_total}")
     st
 }
 
+/// `echo`: `src` is the shell's input (a script operand), which `set
+/// -v` writes as it is read; a `-c` string is not (dash, black-box).
 fn run_source_state(
     mut sh: Sh,
     src: str,
     rest: List[str],
     opts: List[str],
     then_stdin: bool,
-    posix_mode: bool,
-    invoked_sh: bool,
     echo: bool,
 ) -> int {
-    sh.posix_mode = posix_mode
-    sh.invoked_sh = invoked_sh
     sh.pos = copy rest
     if opts.len > 0 {
         let _st = bi_set(mut sh, opts)
@@ -281,7 +338,7 @@ fn run_source_state(
     }
     jc_sync(mut sh)
     // the script's parser, reset for it (`sh.exec`'s `eval_top`)
-    var p = new_parser("", 1)
+    var p = new_parser_in("", 1, sh.mode)
     var st = eval_top(mut sh, mut p, src, 1, echo)
     if then_stdin && sh.flow == F_NONE {
         sh.from_stdin = true
@@ -309,13 +366,9 @@ fn run_input(
     rest: List[str],
     opts: List[str],
     force_i: bool,
-    posix_mode: bool,
-    invoked_sh: bool,
+    startup: Startup,
 ) -> int {
-    var sh = new_sh(name)
-    import_env(mut sh)
-    sh.posix_mode = posix_mode
-    sh.invoked_sh = invoked_sh
+    var sh = invocation_state(name, startup)
     sh.pos = copy rest
     sh.from_stdin = true
     sh.interactive = force_i || on_terminal()
