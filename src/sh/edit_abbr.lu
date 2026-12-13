@@ -20,8 +20,10 @@ fn abbr_name(name: str) -> bool {
     true
 }
 
+const ABBR_VALUE_MAX: int = 4096
+
 fn abbr_value(value: str) -> bool {
-    if value.len > 4096 { return false }
+    if value.len > ABBR_VALUE_MAX { return false }
     for cp in cps_of(value) { if cp < 32 || cp == 127 { return false } }
     true
 }
@@ -78,26 +80,79 @@ fn abbr_save(home: str, records: Map[str, str]) -> bool {
     ok
 }
 
+fn abbr_usage(mut sh: Sh) -> int {
+    diag(mut sh, "abbr: try abbr add gs 'git status'; see abbr list; no control characters")
+    2
+}
+
+// Export one shell word, using the short unquoted form only for plain text.
+fn abbr_show_word(word: str) -> str {
+    if word.len == 0 { return squote(word) }
+    var i = 0
+    while i < word.len {
+        let c = ch(word, i)
+        if !is_alnum(c) && c != '-' && c != '.' && c != '/' { return squote(word) }
+        i += 1
+    }
+    word
+}
+
 fn bi_abbr(mut sh: Sh, args: List[str]) -> int {
     let home = sh.vals["HOME"] else ""
+    let mode = if args.len == 0 then "--show" else args[0]
     var records = abbr_load(home)
-    if args.len == 1 && args[0] == "list" {
+    if mode == "list" || mode == "-l" || mode == "--list" || mode == "--show" {
+        if args.len > 1 { return abbr_usage(mut sh) }
         for name in sort_strs(records.keys()) {
-            emit(mut sh, name + "\t" + (records[name] else "") + "\n")
+            if mode == "list" {
+                emit(mut sh, name + "\t" + (records[name] else "") + "\n")
+            } else if mode == "--show" {
+                let value = records[name] else ""
+                emit(mut sh, "abbr -a -- {abbr_show_word(name)} {abbr_show_word(value)}\n")
+            } else {
+                emit(mut sh, name + "\n")
+            }
         }
         return 0
     }
-    if args.len == 3 && args[0] == "add" && abbr_name(args[1]) && abbr_value(args[2]) {
-        if !records.has(args[1]) && records.len >= 256 {
+
+    let erase = mode == "erase" || mode == "-e" || mode == "--erase"
+    let legacy = mode == "add" || mode == "erase"
+    var name_at = if legacy || erase || mode == "-a" || mode == "--add" then 1 else 0
+    // The old verbs have always taken literal names. In the flag forms
+    // only the prefix is parsed; words after the name are the expansion.
+    if !legacy && name_at < args.len {
+        if args[name_at] == "--" {
+            name_at += 1
+        } else if args[name_at].starts_with("-") {
+            return abbr_usage(mut sh)
+        }
+    }
+    if name_at >= args.len || !abbr_name(args[name_at]) { return abbr_usage(mut sh) }
+    let name = args[name_at]
+    var at = name_at + 1
+    if erase {
+        if at != args.len { return abbr_usage(mut sh) }
+        let _old = (mut records).remove(name) else ""
+    } else {
+        if at == args.len { return abbr_usage(mut sh) }
+        let first = at
+        var expansion = buf()
+        while at < args.len {
+            let space = if at == first then 0 else 1
+            let word = args[at]
+            if word.len > ABBR_VALUE_MAX - expansion.b.len - space { return abbr_usage(mut sh) }
+            if space == 1 { putc(mut expansion, ' ') }
+            put(mut expansion, word)
+            at += 1
+        }
+        let value = text(expansion)
+        if !abbr_value(value) { return abbr_usage(mut sh) }
+        if !records.has(name) && records.len >= 256 {
             diag(mut sh, "abbr: table is full")
             return 1
         }
-        records[args[1]] = args[2]
-    } else if args.len == 2 && args[0] == "erase" && abbr_name(args[1]) {
-        let _old = (mut records).remove(args[1]) else ""
-    } else {
-        diag(mut sh, "abbr: use add NAME TEXT, erase NAME, or list; no control characters")
-        return 2
+        records[name] = value
     }
     if !abbr_save(home, records) {
         diag(mut sh, "abbr: cannot replace abbreviation file")
