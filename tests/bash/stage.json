@@ -1,0 +1,79 @@
+{
+  "schema": 1,
+  "id": "oracle-harness",
+  "surface": "bash-core-1",
+  "cases": [
+    {
+      "id": "smoke-script",
+      "invocation": "script",
+      "role": "harness",
+      "argv": [
+        "",
+        "two words"
+      ],
+      "source": {
+        "path": "cases/harness-smoke.sh",
+        "sha256": "b86c7a2273c6659946b7dd7eaa284d53214d1fa2b5e7b93b768bc526a0378f58"
+      },
+      "fixtures": {
+        "input.txt": {
+          "path": "fixtures/input.txt",
+          "sha256": "3f8dd593e3ec71a271aa5ffac1d6951c2fa3e2e053cee622fe1f717e8e627f09"
+        }
+      },
+      "expectation": null,
+      "effects": [
+        "result"
+      ],
+      "stderr": "bytes"
+    },
+    {
+      "id": "smoke-command",
+      "invocation": "command",
+      "role": "harness",
+      "argv": [
+        "",
+        "two words"
+      ],
+      "source": {
+        "path": "cases/harness-smoke.sh",
+        "sha256": "b86c7a2273c6659946b7dd7eaa284d53214d1fa2b5e7b93b768bc526a0378f58"
+      },
+      "fixtures": {
+        "input.txt": {
+          "path": "fixtures/input.txt",
+          "sha256": "3f8dd593e3ec71a271aa5ffac1d6951c2fa3e2e053cee622fe1f717e8e627f09"
+        }
+      },
+      "expectation": null,
+      "effects": [
+        "result"
+      ],
+      "stderr": "bytes"
+    },
+    {
+      "id": "smoke-stream",
+      "invocation": "stream",
+      "role": "harness",
+      "argv": [
+        "",
+        "two words"
+      ],
+      "source": {
+        "path": "cases/harness-smoke.sh",
+        "sha256": "b86c7a2273c6659946b7dd7eaa284d53214d1fa2b5e7b93b768bc526a0378f58"
+      },
+      "fixtures": {
+        "input.txt": {
+          "path": "fixtures/input.txt",
+          "sha256": "3f8dd593e3ec71a271aa5ffac1d6951c2fa3e2e053cee622fe1f717e8e627f09"
+        }
+      },
+      "expectation": null,
+      "effects": [
+        "result"
+      ],
+      "stderr": "bytes"
+    }
+  ]
+}
