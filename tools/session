@@ -91,6 +91,7 @@ def main(argv):
     print(f"session: pelt = {pelt} (invoked as {ls.INVOKE!r} unless a case says argv0=)")
     passed = failed = pend = pend_ok = 0
     full_wait = ls.PROMPT_WAIT
+    display_fixture = None
     unlisted = []
     for name, keys in all_cases:
         trp = keys[:-5] + ".tr"
