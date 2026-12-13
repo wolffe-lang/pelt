@@ -1,6 +1,6 @@
 # The bash-core-1 surface
 
-Status: planned, experimental and incomplete. Nothing on this page is implemented yet: every feature below is marked planned in the manifest next to it, `bash-core-1.json`, and a feature becomes implemented only when a later change gives it evidence. The presence of an entry never means the feature works.
+Status: planned, experimental and incomplete. The startup selector is available, but no bash language feature has been added. Every feature below is marked planned in `bash-core-1.json` and becomes implemented only when a later change gives it evidence. The presence of an entry never means the feature works.
 
 This is the first of a series of named, finite surfaces that move pelt toward the documented behaviour of bash in a measured way. It is not a claim that pelt is bash.
 

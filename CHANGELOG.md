@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Accept `--bash-subset=bash-core-1` as an experimental startup selector. Ordinary invocation is unchanged; `sh` and `--posix` refuse the selection. The selector does not add bash syntax or builtins yet.
+
 - Document the first version of a planned, opt-in bash subset, `bash-core-1`: its manifest, its language boundary and a skeleton of the known differences. Every feature is marked planned; nothing pelt does has changed.
 
 - Add a separate pinned default-bash recorder and gate. The first stage tests the recorder only; the POSIX differential and session corpora are unchanged, and no bash-subset feature or executed census score is claimed.
