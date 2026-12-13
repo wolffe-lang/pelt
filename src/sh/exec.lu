@@ -1345,7 +1345,7 @@ fn run_fast(sh: Sh, a: Ast, n: int, nowait: bool, bg: bool) -> Fast {
     // real state, the shadow keeps no assignment an expansion makes
     // (`defer_ok` off), so the ordinary path makes it and checks it.
     var t = Sh {
-        mode: sh.mode,
+        mode: copy sh.mode,
         trace_mode: false,
         ast: new_ast(),
         vals: copy sh.vals,
