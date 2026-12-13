@@ -1,0 +1,24 @@
+step 0
+err no
+prompt "$ "
+step 1 "exec 2>&0"
+err no
+prompt ""
+step 2 "abbr add zz 'echo A; echo B'"
+err no
+prompt ""
+step 3 "abbr list"
+out "zz\techo A; echo B\n"
+err no
+prompt ""
+step 4 "\\k zz\\x20"
+err no
+prompt ""
+step 5 "\\k \\r"
+out "A\nB\n"
+err no
+prompt ""
+step 6 "exit 0"
+err no
+prompt ""
+exit 0 at step 6

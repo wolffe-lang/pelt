@@ -1,0 +1,10 @@
+exec 2>&0
+abbr zz 'echo A; echo B'
+\k zz\x20
+\k \r
+abbr yy echo first; echo second; echo third
+abbr -a short git log --oneline
+abbr --add long echo -- --literal
+abbr add legacy echo hello
+abbr list
+exit 0
