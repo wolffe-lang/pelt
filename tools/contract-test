@@ -1,0 +1,93 @@
+#!/usr/bin/env python3
+"""contract-test: the two leaves that hold the named bash subset's first
+version to its published surface. Nothing here runs pelt, and no shell
+behaviour depends on it.
+
+    python3 -I tools/contract-test          both leaves; exit 1 if either fails
+    python3 -I tools/contract-test LEAF...  only the named leaves
+
+Leaves (one PASS or FAIL line each, subchecks listed under a FAIL):
+
+  contract-surface    the manifest tests/bash/surfaces/bash-core-1.json names
+                      every feature of the surface, once, with a known status,
+                      a required-row slot, and no implemented claim without
+                      evidence; its entries are exactly the ones the plain
+                      prose list in tests/bash/surfaces/bash-core-1.md lists.
+                      Its own negative fixtures (a dropped, duplicated,
+                      unclassified or falsely implemented entry) must each be
+                      refused by the validator.
+  contract-nonclaims  the surface document states the language boundary:
+                      startup spelling, off by default, the sh and posix lock,
+                      the input kinds, independence from friendly, pelt's own
+                      identity, no implicit bash or shebang activation, the
+                      default-bash oracle against the unchanged dash and posix
+                      corpus, the locale limits, the experimental status, and
+                      the three separate measures. The 0.1.0 changelog section
+                      is unchanged and no private path, host or ruling number
+                      appears. It reads no manifest entry.
+
+The validator is tools/lib_contract.py.
+"""
+import importlib.util
+import os
+import sys
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+MANIFEST = "tests/bash/surfaces/bash-core-1.json"
+PROSE = "tests/bash/surfaces/bash-core-1.md"
+CHANGELOG = "CHANGELOG.md"
+
+
+def load_lib():
+    spec = importlib.util.spec_from_file_location("lib_contract", os.path.join(ROOT, "tools/lib_contract.py"))
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def read(rel):
+    with open(os.path.join(ROOT, rel), encoding="utf-8") as f:
+        return f.read()
+
+
+def leaf_surface(lib):
+    manifest = lib.load_manifest(os.path.join(ROOT, MANIFEST))
+    problems = lib.surface_problems(manifest, read(PROSE))
+    problems += lib.negative_fixture_problems(manifest, read(PROSE))
+    return problems
+
+
+def leaf_nonclaims(lib):
+    return lib.nonclaims_problems(read(PROSE), read(CHANGELOG), read(MANIFEST))
+
+
+LEAVES = [("contract-surface", leaf_surface), ("contract-nonclaims", leaf_nonclaims)]
+
+
+def main(argv):
+    names = [n for n, _ in LEAVES]
+    want = argv or names
+    unknown = [w for w in want if w not in names]
+    if unknown:
+        print("contract-test: unknown leaf %s" % " ".join(unknown), file=sys.stderr)
+        return 2
+    failed = 0
+    for name, fn in LEAVES:
+        if name not in want:
+            continue
+        try:
+            problems = fn(load_lib())
+        except (OSError, ImportError, AttributeError, ValueError, KeyError) as exc:
+            problems = ["%s: %s" % (type(exc).__name__, exc)]
+        if problems:
+            failed += 1
+            print("FAIL %s" % name)
+            for p in problems:
+                print("  %s" % p)
+        else:
+            print("PASS %s" % name)
+    return 1 if failed else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
