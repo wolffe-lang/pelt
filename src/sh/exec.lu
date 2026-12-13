@@ -757,7 +757,7 @@ fn eval_from(mut sh: Sh, src: str, line: int, echo: bool) -> int {
     // a parser from the state's pool, given back after; an `eval` inside
     // this one takes another (pelt#39)
     var p = (mut sh.ppool).pop() else new_parser(src, line)
-    let st = eval_top(mut sh, mut p, src, line, echo)
+    let st = eval_top(mut sh, mut p, src, line, echo, false)
     (mut sh.ppool).push(take p)
     st
 }
@@ -768,7 +768,7 @@ fn eval_from(mut sh: Sh, src: str, line: int, echo: bool) -> int {
 /// builds none (pelt#19). After each complete command has run, the
 /// nodes it added are dead unless kept (`sh.ast`'s `recycle`); a
 /// here-document still to be read belongs to what follows.
-fn eval_top(mut sh: Sh, mut p: P, src: str, line: int, echo: bool) -> int {
+fn eval_top(mut sh: Sh, mut p: P, src: str, line: int, echo: bool, prompt_turn: bool) -> int {
     reset_parser(mut p, src, line)
     var st = 0
     // `set -v` (pelt#6): where the text written so far ends
@@ -790,6 +790,17 @@ fn eval_top(mut sh: Sh, mut p: P, src: str, line: int, echo: bool) -> int {
             return 2
         }
         if !sh.opt_n {
+            // parse_complete returns a top-level list. Only a foreground
+            // entry in a typed list re-arms the VCS probe, not a blank,
+            // syntax error, background-only list or prompt substitution.
+            if prompt_turn && sh.prompt_vcs.misses > 0 {
+                for separator in sh.ast.nodes[n].ints {
+                    if separator == 0 {
+                        sh.prompt_vcs.misses = 0
+                        break
+                    }
+                }
+            }
             st = run(mut sh, n)
         }
         if sh.jc_on && (!sh.interactive || sh.dots > 0) {

@@ -211,8 +211,8 @@ A `prompt_right` function supplies display-only text, bounded to a third
 of the terminal width and hidden below 40 columns or when input overlaps.
 When den is available, one bounded `status --porcelain` probe supplies a
 cached VCS segment. After two consecutive 50 ms deadline misses in a directory,
-the probe stops there until a different working directory is seen at a primary
-prompt; there is no timed retry. No hook or probe runs per key or while idle; explicit
+the probe stops there until a foreground command runs or a primary prompt
+observes a different working directory; there is no timed retry. No hook or probe runs per key or while idle; explicit
 PS1, scripts and POSIX mode keep their existing behavior. See
 [`docs/FRIENDLY.md`](docs/FRIENDLY.md) for limits and custom-function costs.
 
