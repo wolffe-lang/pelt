@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Document the first version of a planned, opt-in bash subset, `bash-core-1`: its manifest, its language boundary and a skeleton of the known differences. Every feature is marked planned; nothing pelt does has changed.
+
 ## 0.1.0 — 2026-12-12
 
 - First 0.1.0 release of the POSIX shell, with the documented compatibility boundaries and named pending cases preserved. See docs/CENSUS.md and docs/CHANGELOG.md for the behavior ledger and development history.
