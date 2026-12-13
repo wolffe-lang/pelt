@@ -1,0 +1,75 @@
+# The bash-core-1 surface
+
+Status: planned, experimental and incomplete. Nothing on this page is implemented yet: every feature below is marked planned in the manifest next to it, `bash-core-1.json`, and a feature becomes implemented only when a later change gives it evidence. The presence of an entry never means the feature works.
+
+This is the first of a series of named, finite surfaces that move pelt toward the documented behaviour of bash in a measured way. It is not a claim that pelt is bash.
+
+## The language boundary
+
+- **Startup.** The surface is selected at startup, with `pelt --bash-subset=bash-core-1`. It is off by default, in every kind of input.
+- **Locked off.** An invocation named `sh` and the `--posix` option lock the surface off. A request for it that conflicts with either is rejected before any user code runs, whatever the order of the arguments. An unknown surface name fails before any user code runs, and two different surface names in one invocation are an error.
+- **Input kinds.** When selected, the surface applies to a script file, to `-c`, to streamed input and to an interactive prompt.
+- **Friendly mode.** The surface is independent of the friendly mode: neither implies the other.
+- **Identity.** The program still identifies itself as pelt. It does not answer to the name bash, it sets no bash version variable, it reads no `.bashrc`, and it does not replace `/bin/bash`.
+- **No implicit activation.** A script's `#!/bin/bash` line, a file name, an environment variable or a default startup file never selects the surface. A child shell that is a separate pelt process needs the flag itself; a forked shell context inherits the surface.
+- **No mode switch.** There is no command that turns the surface on or off in the middle of a script.
+- **Oracle.** The reference is bash 5.3.20-1 in its default mode, not `--posix`. The older differential corpus, recorded against dash and `bash --posix`, is unchanged and still decides the behaviour of pelt when the surface is off.
+- **Locale.** The first gates run in the C locale. UTF-8, locale and invalid-byte behaviour is covered separately, and no claim about arbitrary bytes follows from this surface.
+- **Regular expressions.** `=~` and `BASH_REMATCH` are part of the surface, but they complete only after a separate audit of a regular-expression engine. Until that audit passes they stay planned.
+
+## How the surface is measured
+
+Three reports are published together for each version and none replaces another: a differential corpus recorded against the default-bash oracle, a published ledger of known differences (`docs/BASH-DIFFERENCES.md`), and an executed census number counted from real runs, never from a scanner's forecast. Until those reports exist for a version, no compatibility figure is claimed for it.
+
+## The surface list
+
+The manifest holds exactly these entries, once each. A change that adds, removes or renames one changes this list and the manifest together.
+
+| Feature | What it covers | Status |
+|---|---|---|
+| `local.scalar-scope` | Scalar local NAME=VALUE with dynamic scope and restore on return | planned |
+| `local.bare-default` | Bare local NAME as default bash records it, in the selected surface only | planned |
+| `array.indexed` | Sparse indexed arrays: element and compound assignment, holes, scalar promotion, element zero | planned |
+| `array.associative` | Associative arrays with string keys, no empty key, kind errors, scope | planned |
+| `array.subscript-arith` | Arithmetic inside subscripts and slice offsets: side effects, radix, errors | planned |
+| `array.compound-list` | Compound assignment lists, explicit indices and keys, alternating key and value lists | planned |
+| `array.append` | a+=(...), a[i]+=word, associative a[key]+=word, element-zero append on an array | planned |
+| `array.values` | Value expansions ${a[k]}, ${a[@]}, ${a[*]} with quoted field rules | planned |
+| `array.keys` | Key expansions ${!a[@]} and ${!a[*]}, numeric order and associative order | planned |
+| `array.length` | ${#a[@]}, ${#a[*]}, ${#a[k]} | planned |
+| `array.guards` | Default, alternate, error and assignment forms and nounset on arrays | planned |
+| `array.trim` | Prefix and suffix trimming applied to array elements and whole arrays | planned |
+| `array.slice` | Slices ${a[@]:off:len} and element-string slices; whole associative slices recorded as manual-undefined | planned |
+| `array.unset` | unset a, unset 'a[k]', unset -v on array targets | planned |
+| `array.declare-a` | declare -a and local -a | planned |
+| `array.declare-A` | declare -A and local -A, with -A taking precedence over -a | planned |
+| `array.declare-p` | declare -p array display and reusable output | planned |
+| `array.readonly` | readonly and declare -r on arrays | planned |
+| `array.declare-g` | declare -g for explicit array scope | planned |
+| `read.array` | read -a, including -r, -d and -u FD with -a | planned |
+| `mapfile.basic` | mapfile and readarray as synonyms, default MAPFILE, clearing, no-subshell binding | planned |
+| `mapfile.opt-d` | mapfile -d delimiter, empty for NUL | planned |
+| `mapfile.opt-n` | mapfile -n count | planned |
+| `mapfile.opt-O` | mapfile -O origin | planned |
+| `mapfile.opt-s` | mapfile -s skip count | planned |
+| `mapfile.opt-t` | mapfile -t delimiter removal | planned |
+| `mapfile.opt-u` | mapfile -u FD | planned |
+| `mapfile.opt-C` | mapfile -C callback | planned |
+| `mapfile.opt-c` | mapfile -c quantum | planned |
+| `special.pipestatus` | PIPESTATUS | planned |
+| `special.bash-source` | BASH_SOURCE | planned |
+| `special.funcname` | FUNCNAME | planned |
+| `special.bash-rematch` | BASH_REMATCH, filled by =~ | planned |
+| `conditional.basic` | [[ ]] compound command, test primaries and file tests | planned |
+| `conditional.nosplit` | No word splitting and no pathname expansion inside [[ ]] | planned |
+| `conditional.pattern` | ==, = and != as patterns, quoted parts literal, right side as if extglob | planned |
+| `conditional.boolean` | &&, ||, !, grouping, short circuit and precedence | planned |
+| `conditional.arithmetic-operands` | Arithmetic operands of [[ ]] through the array-context evaluator | planned |
+| `conditional.regex` | =~ as ERE search, status 2 for an invalid expression, quoted parts literal | planned |
+| `procsub.input` | <(list) | planned |
+| `procsub.output` | >(list) | planned |
+| `procsub.redirect` | < <(list) and the other redirect forms of the two | planned |
+
+## Later surfaces
+
+`bash-core-2` through `bash-core-9` are planning names, each cumulative on the one before. They are not switches that exist, and they promise nothing yet.
