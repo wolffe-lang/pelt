@@ -70,7 +70,8 @@ class Samples(unittest.TestCase):
 
     def test_bounds_unchanged(self):
         overrides = {row[0]: row[3:] for row in shape.SHAPES if len(row) > 4}
-        self.assertEqual(overrides, {'jobs-set-m': (3000, 160, 64),
+        self.assertEqual(overrides, {'fast-status-copyout': (60000, 28, 256),
+                                    'jobs-set-m': (3000, 160, 64),
                                     'jobs-loop': (100000, 16),
                                     'fork-background-subshell': (10000, 100, 1280)})
 
