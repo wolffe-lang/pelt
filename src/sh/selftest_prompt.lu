@@ -79,7 +79,7 @@ fn want_prompt(mut bad: List[str]) {
     }
     let fresh = prompt_vcs_result(empty_prompt_vcs(), "/one", "?? x\n", true, 49, 50)
     let late = prompt_vcs_result(fresh, "/one", "", true, 51, 50)
-    if fresh.value != "[vcs:1]" || fresh.stale || late.value != "[vcs:1]" || !late.stale {
+    if fresh.value != "[vcs:1]" || fresh.stale || late.value != "[vcs:?]" || !late.stale {
         (mut bad).push("prompt-vcs-deadline")
     }
     if prompt_vcs_result(fresh, "/two", "", false, 51, 50).value != "" {
@@ -89,7 +89,7 @@ fn want_prompt(mut bad: List[str]) {
         (mut bad).push("prompt-vcs-timely-clean")
     }
     let twice = prompt_vcs_result(late, "/one", "", false, 51, 50)
-    if late.misses != 1 || twice.misses != 2 || twice.value != "[vcs:1]" {
+    if late.misses != 1 || twice.misses != 2 || twice.value != "[vcs:?]" {
         (mut bad).push("prompt-vcs-consecutive-deadlines")
     }
     if prompt_vcs_result(twice, "/one", "", true, 50, 50).misses != 0 ||
