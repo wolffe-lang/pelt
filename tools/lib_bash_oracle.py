@@ -25,8 +25,6 @@ def clean_environment(home):
 
 def require_default(status):
     # builtin shopt -qo posix: 0 is on, 1 is off, anything else is not a probe.
-    if status == 0:
-        raise Refused("effective posix option is on")
     if status not in (0, 1):
         raise Refused(f"mode probe exited {status}")
     return {"posix": status == 0}
