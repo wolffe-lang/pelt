@@ -39,7 +39,7 @@ does not turn it on. The command line's own options come after the default:
 | `abbr` | expands a command abbreviation on Space or Enter |
 | `complete` | describes Tab candidates in a bounded selection pager |
 | `histexpand` | expands `!!` and `!$` when you press Enter |
-| `prompt_friendly` | default left prompt, optional right function and den status; explicit PS1 wins |
+| `prompt_friendly` | default left prompt, optional right function and den status; explicit `PS1` wins. The plain default is `# ` for root and `$ ` otherwise. |
 
 `set +o suggest` disables suggestions; `set +o histsearch` restores ordinary
 history movement and readline-style Ctrl-R search. Turning off
@@ -336,7 +336,8 @@ prompts get no hint. Script diagnostics retain their line location.
 
 With `friendly` and `prompt_friendly`, an unset-at-start `PS1` gets a
 fish-shaped `user@host path> ` prompt. The home directory is `~` unless
-`HOME` is empty or `/`. Intermediate directory components shorten to their first character (a hidden component keeps its
+`HOME` is empty or `/`. Intermediate directory components shorten to their
+first character (a hidden component keeps its
 dot too), with Unicode codepoints kept intact. A failed command adds its
 status in brackets; root uses `#`, determined by effective uid, not `USER`.
 The foreground is the terminal default, with a bold nonzero status.
@@ -351,7 +352,9 @@ for the session. These are display strings, not authentication information.
 
 **An explicitly set `PS1` is never decorated or replaced.** Environment,
 startup-file and later assignments count, including an empty string or the
-ordinary `$ ` value. Its existing POSIX expansions still apply. Once set,
+plain default value. If `PS1` is absent at startup, its plain default is
+`# ` for effective uid 0 and `$ ` otherwise. The default is not an explicit
+assignment. Its existing POSIX expansions still apply. Once set,
 unsetting it leaves the ordinary empty prompt rather than opting back in.
 Assignments inside a command substitution do not change the parent prompt.
 `PS2` is unchanged. `set +o prompt_friendly` disables only these prompt
