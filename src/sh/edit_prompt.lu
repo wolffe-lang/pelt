@@ -40,8 +40,9 @@ fn prompt_safe(s: str) -> str {
 fn prompt_fold_home(pwd: str, home: str) -> str ! {none} {
     var base = home
     while base.len > 1 && base.ends_with("/") { base = base[0..base.len - 1] }
-    if base.len == 0 || base == "/" { return none }
+    if base.len == 0 { return none }
     if pwd == base { return "~" }
+    if base == "/" && pwd.starts_with("/") { return "~" + pwd }
     if pwd.starts_with(base + "/") { return "~" + pwd[base.len..pwd.len] }
     none
 }
