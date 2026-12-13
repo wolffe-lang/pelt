@@ -370,10 +370,7 @@ fn import_env(mut sh: Sh) {
     let _e = (mut sh.exported).remove("IFS") else false
     // the prompts from the environment win over the defaults (dash,
     // black-box: `env PS1=a dash -c 'echo $PS1'` prints `a`)
-    sh.ps1_explicit = sh.vals.has("PS1")
-    if !sh.vals.has("PS1") {
-        sh.vals["PS1"] = "$ "
-    }
+    init_ps1(mut sh, os_euid() else -1)
     if !sh.vals.has("PS2") {
         sh.vals["PS2"] = "> "
     }
@@ -399,6 +396,14 @@ fn import_env(mut sh: Sh) {
         let env_pwd = sh.vals["PWD"] else ""
         sh.vals["PWD"] = if pwd_names_cwd(env_pwd, cwd) then env_pwd else cwd
         sh.exported["PWD"] = true
+    }
+}
+
+/// Keep an imported PS1, including an explicitly empty one.
+fn init_ps1(mut sh: Sh, _uid: int) {
+    sh.ps1_explicit = sh.vals.has("PS1")
+    if !sh.vals.has("PS1") {
+        sh.vals["PS1"] = "$ "
     }
 }
 

@@ -155,6 +155,59 @@ def laws(binary,home):
         assert p.returncode==0 and p.stdout==b'gate\n' and p.stderr==b'',('prompt-noninteractive',p)
     print('ok prompt-PS1-precedence/environment/empty/gates/history',flush=True)
 
+def plain_default(binary,home,library):
+    """Inspect the canonical PTY bytes and PS1; only the reported uid is mocked."""
+    plain=home/'sh';plain.symlink_to(binary)
+    root=fixture_env(library,'root')
+    ordinary=fixture_env(library)
+    actual=b'# ' if os.geteuid()==0 else b'$ '
+    cases=[
+        ('prompt-plain-root-sh',plain,(),root,None,b'# '),
+        ('prompt-plain-root-posix',binary,('--posix',),root,None,b'# '),
+        ('prompt-plain-root-friendly-off',binary,('+o','friendly'),root,None,b'# '),
+        ('prompt-plain-ordinary',plain,(),ordinary,None,b'$ '),
+        ('prompt-plain-actual',plain,(),{},None,actual),
+        ('prompt-plain-root-explicit-dollar',plain,(),root,'$ ',b'$ '),
+        ('prompt-plain-root-explicit-hash',plain,(),root,'# ',b'# '),
+    ]
+    bad=[]
+    for name,exe,args,mock,ps1,want in cases:
+        sh=Shell(exe,home,args,tty_out=True,ready_marker=b' ',env_overrides={
+            **mock,'PS1':ps1,'TERM':'dumb','USER':'olduser','SHELL':'/bin/sh',
+        })
+        try:
+            initial=sh.data['tty']
+            sh.type(b'echo "$PS1"\r')
+            sh.until(lambda: any(sh.data['tty'].endswith(b'\r\n'+p) for p in (b'$ ',b'# ')))
+            raw=sh.data['tty'][len(initial):]
+            ok=initial==want and raw.endswith(b'\r\n'+want+b'\r\n'+want)
+            print(('ok ' if ok else 'FAIL ')+name+('' if ok else ' '+repr((initial,raw))),flush=True)
+            if not ok:bad.append(name)
+        finally:assert sh.close()
+    sh=ready(binary,home,fixture=root,mark=b'# ')
+    try:
+        raw=step(sh,b'set -o\r')
+        assert b'prompt_friendly\ton\r\n' in raw,('prompt-plain-root-not-explicit',raw)
+        old=len(sh.data['tty']);sh.type(b'set +o friendly\r')
+        def plain_prompt():
+            data=sh.data['tty'][old:]
+            return colour.CPR in data and data.split(colour.CPR)[-1].startswith((b'$ ',b'# '))
+        sh.until(plain_prompt)
+        raw=sh.data['tty'][old:].split(colour.CPR)[-1]
+        ok=raw.startswith(b'# ')
+        name='prompt-plain-root-after-toggle'
+        print(('ok ' if ok else 'FAIL ')+name+('' if ok else ' '+repr(raw)),flush=True)
+        if not ok:bad.append(name)
+    finally:assert sh.close()
+    sh=ready(binary,home,env={'PS1':'$ '},fixture=root)
+    try:
+        raw=step(sh,b'set -o\r')
+        assert b'prompt_friendly' not in raw and b'@box ' not in raw,('prompt-plain-root-explicit-option',raw)
+        print('ok prompt-plain-root-explicit-option',flush=True)
+    finally:assert sh.close()
+    assert not bad,bad
+
+
 def identity(binary,home,library):
     """The host account wins; fallback is still useful for an unmapped uid."""
     empty=home/'nobin';empty.mkdir()
@@ -320,6 +373,10 @@ def cost(binary,home):
 
 if __name__=='__main__':
     binary=Path(sys.argv[1]).resolve()
+    if '--plain-only' in sys.argv:
+        with tempfile.TemporaryDirectory(prefix='prompt-plain-') as temp:
+            home=Path(temp);plain_default(binary,home,build_euid_fixture(home))
+        sys.exit(0)
     if '--slash-home-only' in sys.argv:
         with tempfile.TemporaryDirectory(prefix='prompt-slash-home-') as temp:slash_home(binary,Path(temp))
         sys.exit(0)
@@ -345,6 +402,7 @@ if __name__=='__main__':
     with tempfile.TemporaryDirectory(prefix='prompt-slash-home-') as temp:slash_home(binary,Path(temp))
     with tempfile.TemporaryDirectory(prefix='sh32-laws-') as temp: laws(binary,Path(temp))
     with tempfile.TemporaryDirectory(prefix='prompt-identity-') as temp:identity(binary,Path(temp),library)
+    with tempfile.TemporaryDirectory(prefix='prompt-plain-') as temp:plain_default(binary,Path(temp),library)
     with tempfile.TemporaryDirectory(prefix='vcs-backoff-') as temp:backoff(binary,Path(temp))
     with tempfile.TemporaryDirectory(prefix='sh32-vcs-') as temp:vcs(binary,Path(temp))
     if '--raw-only' not in sys.argv:
