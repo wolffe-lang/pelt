@@ -211,12 +211,11 @@ fn first_name_line(text: str) -> str {
     ""
 }
 
-/// The prompt's user (pelt#115): `$USER`, else `$LOGNAME`, else
-/// the effective uid's passwd name, else `?`. An empty value names no one.
-fn prompt_user_pick(user: str, logname: str, passwd: str) -> str {
+/// Prefer the effective uid's account to inherited display names.
+fn prompt_user_pick(user: str, logname: str, account: str) -> str {
+    if account.len > 0 { return account }
     if user.len > 0 { return user }
     if logname.len > 0 { return logname }
-    if passwd.len > 0 { return passwd }
     "?"
 }
 
@@ -229,18 +228,26 @@ fn prompt_host_pick(env: str, node: str, etc: str) -> str {
     etc
 }
 
-/// The prompt's user, from the environment or, once, from /etc/passwd.
+/// Minimal systems can answer from passwd alone. Where accounts are kept
+/// elsewhere, ask the system's id for this uid once, with the same bound as
+/// the other prompt probes. Do not run an id supplied by the shell's PATH.
+fn prompt_account(uid: int) -> str {
+    if uid < 0 { return "" }
+    let local = passwd_name(fs_read_text("/etc/passwd") else "", uid)
+    if local.len > 0 { return local }
+    let exe = completion_exe("id", "/usr/bin:/bin")
+    if exe.len == 0 { return "" }
+    let (ok, value) = prompt_probe(exe, ["-nu", "{uid}"], os_clock_ns() + 50000000)
+    if ok { return value.trim() }
+    ""
+}
+
 fn prompt_user(mut sh: Sh) -> str {
-    let user = sh.vals["USER"] else ""
-    let logname = sh.vals["LOGNAME"] else ""
-    if user.len == 0 && logname.len == 0 && !sh.prompt_passwd_read {
-        sh.prompt_passwd_read = true
-        let uid = os_euid() else -1
-        if uid >= 0 {
-            sh.prompt_passwd = passwd_name(fs_read_text("/etc/passwd") else "", uid)
-        }
+    if !sh.prompt_account_read {
+        sh.prompt_account_read = true
+        sh.prompt_account = prompt_account(os_euid() else -1)
     }
-    prompt_user_pick(user, logname, sh.prompt_passwd)
+    prompt_user_pick(sh.vals["USER"] else "", sh.vals["LOGNAME"] else "", sh.prompt_account)
 }
 
 fn prompt_prepare(mut sh: Sh, first: bool) {

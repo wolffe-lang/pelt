@@ -608,7 +608,7 @@ def tty_has_prompt(screen, prompt):
             and not "".join(row[screen.c:]).strip())
 
 
-def run(argv, keys_path, meta, expect=None, argv0=None, editor_ready=None, tty_prompt=None):
+def run(argv, keys_path, meta, expect=None, argv0=None, editor_ready=None, tty_prompt=None, fixture_env=None):
     """Run one session. `expect` (a parsed oracle transcript) switches
     from quiet-based to prompt-based pacing. `argv0`, when given, is the
     name the program `argv[0]` is invoked by (pelt's `invocation`).
@@ -630,6 +630,7 @@ def run(argv, keys_path, meta, expect=None, argv0=None, editor_ready=None, tty_p
         for kv in meta.get("env", "").split():
             k, _, v = kv.partition("=")
             env[k] = v.replace("\\s", " ")
+        env.update(fixture_env or {})
         if meta.get("self") and argv0 is not None:
             env[meta["self"]] = os.path.abspath(argv[0])
         return _session(argv, keystrokes(keys_path), env, work, expect, meta, argv0,

@@ -205,8 +205,9 @@ in [`docs/FRIENDLY.md`](docs/FRIENDLY.md).
 
 **Friendly prompt.** `friendly` enables `prompt_friendly`: a
 fish-shaped user/host/path/status prompt, unless PS1 was explicitly set.
-The user and host come from `USER`, `LOGNAME` and `HOSTNAME`, else from the
-system (the passwd entry, the kernel's node name, `/etc/hostname`).
+The user comes from the effective uid's account, falling back to `USER`
+and `LOGNAME` if no account is found. The host comes from `HOSTNAME` or
+from the system.
 A `prompt_right` function supplies display-only text, bounded to a third
 of the terminal width and hidden below 40 columns or when input overlaps.
 When den is available, one bounded `status --porcelain` probe supplies a
