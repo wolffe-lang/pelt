@@ -211,7 +211,8 @@ system (the passwd entry, the kernel's node name, `/etc/hostname`).
 A `prompt_right` function supplies display-only text, bounded to a third
 of the terminal width and hidden below 40 columns or when input overlaps.
 When den is available, one bounded `status --porcelain` probe supplies a
-cached VCS segment. After two consecutive 50 ms deadline misses in a directory,
+cached VCS segment. A rejected answer replaces an earlier count with
+`[vcs:?]`. After two consecutive 50 ms deadline misses in a directory,
 the probe stops there until a foreground command runs or a primary prompt
 observes a different working directory; there is no timed retry. No hook or probe runs per key or while idle; explicit
 PS1, scripts and POSIX mode keep their existing behavior. See
