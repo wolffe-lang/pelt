@@ -318,14 +318,13 @@ dot too), with Unicode codepoints kept intact. A failed command adds its
 status in brackets; root uses `#`, determined by effective uid, not `USER`.
 The foreground is the terminal default, with a bold nonzero status.
 A narrow terminal elides the left prefix, keeping the directory tail.
-Display identity uses `USER`, else `LOGNAME`, else the effective user id's
-entry in `/etc/passwd`; and `HOSTNAME`, else the kernel's node name (on
-Linux, `/proc/sys/kernel/hostname`), else `/etc/hostname`, else one bounded
-`hostname` invocation. Each falls back to `?`. bash's `\u` and `\h` and
-fish's default prompt take the passwd name and the node name and ignore the
-environment; pelt asks the environment first, so a console or a login can
-name itself. Host identity is cached for the session. These are display
-strings, not authentication information.
+The prompt names the effective uid's account, not a name inherited from a
+previous login. It checks `/etc/passwd`, then tries a bounded lookup with the
+system's `id`. If no account name is available, it uses `USER`, then `LOGNAME`,
+then `?`. For the host it uses `HOSTNAME`, then the kernel's node name (on
+Linux, `/proc/sys/kernel/hostname`), then `/etc/hostname`, then one bounded
+`hostname` invocation, then `?`. The account lookup and host name are cached
+for the session. These are display strings, not authentication information.
 
 **An explicitly set `PS1` is never decorated or replaced.** Environment,
 startup-file and later assignments count, including an empty string or the

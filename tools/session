@@ -30,9 +30,11 @@ usage: tools/session [--bin DIR] [case ...]   (default target/release)
 
 import os
 import sys
+import tempfile
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lib_session as ls  # noqa: E402
+from lib_prompt_fixture import build_euid_fixture, fixture_env
 
 
 def die(msg):
@@ -104,8 +106,16 @@ def main(argv):
         # one pelt writes) is paced by quiet, as it was recorded
         pace = None if meta.get("compare") == "stdout" else ls.parse_tr(want)
         editor, tty_prompt = checker_readiness(meta)
+        # The hand-written prompt screens that set USER=tester measure a
+        # fixed-width display, not the runner's actual effective identity.
+        env = None
+        if meta.get("screen_by") == "hand" and "USER=tester" in meta.get("env", "").split():
+            if display_fixture is None:
+                holder = tempfile.TemporaryDirectory(prefix="pelt-screen-identity-")
+                display_fixture = fixture_env(build_euid_fixture(holder.name))
+            env = display_fixture
         got = ls.run(ls.argv_for(pelt, meta, True), keys, meta, pace, ls.invocation(meta),
-                     editor_ready=editor, tty_prompt=tty_prompt)
+                     editor_ready=editor, tty_prompt=tty_prompt, fixture_env=env)
         if meta.get("compare") == "stdout":
             ok = ls.stdout_and_exit(got) == ls.stdout_and_exit(want)
         else:
