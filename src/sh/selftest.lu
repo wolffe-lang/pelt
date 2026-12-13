@@ -374,9 +374,10 @@ fn want_route(mut bad: List[str], src: str, nounset: bool, want: int, want_enc: 
     let r = copy region t {
         run_turn_fast(sh, src, 1)
     }
-    if r.kind != want || r.enc != want_enc {
+    let enc = replay_text(r.enc)
+    if r.kind != want || enc != want_enc {
         (mut bad).push(
-            "route {escaped(src)}: kind {r.kind} enc {escaped(r.enc)}, want {want} {escaped(want_enc)}",
+            "route {escaped(src)}: kind {r.kind} enc {escaped(enc)}, want {want} {escaped(want_enc)}",
         )
     }
 }

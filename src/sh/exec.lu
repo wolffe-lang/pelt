@@ -965,12 +965,29 @@ const R_FEED: int = 3
 /// `Fast.child`, its status `Fast.stop`, its text the `J` op.
 const R_STOP: int = 4
 
-/// What a simple command run in the shadow state leaves for the real
-/// one: only scalars and one `str`, so that copying it out of the
-/// region costs nothing per command but what is kept
-/// (`[mem.region.copyout]`: every `List` in the copied value would be a
-/// fresh buffer in the root region, which frees nothing; and every
-/// `str`, even an empty one, is made there anew: 16 bytes).
+/// An empty replay must have no string field to promote: copying even
+/// `""` out of a scratch region retains an allocation in the caller.
+enum FastText {
+    Empty,
+    Bytes(str),
+}
+
+fn fast_text(s: str) -> FastText {
+    if s.len == 0 {
+        return FastText.Empty
+    }
+    FastText.Bytes(s)
+}
+
+fn replay_text(enc: FastText) -> str {
+    match enc {
+        Empty => "",
+        Bytes(s) => s,
+    }
+}
+
+/// What a simple command run in the shadow leaves for the real state:
+/// scalars and replay text only when there is something to replay.
 struct Fast {
     kind: int,
     /// The readonly status route, observed only by the corpus test driver.
@@ -982,7 +999,7 @@ struct Fast {
     /// the command wrote to the open capture (a substitution's body):
     /// its text, or when the bytes are not UTF-8 (`raw`) the bytes in
     /// hex.
-    enc: str,
+    enc: FastText,
     reads: int,
     /// The signal that ended the program, or 0: said by the real state
     /// (`commit_fast`), since the shadow writes no diagnostic.
@@ -1009,7 +1026,7 @@ fn slow() -> Fast {
         kind: R_SLOW,
         status_route: false,
         status: 0,
-        enc: "",
+        enc: fast_text(""),
         reads: 0,
         sig: 0,
         child: -1,
@@ -1178,11 +1195,11 @@ fn take_deferred(mut t: Sh, mut enc: Buf) {
 
 /// `enc` as the `str` a `Fast` carries: the empty literal when there is
 /// nothing, so the copy out of the region has nothing to make.
-fn enc_text(enc: Buf) -> str {
+fn enc_text(enc: Buf) -> FastText {
     if enc.b.len == 0 {
-        return ""
+        return fast_text("")
     }
-    text(enc)
+    fast_text(text(enc))
 }
 
 /// One write for the real state onto `enc`: `op` (`=` assign, `L` a
@@ -1773,7 +1790,7 @@ fn fast_shadow(sh: Sh, a: Ast, n: int, nowait: bool, bg: bool, mut t: Sh) -> Fas
             if !own && !bg {
                 var h = buf()
                 put_op(mut h, 'H', cmd, path)
-                r.enc = r.enc + text(h)
+                r.enc = fast_text(replay_text(r.enc) + text(h))
             }
         }
     }
@@ -1882,7 +1899,7 @@ fn fast_shadow(sh: Sh, a: Ast, n: int, nowait: bool, bg: bool, mut t: Sh) -> Fas
         r.stop = stop
         var jt = buf()
         put_op(mut jt, 'J', node_text(a, n), "")
-        r.enc = r.enc + text(jt)
+        r.enc = fast_text(replay_text(r.enc) + text(jt))
     }
     if got.len > 0 {
         set_out(mut r, got)
@@ -1930,13 +1947,14 @@ fn drain_to(r: int, mut got: List[byte]) {
 /// The capture's bytes into the result: as text when they are UTF-8,
 /// else as hex (`raw`), so that the real state gets the very bytes.
 fn set_out(mut r: Fast, b: List[byte]) {
-    r.out_at = r.enc.len
+    let prefix = replay_text(r.enc)
+    r.out_at = prefix.len
     let s = str_from_utf8(b) else |_| {
-        r.enc = r.enc + hex_of(b)
+        r.enc = fast_text(prefix + hex_of(b))
         r.raw = true
         return
     }
-    r.enc = r.enc + s
+    r.enc = fast_text(prefix + s)
 }
 
 fn hex_of(b: List[byte]) -> str {
@@ -2005,7 +2023,8 @@ fn nul_at(s: str, from: int) -> int {
 /// handle, and its status.
 fn commit_fast(mut sh: Sh, r: Fast) -> int {
     sh.dir_reads += r.reads
-    var ops_end = r.enc.len
+    let enc = replay_text(r.enc)
+    var ops_end = enc.len
     if r.out_at >= 0 {
         ops_end = r.out_at
         // straight into the innermost capture, the only one the command
@@ -2014,14 +2033,14 @@ fn commit_fast(mut sh: Sh, r: Fast) -> int {
         flush(mut sh)
         var k = r.out_at
         if r.raw {
-            while k + 1 < r.enc.len {
-                let v = hex_val(byte_at(r.enc, k)) * 16 + hex_val(byte_at(r.enc, k + 1))
+            while k + 1 < enc.len {
+                let v = hex_val(byte_at(enc, k)) * 16 + hex_val(byte_at(enc, k + 1))
                 (mut sh.cap_data).push(v as byte)
                 k += 2
             }
         } else {
-            while k < r.enc.len {
-                (mut sh.cap_data).push(byte_at(r.enc, k) as byte)
+            while k < enc.len {
+                (mut sh.cap_data).push(byte_at(enc, k) as byte)
                 k += 1
             }
         }
@@ -2034,17 +2053,17 @@ fn commit_fast(mut sh: Sh, r: Fast) -> int {
     var at = 0
     var jtext = ""
     while at < ops_end {
-        let op = byte_at(r.enc, at)
-        let z = nul_at(r.enc, at + 1)
-        let z2 = nul_at(r.enc, z + 1)
-        let name = r.enc[at + 1..z]
+        let op = byte_at(enc, at)
+        let z = nul_at(enc, at + 1)
+        let z2 = nul_at(enc, z + 1)
+        let name = enc[at + 1..z]
         if op == 74 {
             jtext = name
         } else if op == 76 {
             local_push(mut sh, name)
         } else if op == 72 {
-            hash_put(mut sh, name, r.enc[z + 1..z2])
-        } else if !set_var(mut sh, name, r.enc[z + 1..z2]) {
+            hash_put(mut sh, name, enc[z + 1..z2])
+        } else if !set_var(mut sh, name, enc[z + 1..z2]) {
             fatal(mut sh, "{name}: is read-only", 2)
             return 2
         }
