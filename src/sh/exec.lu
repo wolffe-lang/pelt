@@ -974,7 +974,7 @@ enum FastText {
 
 fn fast_text(s: str) -> FastText {
     if s.len == 0 {
-        return FastText.Empty
+        return FastText.Bytes(s)
     }
     FastText.Bytes(s)
 }
