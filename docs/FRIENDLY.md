@@ -364,9 +364,10 @@ rejected. It shows `[vcs:clean]` or
 `[vcs:N]`, the number of nonempty porcelain rows, not a branch name or a
 count of individual file operations. Collection has a 50 ms deadline and
 32 KiB cap. A late, failed, oversized or invalid-UTF-8 answer is rejected;
-the last same-directory value is shown dimmed instead. A directory change
-invalidates that value. No provider or no successful answer means no
-segment. There is no background process or idle cache refresh. Process
+after a previous successful answer in that directory, `[vcs:?]` replaces
+its count until another answer is accepted. The marker is text, even with
+highlighting off. A directory change clears it. No provider or no successful
+answer in that directory means no segment. There is no background process or idle cache refresh. Process
 startup and cleanup can add wall time beyond the collection deadline.
 
 These features require all three standard descriptors to be terminals.
