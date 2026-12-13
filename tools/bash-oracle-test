@@ -6,6 +6,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import resource
 import subprocess
 import sys
 import tempfile
@@ -280,6 +281,7 @@ def main():
     methods = ("digest", "mode", "missing", "manifest", "timeout", "files", "census", "ledger")
     print("bash-oracle-test: " + ("portable controls and real image integration" if args.image else
                                   "portable controls only; real oracle not run"), flush=True)
+    started_all = time.monotonic()
     fails = []
     for name, method in zip(LEAVES, methods):
         if args.leaves and name not in args.leaves:
@@ -293,6 +295,13 @@ def main():
         else:
             print(f"PASS {name} ({time.monotonic() - started:.3f}s)", flush=True)
     print("BASH-ORACLE-LEAF-FAILURES " + (" ".join(fails) if fails else "none"), flush=True)
+    parent = resource.getrusage(resource.RUSAGE_SELF)
+    children = resource.getrusage(resource.RUSAGE_CHILDREN)
+    unit = "B" if sys.platform == "darwin" else "KiB"
+    print(f"BASH-ORACLE-RESOURCES wall={time.monotonic() - started_all:.3f}s "
+          f"parent-user={parent.ru_utime:.3f}s parent-system={parent.ru_stime:.3f}s "
+          f"child-user={children.ru_utime:.3f}s child-system={children.ru_stime:.3f}s "
+          f"parent-peak={parent.ru_maxrss}{unit} child-peak={children.ru_maxrss}{unit}", flush=True)
     return bool(fails)
 
 

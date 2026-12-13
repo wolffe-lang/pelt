@@ -8,6 +8,7 @@ import resource
 import shutil
 import sys
 import tempfile
+import time
 
 TOOLS = Path(__file__).resolve().parent
 sys.path.insert(0, str(TOOLS))
@@ -158,6 +159,7 @@ def timeout_control(command, work, env):
 
 
 def main(action, image):
+    started = time.monotonic()
     resource.setrlimit(resource.RLIMIT_FSIZE, (2 * 1024 * 1024, 2 * 1024 * 1024))
     pin = load_json(DATA / "ORACLE")
     if pin["schema"] != 1:
@@ -187,6 +189,12 @@ def main(action, image):
                        and controlled["ready"]["stdout_hex"] == ready)
         elif action != "verify":
             raise Refused("unknown action")
+        parent = resource.getrusage(resource.RUSAGE_SELF)
+        children = resource.getrusage(resource.RUSAGE_CHILDREN)
+        report["resources"] = {"wall_s": time.monotonic() - started,
+                               "parent_user_s": parent.ru_utime, "parent_system_s": parent.ru_stime,
+                               "child_user_s": children.ru_utime, "child_system_s": children.ru_stime,
+                               "parent_peak_kib": parent.ru_maxrss, "child_peak_kib": children.ru_maxrss}
         print(json.dumps(report, sort_keys=True), flush=True)
         return int(red)
 
