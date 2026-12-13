@@ -6,6 +6,11 @@ change, in the history at c34932e) and in the README's status.
 
 ## Unreleased
 
+- **`abbr` accepts common fish-style commands.** Use `abbr gs git status`
+  or `abbr --add gs git status`, `abbr --erase` to remove a name,
+  `abbr --list` for names only, and `abbr --show` or bare `abbr` to print
+  commands ready to paste back. The original forms and the saved file
+  format are unchanged.
 - **Bare `LINENO` in arithmetic reads the current line.** `$((LINENO))`
   now agrees with `$(($LINENO))` rather than reading an absent table
   entry as zero. Functions and assignments retain the same bash-like
