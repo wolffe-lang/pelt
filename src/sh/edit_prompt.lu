@@ -158,7 +158,7 @@ fn prompt_vcs_result(
     if !ok || now > deadline {
         return PromptVcs {
             cwd: cwd,
-            value: if old.cwd == cwd && old.value.len > 0 then "[vcs:?]" else "",
+            value: if old.cwd == cwd then old.value else "",
             stale: true,
             deadline: deadline,
             misses: if now > deadline then (if old.cwd == cwd then old.misses + 1 else 1) else 0,
