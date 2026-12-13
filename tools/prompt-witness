@@ -214,44 +214,38 @@ def backoff(binary,home):
                    'read -r mode < mode\n'
                    'case $mode in slow) exec sleep 0.2;; dirty) printf "?? file\\n";; esac\n')
     den.chmod(0o755)
-    for name,mode in [('slow','slow'),('fast','dirty'),('reset','dirty'),('stale','dirty')]:
-        d=home/name;d.mkdir();(d/'mode').write_text(mode)
     (home/'mode').write_text('dirty')
     def calls(d):return len((d/'calls').read_bytes()) if (d/'calls').exists() else 0
-    def step(sh,keys):
+    def turn(sh,keys):
         old=len(sh.data['tty']);sh.type(keys)
-        sh.until(lambda: MARK in sh.data['tty'][old:])
+        sh.until(lambda: b'\x1b[0m'+MARK in sh.data['tty'][old:])
         colour.settled(sh,.02)
         return sh.data['tty'][old:]
+    bad=[]
     def row(name,ok,detail):
         print(('ok ' if ok else 'FAIL ')+name+' '+str(detail),flush=True)
-        assert ok,(name,detail)
-    sh=ready(binary,home,env={'PATH':str(bindir)+':/usr/bin:/bin'})
+        if not ok:bad.append(name)
+    sh=ready(binary,home,env={'PATH':str(bindir)+':/usr/bin:/bin','SHELL':'/bin/sh'})
     try:
-        slow=home/'slow';fast=home/'fast';reset=home/'reset';stale=home/'stale'
-        step(sh,b'cd slow\r');row('prompt-vcs-backoff-first',calls(slow)==1,calls(slow))
-        step(sh,b'true\r');row('prompt-vcs-backoff-second',calls(slow)==2,calls(slow))
-        raw=step(sh,b'true\r')
-        row('prompt-vcs-backoff-third',calls(slow)==2 and b'[vcs:' not in raw,(calls(slow),raw))
-        for _ in range(4):step(sh,b'true\r')
-        row('prompt-vcs-backoff-stays',calls(slow)==2,calls(slow))
-        step(sh,b'cd ../fast\r')
-        for _ in range(4):
-            raw=step(sh,b'true\r');assert b'[vcs:1]' in raw,raw
-        row('prompt-vcs-backoff-fast',calls(fast)==5,calls(fast))
-        step(sh,b'cd ../slow\r')
-        row('prompt-vcs-backoff-cd',calls(slow)==3,calls(slow))
-        step(sh,b'cd ../reset\r')
-        (reset/'mode').write_text('slow');step(sh,b'true\r')
-        (reset/'mode').write_text('dirty');raw=step(sh,b'true\r')
-        assert b'[vcs:1]' in raw,raw
-        (reset/'mode').write_text('slow');step(sh,b'true\r');step(sh,b'true\r');step(sh,b'true\r')
-        row('prompt-vcs-backoff-reset',calls(reset)==5,calls(reset))
-        step(sh,b'cd ../stale\r')
-        (stale/'mode').write_text('slow');step(sh,b'true\r');step(sh,b'true\r')
-        raw=step(sh,b'true\r')
-        row('prompt-vcs-backoff-stale',calls(stale)==3 and b'\x1b[0;2m [vcs:1]' in raw,(calls(stale),raw))
+        for case,command in [('foreground',b':\r'),('compound',b'{ :; }\r')]:
+            work=home/case;work.mkdir();mode=work/'mode';mode.write_text('dirty')
+            raw=turn(sh,('cd "'+str(work)+'"\r').encode())
+            assert b'[vcs:1]' in raw,raw
+            mode.write_text('slow')
+            turn(sh,b'\r');turn(sh,b'\r')
+            assert calls(work)==3,('two probes on empty Enter',case,calls(work))
+            mode.write_text('clean')
+            turn(sh,b'\r');turn(sh,b'  # no command\r')
+            turn(sh,b': &\r');turn(sh,b'\x03')
+            colour.acknowledged(sh)
+            row('prompt-vcs-backoff-idle-'+case,calls(work)==3,calls(work))
+            raw=turn(sh,command)
+            row('prompt-vcs-backoff-'+case,calls(work)==4 and b'[vcs:clean]' in raw,(calls(work),raw))
+        work=home/'elsewhere';work.mkdir();(work/'mode').write_text('slow')
+        raw=turn(sh,b'cd ../elsewhere\r')
+        row('prompt-vcs-backoff-directory',calls(work)==1 and b'[vcs:' not in raw,(calls(work),raw))
     finally:assert sh.close()
+    assert not bad,bad
 
 def cost(binary,home):
     metrics=[]
