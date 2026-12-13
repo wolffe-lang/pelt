@@ -337,8 +337,7 @@ prompts get no hint. Script diagnostics retain their line location.
 With `friendly` and `prompt_friendly`, an unset-at-start `PS1` gets a
 fish-shaped `user@host path> ` prompt. The home directory is `~` unless
 `HOME` is empty or `/`. Intermediate directory components shorten to their
-first character (a hidden component keeps its
-dot too), with Unicode codepoints kept intact. A failed command adds its
+first character (a hidden component keeps its dot too), with Unicode codepoints kept intact. A failed command adds its
 status in brackets; root uses `#`, determined by effective uid, not `USER`.
 The foreground is the terminal default, with a bold nonzero status.
 A narrow terminal elides the left prefix, keeping the directory tail.
@@ -383,18 +382,19 @@ If an executable `den` is on PATH, the friendly prompt runs it directly as
 `den status --porcelain` once per primary prompt until it misses two deadlines
 in a row in the same directory. It then stops starting the probe there until
 a foreground command runs or a primary prompt observes a different working
-directory. Empty Enter and redraws do not re-arm it. There is no timed retry. A completion
-within the deadline resets the consecutive-miss count, even if its answer is
-rejected. It shows `[vcs:clean]` or
+directory. Empty Enter and redraws do not re-arm it. There is no timed retry.
+A completion within the deadline resets the consecutive-miss count, even if
+its answer is rejected. It shows `[vcs:clean]` or
 `[vcs:N]`, the number of nonempty porcelain rows, not a branch name or a
 count of individual file operations. Collection has a 50 ms deadline and
 32 KiB cap. A late, failed, oversized or invalid-UTF-8 answer is rejected;
 after a previous successful answer in that directory, `[vcs:?]` replaces
 its count until another answer is accepted. The marker is text, even with
 highlighting off. A directory change clears it. No provider or no successful
-answer in that directory means no segment. There is no background process or idle cache refresh. Process
-startup and cleanup can add wall time beyond the collection deadline.
+answer in that directory means no segment. There is no background process or
+idle cache refresh. Process startup and cleanup can add wall time beyond the
+collection deadline.
 
 These features require all three standard descriptors to be terminals.
 Scripts, `-c`, pipes, `--posix`, `TERM=dumb`, and an explicitly set `PS1`
-keep their existing prompt behavior.
+do not use the friendly prompt.
