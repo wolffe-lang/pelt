@@ -1,17 +1,20 @@
 #!/usr/bin/env python3
 """Friendly prompt raw-byte, storage, refresh, gate and strict cost laws."""
 from pathlib import Path
-import fcntl,importlib.machinery,importlib.util,json,os,statistics,struct,subprocess,sys,tempfile,termios,time
+import fcntl,importlib.machinery,importlib.util,json,os,pwd,statistics,struct,subprocess,sys,tempfile,termios,time
 ROOT=Path(__file__).resolve().parents[1];sys.path.insert(0,str(ROOT/'tools'))
 from lib_shadow import Shell,idle_snapshot
+from lib_prompt_fixture import build_euid_fixture,fixture_env
 loader=importlib.machinery.SourceFileLoader('prompt_colour',str(ROOT/'tools/colour-witness'))
 spec=importlib.util.spec_from_loader(loader.name,loader);colour=importlib.util.module_from_spec(spec);loader.exec_module(colour)
 step=colour.step
 MARK=b'# ' if os.geteuid()==0 else b'> '
-def ready(binary,home,cols=80,env=None,args=(),thp=False):
-    values={'PS1':None,'USER':'tester','HOSTNAME':'box.example','COLUMNS':None,'TERM':'xterm-256color'}
+DISPLAY_FIXTURE={}
+def ready(binary,home,cols=80,env=None,args=(),thp=False,fixture=None,mark=None):
+    values={'PS1':None,'USER':'tester','HOSTNAME':'box.example','COLUMNS':None,'TERM':'xterm-256color','SHELL':'/bin/sh'}
+    values.update(DISPLAY_FIXTURE if fixture is None else fixture)
     values.update(env or {})
-    marker=MARK if values['PS1'] is None and '--posix' not in args and values['TERM']!='dumb' else (values['PS1'] or '$ ').encode()
+    marker=(MARK if mark is None else mark) if values['PS1'] is None and '--posix' not in args and values['TERM']!='dumb' else (values['PS1'] or '$ ').encode()
     sh=Shell(binary,home,['-o','friendly',*args],tty_out=True,cols=cols,env_overrides=values,ready_marker=marker,disable_thp=thp)
     colour.settled(sh);step(sh,b'\x0c')
     return sh
@@ -123,44 +126,32 @@ def laws(binary,home):
         assert p.returncode==0 and p.stdout==b'gate\n' and p.stderr==b'',('prompt-noninteractive',p)
     print('ok prompt-PS1-precedence/environment/empty/gates/history',flush=True)
 
-def passwd_name(uid):
-    """The name /etc/passwd gives `uid` (its first entry with that third field), or None."""
-    try:
-        with open('/etc/passwd',encoding='utf-8',errors='replace') as fh:
-            for line in fh:
-                f=line.rstrip('\n').split(':')
-                if len(f)>=3 and f[2]==str(uid) and f[0]:return f[0]
-    except OSError:pass
-    return None
-
-def identity(binary,home):
-    """pelt#115: the prompt's user and host when the environment does not name them. The user is
-    $USER, else $LOGNAME, else the effective uid's passwd entry, else ?; the host is $HOSTNAME,
-    else the kernel's node name, else /etc/hostname, else the `hostname` probe, else ?. PATH names
-    an empty directory, so no `hostname` program answers."""
+def identity(binary,home,library):
+    """The host account wins; fallback is still useful for an unmapped uid."""
     empty=home/'nobin';empty.mkdir()
-    linux=sys.platform.startswith('linux')
-    name=passwd_name(os.geteuid())
-    node=os.uname().nodename.split('.')[0]
-    if linux:
-        import pwd
-        assert name and name==pwd.getpwuid(os.geteuid()).pw_name,('prompt-identity-passwd-entry',name)
-        assert node,'prompt-identity-node-name'
-    # macOS has no /proc and keeps accounts outside /etc/passwd: there the fallbacks end at `?`
-    user=name or '?'
-    host=node if linux else '?'
+    node=os.uname().nodename.split('.')[0] if sys.platform.startswith('linux') else '?'
     bare={'USER':None,'LOGNAME':None,'HOSTNAME':None,'PATH':str(empty),'TERM':'linux'}
-    rows=[
-        ('prompt-user-passwd',{**bare,'HOSTNAME':'box'},user+'@box '),
-        ('prompt-user-USER',{**bare,'USER':'envuser','LOGNAME':'envlog','HOSTNAME':'box'},'envuser@box '),
-        ('prompt-user-LOGNAME',{**bare,'LOGNAME':'envlog','HOSTNAME':'box'},'envlog@box '),
-        ('prompt-host-node',{**bare,'USER':'tester'},'tester@'+host+' '),
-        ('prompt-host-HOSTNAME',{**bare,'USER':'tester','HOSTNAME':'envhost.example'},'tester@envhost '),
-        ('prompt-identity-bare',{**bare,'HOME':'/'},user+'@'+host+' '),
+    unknown=fixture_env(library)
+    root=fixture_env(library,'root')
+    stale={**bare,'USER':'olduser','LOGNAME':'oldlogin','HOSTNAME':'box'}
+    cases=[
+        ('prompt-user-effective-root',stale,'root@box ',root,b'# '),
+        ('prompt-user-USER',{**stale,'USER':'envuser'},'envuser@box ',unknown,b'> '),
+        ('prompt-user-LOGNAME',{**bare,'LOGNAME':'envlog','HOSTNAME':'box'},'envlog@box ',unknown,b'> '),
+        ('prompt-host-node',{**bare,'USER':'tester'},'tester@'+node+' ',unknown,b'> '),
+        ('prompt-host-HOSTNAME',{**bare,'USER':'tester','HOSTNAME':'envhost.example'},'tester@envhost ',unknown,b'> '),
+        ('prompt-identity-bare',{**bare,'HOME':'/'},'?@'+node+' ',unknown,b'> '),
     ]
+    try:
+        name=pwd.getpwuid(os.geteuid()).pw_name
+    except KeyError:
+        print('SKIP prompt-user-effective-account host uid has no account',flush=True)
+    else:
+        cases.append(('prompt-user-effective-account',stale,name+'@box ',{},
+                      b'# ' if os.geteuid()==0 else b'> '))
     bad=[]
-    for row,env,want in rows:
-        sh=ready(binary,home,env=env)
+    for row,env,want,mock,mark in cases:
+        sh=ready(binary,home,cols=200,env=env,fixture=mock,mark=mark)
         try:
             raw=sh.data['tty']
             ok=b'\x1b[0m'+want.encode() in raw
@@ -168,7 +159,6 @@ def identity(binary,home):
             if not ok:bad.append(row)
         finally:assert sh.close()
     assert not bad,bad
-    print('ok prompt-identity user',repr(user),'host',repr(host),flush=True)
 
 def vcs(binary,home):
     bindir=home/'bin';bindir.mkdir()
@@ -308,14 +298,20 @@ if __name__=='__main__':
         with tempfile.TemporaryDirectory(prefix='vcs-backoff-') as temp:backoff(binary,Path(temp))
         sys.exit(0)
     if '--identity-only' in sys.argv:
-        with tempfile.TemporaryDirectory(prefix='sh37-identity-') as temp:identity(binary,Path(temp))
+        with tempfile.TemporaryDirectory(prefix='prompt-identity-') as temp:
+            home=Path(temp);identity(binary,home,build_euid_fixture(home))
         sys.exit(0)
+    # The remaining cases measure prompt layout, not the host account's width.
+    display=tempfile.TemporaryDirectory(prefix='prompt-display-')
+    library=build_euid_fixture(display.name)
+    DISPLAY_FIXTURE=fixture_env(library)
+    MARK=b'> '
     from lib_probe import witness
     witness(binary, ready, step)
     if '--probe-only' in sys.argv:sys.exit(0)
     with tempfile.TemporaryDirectory(prefix='sh32b-home-') as temp:home_aliases(binary,Path(temp))
     with tempfile.TemporaryDirectory(prefix='sh32-laws-') as temp: laws(binary,Path(temp))
-    with tempfile.TemporaryDirectory(prefix='sh37-identity-') as temp:identity(binary,Path(temp))
+    with tempfile.TemporaryDirectory(prefix='prompt-identity-') as temp:identity(binary,Path(temp),library)
     with tempfile.TemporaryDirectory(prefix='vcs-backoff-') as temp:backoff(binary,Path(temp))
     with tempfile.TemporaryDirectory(prefix='sh32-vcs-') as temp:vcs(binary,Path(temp))
     if '--raw-only' not in sys.argv:

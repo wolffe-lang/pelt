@@ -157,10 +157,14 @@ fn want_prompt_identity(mut bad: List[str]) {
         passwd_name("", 0) != "" {
         (mut bad).push("prompt-user-passwd-entry")
     }
-    if prompt_user_pick("u", "l", "p") != "u" { (mut bad).push("prompt-user-USER-first") }
-    if prompt_user_pick("", "l", "p") != "l" { (mut bad).push("prompt-user-LOGNAME-second") }
-    if prompt_user_pick("", "", "p") != "p" { (mut bad).push("prompt-user-passwd-third") }
-    if prompt_user_pick("", "", "") != "?" { (mut bad).push("prompt-user-unknown-last") }
+    if prompt_user_pick("alice", "alice", passwd_name(passwd, 0)) != "root" {
+        (mut bad).push("prompt-user-passwd-precedence")
+    }
+    if prompt_user_pick("alice", "login", "") != "alice" ||
+        prompt_user_pick("", "login", "") != "login" ||
+        prompt_user_pick("", "", "") != "?" {
+        (mut bad).push("prompt-user-environment-fallback")
+    }
     if first_name_line("node\n") != "node" ||
         first_name_line("# hostname(5)\n\n  box.example  \nother\n") != "box.example" ||
         first_name_line("\n# only a comment\n") != "" ||
