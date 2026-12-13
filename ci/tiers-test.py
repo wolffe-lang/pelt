@@ -93,6 +93,10 @@ ci/tiers-test.py, cut to pelt). python3, git and bash only.
       say no to a plan job without the step, to one whose step lacks the
       gate, and to one that runs it after the plan.
 
+  T22 the gauntlet adds the real default-bash gate once on Linux x86-64,
+      after the existing steps. The check refuses a missing, duplicated,
+      misplaced or made-optional step.
+
 Exit 0 when every check passes, 1 otherwise.
 """
 import json
@@ -1393,6 +1397,36 @@ say(not surface and surface_says_no,
     "T21 the plan job runs the bash surface contracts (python3 -I tools/contract-test), gated as the status census "
     "step, after it and before the plan%s%s" % ((": " + "; ".join(surface)) if surface else "",
                                                 "" if surface_says_no else "; the check does not say no to a plan job without it"))
+
+BASH_ORACLE_STEP = """      - name: the default-bash oracle and accounting gate
+        if: ${{ matrix.os == 'ubuntu-24.04' && matrix.tier == 'native' && !cancelled() }}
+        timeout-minutes: 5
+        run: tools/bash-oracle-ci
+"""
+
+
+def bash_oracle_step_problems(gauntlet):
+    name = BASH_ORACLE_STEP.splitlines()[0]
+    if gauntlet.count(name + "\n") != 1:
+        return ["expected exactly one default-bash oracle step"]
+    if not gauntlet.rstrip().endswith(BASH_ORACLE_STEP.rstrip()):
+        return ["the gate must run last, as a required Linux x86-64 native step"]
+    return []
+
+
+_oracle_previous = "      - name: a previous gauntlet step\n        run: tools/previous\n"
+_oracle_bad = BASH_ORACLE_STEP.replace("        timeout-minutes: 5", "        continue-on-error: true")
+_oracle_none = (not bash_oracle_step_problems(_oracle_previous + BASH_ORACLE_STEP)
+                and bash_oracle_step_problems(_oracle_previous)
+                and bash_oracle_step_problems(BASH_ORACLE_STEP * 2)
+                and bash_oracle_step_problems(BASH_ORACLE_STEP + _oracle_previous)
+                and bash_oracle_step_problems(_oracle_bad)
+                and bash_oracle_step_problems(BASH_ORACLE_STEP.replace("ubuntu-24.04", "macos-latest")))
+_oracle_problems = bash_oracle_step_problems(blocks["gauntlet"])
+say(not _oracle_problems and _oracle_none,
+    "T22 the gauntlet runs the required default-bash gate once on Linux x86-64 native, last"
+    + ((": " + "; ".join(_oracle_problems)) if _oracle_problems else "")
+    + ("" if _oracle_none else "; a damaged gate was accepted"))
 
 print("tiers-test: %s" % ("PASS" if fails == 0 else "FAIL (%d)" % fails))
 sys.exit(1 if fails else 0)
