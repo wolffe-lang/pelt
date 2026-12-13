@@ -111,7 +111,7 @@ class Row:
         ready = restored = False
         status = None
         try:
-            before = termios.tcgetattr(slave)
+            before = lib_session._lmode(slave)
             fcntl.ioctl(slave, termios.TIOCSWINSZ, struct.pack("HHHH", 24, 80, 0, 0))
             screen = lib_session.Screen(80, 24)
             with subprocess.Popen([argv0 or str(self.pelt), *args], executable=self.pelt,
@@ -140,7 +140,7 @@ class Row:
                     while child.poll() is None and time.monotonic() < deadline:
                         pump(0.05)
                         if (lib_session.tty_has_prompt(screen, prompt)
-                                and not termios.tcgetattr(slave)[3] & termios.ICANON):
+                                and not termios.tcgetattr(master)[3] & termios.ICANON):
                             ready = True
                             os.write(master, b"set +o; printf 'ready\\n'; exit\r")
                             break
@@ -149,7 +149,7 @@ class Row:
                         pump(0.05)
                     status = child.poll()
                     pump(0)
-                    restored = termios.tcgetattr(slave) == before
+                    restored = before is not None and lib_session.term_lmode(master, slave) == before
                 finally:
                     if child.poll() is None:
                         child.kill()
@@ -292,7 +292,7 @@ def main():
             print(f"CASE {name}", flush=True)
             try:
                 test(row)
-            except (OSError, subprocess.TimeoutExpired) as error:
+            except (OSError, termios.error, subprocess.TimeoutExpired) as error:
                 row.errors.append(str(error))
             if row.errors:
                 failed = True
