@@ -547,5 +547,37 @@
       "status": "planned",
       "depends_on": "bash-core-8"
     }
+  ],
+  "boundaries": [
+    {
+      "id": "loadable-builtins",
+      "disposition": "permanent-omission",
+      "summary": "Loadable GNU C builtins and the GNU builtin module ABI are out of scope."
+    },
+    {
+      "id": "restricted-privileged",
+      "disposition": "permanent-omission",
+      "summary": "Bash restricted and privileged modes are out of scope."
+    },
+    {
+      "id": "undocumented-behavior",
+      "disposition": "not-promised",
+      "summary": "There is no promise about undocumented behavior such as the exact RANDOM stream or associative array traversal order."
+    },
+    {
+      "id": "compat-levels",
+      "disposition": "not-planned",
+      "summary": "Historical bash compatibility levels are not planned."
+    },
+    {
+      "id": "full-readline",
+      "disposition": "not-planned",
+      "summary": "Full Readline compatibility is not planned."
+    },
+    {
+      "id": "automatic-function-import",
+      "disposition": "no-automatic-import",
+      "summary": "Pelt will not automatically import functions from the environment. An explicit opt-in may be considered later."
+    }
   ]
 }

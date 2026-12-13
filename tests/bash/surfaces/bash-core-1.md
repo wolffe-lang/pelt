@@ -17,6 +17,15 @@ This is the first of a series of named, finite surfaces that move pelt toward th
 - **Locale.** The first gates run in the C locale. UTF-8, locale and invalid-byte behaviour is covered separately, and no claim about arbitrary bytes follows from this surface.
 - **Regular expressions.** `=~` and `BASH_REMATCH` are part of the surface, but they complete only after a separate audit of a regular-expression engine. Until that audit passes they stay planned.
 
+## Limits beyond the first surface
+
+- Loadable GNU C builtins and the GNU builtin module ABI are out of scope.
+- Bash restricted and privileged modes are out of scope.
+- There is no promise about undocumented behavior such as the exact RANDOM stream or associative array traversal order.
+- Historical bash compatibility levels are not planned.
+- Full Readline compatibility is not planned.
+- Pelt will not automatically import functions from the environment. An explicit opt-in may be considered later.
+
 ## How the surface is measured
 
 Three reports are published together for each version and none replaces another: a differential corpus recorded against the default-bash oracle, a published ledger of known differences (`docs/BASH-DIFFERENCES.md`), and an executed census number counted from real runs, never from a scanner's forecast. Until those reports exist for a version, no compatibility figure is claimed for it.
