@@ -158,10 +158,6 @@ fn run_main_as(invoked_sh: bool, args: List[str], trace_mode: bool) -> int {
             eprint("pelt: bash subset unavailable when invoked as sh")
             return 2
         }
-        if posix_mode {
-            eprint("pelt: bash subset conflicts with --posix")
-            return 2
-        }
         mode = ShellMode.BashCore1
     }
     let startup = Startup {
