@@ -1,6 +1,5 @@
 """Default-bash recorder primitives, separate from the POSIX recorders."""
 import hashlib
-import os
 from pathlib import Path
 import re
 import stat
@@ -117,7 +116,9 @@ def execute(argv, stdin, directory, env, timeout, effects, *, reap_tree=False):
                 # Even an otherwise successful case may not leave live children.
                 leaked = lib_reap.children() - before
                 if leaked:
-                    lib_reap.end_tree(proc.pid, before)
+                    # The original process has been waited for. Only act on
+                    # descendants now owned by this subreaper, not its old PID.
+                    lib_reap.end_tree(None, before)
                 deadline = time.monotonic() + 2
                 while lib_reap.children() - before:
                     lib_reap.reap_adopted(before)

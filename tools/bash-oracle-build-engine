@@ -1,0 +1,10 @@
+#!/bin/sh
+# Keep engine storage separate from the scratch HOME used by the test tools.
+set -eu
+export HOME=$BASH_ORACLE_ENGINE_HOME
+case "${BASH_ORACLE_BUILD_PARAMS:-0}:$1" in
+    1:run|1:build)
+        subcommand=$1; shift
+        exec "$BASH_ORACLE_BUILD_ENGINE" "$subcommand" --memory=1g --memory-swap=1g "$@" ;;
+    *) exec "$BASH_ORACLE_BUILD_ENGINE" "$@" ;;
+esac

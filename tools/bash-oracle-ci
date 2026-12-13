@@ -1,0 +1,78 @@
+#!/bin/sh
+# Build the existing oracle image and run the additive default-bash gate.
+# --record DIR explicitly captures raw oracle evidence instead of checking it.
+set -eu
+root=$(CDPATH= cd -- "$(dirname "$0")/.." && pwd)
+engine=${ORACLE_ENGINE:-podman}
+archive_name=bash-5.3.20-1-x86_64.pkg.tar.zst
+record=
+case $# in
+  0) ;;
+  2) [ "$1" = --record ] || exit 2; record=$2; mkdir -p "$record" ;;
+  *) echo 'usage: tools/bash-oracle-ci [--record DIRECTORY]' >&2; exit 2 ;;
+esac
+if ! command -v "$engine" >/dev/null 2>&1; then
+    echo "bash-oracle-ci: REFUSED: missing container engine: $engine" >&2
+    exit 2
+fi
+for program in python3 timeout; do
+    if ! command -v "$program" >/dev/null 2>&1; then
+        echo "bash-oracle-ci: REFUSED: missing runner prerequisite: $program" >&2
+        exit 2
+    fi
+done
+scratch_base=${RUNNER_TEMP:-${TMPDIR:-$root/.cache}}
+mkdir -p "$scratch_base"
+scratch=$(mktemp -d "$scratch_base/pelt-bash-oracle.XXXXXXXX")
+base=$(sed -n 's/^FROM //p' "$root/tools/oracle/Containerfile")
+tag=localhost/pelt-bash-oracle:${scratch##*.}
+trap 'rm -rf "$scratch"' EXIT
+export BASH_ORACLE_BUILD_ENGINE="$engine" BASH_ORACLE_ENGINE_HOME="$HOME"
+engine=$root/tools/bash-oracle-build-engine
+export TMPDIR="$scratch"
+mkdir -m 700 "$scratch/home"
+export HOME="$scratch/home" SHELL=/bin/sh
+# Only the wrapper retains the host HOME it needs for engine storage.
+timeout 90 "$engine" pull --platform linux/amd64 "$base"
+printf 'START bash-oracle-image\n'
+status=0
+ORACLE_CACHE="$scratch/cache" ORACLE_PACKAGES="$root/tools/oracle/packages.sha256" \
+    ORACLE_ENGINE="$engine" BASH_ORACLE_BUILD_PARAMS=1 \
+    timeout 150 "$root/tools/oracle-image" "$tag" || status=$?
+printf 'END bash-oracle-image exit=%s\n' "$status"
+[ "$status" -eq 0 ] || exit "$status"
+id=$("$engine" image inspect --format '{{.Id}}' "$tag")
+id=sha256:${id#sha256:}
+set -- "$scratch"/cache/build.*/"$archive_name"
+if [ "$#" -ne 1 ] || [ ! -f "$1" ]; then
+    echo 'bash-oracle-ci: REFUSED: missing uniquely verified package archive' >&2
+    exit 2
+fi
+package=$1
+export ORACLE_ENGINE="$engine"
+printf 'bash-oracle-ci: checked image id %s\n' "$id"
+if [ -n "$record" ]; then
+    printf 'START bash-oracle-verify\n'
+    status=0
+    python3 -I -B "$root/tools/bash-oracle" verify --image "$id" --package "$package" \
+        >"$record/verify.json" || status=$?
+    printf 'END bash-oracle-verify exit=%s\n' "$status"
+    [ "$status" -eq 0 ] || exit "$status"
+    printf 'START bash-oracle-record\n'
+    status=0
+    python3 -I -B "$root/tools/bash-oracle" record --image "$id" --package "$package" \
+        >"$record/record.json" || status=$?
+    printf 'END bash-oracle-record exit=%s\n' "$status"
+    [ "$status" -eq 0 ] || exit "$status"
+    printf 'START bash-oracle-timeout-control\n'
+    status=0
+    python3 -I -B "$root/tools/bash-oracle" timeout-control --image "$id" --package "$package" \
+        >"$record/timeout.json" || status=$?
+    printf 'END bash-oracle-timeout-control exit=%s\n' "$status"
+    exit "$status"
+fi
+printf 'START default-bash-gate\n'
+status=0
+python3 -I -B "$root/tools/bash-oracle-test" --image "$id" --package "$package" || status=$?
+printf 'END default-bash-gate exit=%s\n' "$status"
+exit "$status"

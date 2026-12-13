@@ -46,7 +46,7 @@ def main():
             sys.stderr.buffer.write(result.stderr)
         if result.stdout:
             sys.stdout.buffer.write(result.stdout)
-        if result.returncode and not result.stderr:
+        if result.returncode not in (0, 1) and b"REFUSED" not in result.stderr:
             print(f"bash-oracle: REFUSED: image runner exited {result.returncode}", file=sys.stderr)
         return result.returncode
     except (ValueError, OSError, subprocess.TimeoutExpired) as error:

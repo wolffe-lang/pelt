@@ -12,7 +12,7 @@ import tempfile
 TOOLS = Path(__file__).resolve().parent
 sys.path.insert(0, str(TOOLS))
 
-from lib_bash_accounting import diff_verdict, validate_ledger
+from lib_bash_accounting import check_outcome, diff_verdict, validate_ledger
 from lib_bash_oracle import (Refused, check_stage, checked_path, clean_environment, compare, execute,
                              local_path, require_default, sha256, verify_identity)
 
@@ -134,6 +134,7 @@ def stage_report(action, command, report):
             verdict = "recorded"
         else:
             expected = load_json(checked_path(DATA, case["expectation"]))
+            check_outcome(expected)
             changes = compare(expected, result["outcome"], case["stderr"])
             result["mismatch"] = changes
             try:
@@ -177,7 +178,13 @@ def main(action, image):
         elif action in ("check", "record"):
             red = stage_report(action, command, report)
         elif action == "timeout-control":
-            report.update(timeout_control(command, work, env))
+            controlled = timeout_control(command, work, env)
+            report.update(controlled)
+            ready = b"READY\n".hex()
+            red = not (controlled["blocked"]["timed_out"] and controlled["blocked"]["status"] != 0
+                       and controlled["blocked"]["stdout_hex"] == ready
+                       and not controlled["ready"]["timed_out"] and controlled["ready"]["status"] == 0
+                       and controlled["ready"]["stdout_hex"] == ready)
         elif action != "verify":
             raise Refused("unknown action")
         print(json.dumps(report, sort_keys=True), flush=True)
