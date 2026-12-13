@@ -4,6 +4,8 @@
 
 - Document the first version of a planned, opt-in bash subset, `bash-core-1`: its manifest, its language boundary and a skeleton of the known differences. Every feature is marked planned; nothing pelt does has changed.
 
+- Add a separate pinned default-bash recorder and gate. The first stage tests the recorder only; the POSIX differential and session corpora are unchanged, and no bash-subset feature or executed census score is claimed.
+
 ## 0.1.0 — 2026-12-12
 
 - First 0.1.0 release of the POSIX shell, with the documented compatibility boundaries and named pending cases preserved. See docs/CENSUS.md and docs/CHANGELOG.md for the behavior ledger and development history.
