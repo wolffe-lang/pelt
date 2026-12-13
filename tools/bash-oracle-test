@@ -1,0 +1,300 @@
+#!/usr/bin/env python3
+"""Run the eight C1 leaves. Without --image/--package, run portable controls only."""
+import argparse
+from copy import deepcopy
+import hashlib
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import time
+
+TOOLS = Path(__file__).resolve().parent
+ROOT = TOOLS.parent
+DATA = ROOT / "tests/bash"
+LEAVES = (
+    "bash-oracle-digest", "bash-oracle-mode", "bash-oracle-missing",
+    "bash-manifest-complete", "bash-runner-timeout", "bash-runner-files",
+    "bash-census-accounting", "bash-difference-ledger",
+)
+
+PIN = dict(package="bash 5.3.20-1", version="5.3.20(1)-release",
+           package_sha256="73a67dc509ed4a6dd64e4c7eca2895643f48083940f49431782ce78c4d4619e1",
+           executable_sha256="c14c8f498f3be96f076ceb07d65dba584a86dca3c86b5dce65ed0f6cae73358d")
+
+
+def sha(data):
+    return hashlib.sha256(data).hexdigest()
+
+
+def load(path):
+    return json.loads(path.read_text())
+
+
+def refuses(fn, phrase):
+    try:
+        fn()
+    except (ValueError, RuntimeError) as error:
+        assert phrase in str(error), (phrase, str(error))
+    else:
+        raise AssertionError(f"accepted invalid control: {phrase}")
+
+
+def outcome(text=b"ok\n", files=None, stderr=b""):
+    return dict(status=0, stdout_hex=text.hex(), stderr_hex=stderr.hex(),
+                files=files or {}, timed_out=False)
+
+
+class Checks:
+    def __init__(self, args):
+        self.args = args
+        # Isolated Python does not add this directory to sys.path by itself.
+        sys.path.insert(0, str(TOOLS))
+        import lib_bash_oracle
+        import lib_bash_accounting
+        self.oracle = lib_bash_oracle
+        self.accounting = lib_bash_accounting
+        assert (TOOLS / "bash-oracle").is_file(), "missing entry point tools/bash-oracle"
+
+    def real(self, action):
+        if self.args.image is None:
+            return None
+        argv = [sys.executable, "-I", str(TOOLS / "bash-oracle"), action,
+                "--image", self.args.image, "--package", self.args.package]
+        run = subprocess.run(argv, capture_output=True, timeout=120)
+        print(f"  real {action}: exit={run.returncode}")
+        if run.stderr:
+            print(f"  stderr: {run.stderr.decode(errors='replace').strip()}")
+        if run.stdout:
+            print(f"  raw: {run.stdout.decode(errors='replace').strip()}")
+        assert run.returncode == 0, (action, run.returncode)
+        return json.loads(run.stdout)
+
+    def digest(self):
+        check = self.oracle.verify_identity
+        pin = load(DATA / "ORACLE")
+        assert pin["identity"] == PIN
+        check(pin["identity"], dict(PIN))
+        for key in ("package_sha256", "executable_sha256"):
+            wrong = dict(PIN)
+            wrong[key] = ("1" if PIN[key][0] == "0" else "0") + PIN[key][1:]
+            refuses(lambda: check(PIN, wrong), key)
+        refuses(lambda: check(PIN, dict(PIN, version="5.3.21(1)-release")), "version")
+        refuses(lambda: check(PIN, {k: v for k, v in PIN.items() if k != "package"}), "package")
+        actual = self.real("verify")
+        if actual is not None:
+            assert actual["identity"] == PIN and actual["image"] == self.args.image
+
+    def mode(self):
+        check = self.oracle.require_default
+        assert check(1) == {"posix": False}
+        for injection in ("--posix", "POSIXLY_CORRECT"):
+            print(f"  synthetic effective POSIX on: {injection}")
+            refuses(lambda: check(0), "posix")
+        refuses(lambda: check(2), "mode probe")
+        with tempfile.TemporaryDirectory() as tmp:
+            before = dict(os.environ)
+            try:
+                for name in ("BASH_ENV", "ENV", "SHELLOPTS", "BASHOPTS", "POSIXLY_CORRECT"):
+                    os.environ[name] = "poison"
+                env = self.oracle.clean_environment(Path(tmp))
+                assert env == dict(HOME=tmp, SHELL="/bin/sh", PATH="/usr/bin:/bin", LC_ALL="C", TZ="UTC")
+            finally:
+                os.environ.clear()
+                os.environ.update(before)
+        actual = self.real("smoke")
+        if actual is not None:
+            assert actual["mode_controls"] == {"--posix": "refused", "POSIXLY_CORRECT": "refused"}
+            assert set(actual["executed"]) == {"smoke-script", "smoke-command", "smoke-stream"}
+            for result in actual["executed"].values():
+                assert result["verdict"] == "pass" and result["options"] == {"posix": False}
+                assert result["outcome"] == outcome(b"default\nargc=2\n<>\n<two words>\n", {
+                    "result": {"hex": (DATA / "fixtures/input.txt").read_bytes().hex(), "mode": "0640"},
+                })
+
+    def missing(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            missing = str(Path(tmp) / "absent")
+            argv = [sys.executable, "-I", str(TOOLS / "bash-oracle"), "record",
+                    "--image", "sha256:" + "f" * 64]
+            # Missing engine is independent of image/record checks.
+            with open(Path(tmp) / "package", "wb") as f:
+                f.write(b"placeholder: engine is not available")
+            run = subprocess.run([*argv, "--package", f.name, "--engine", missing],
+                                 env={"HOME": tmp, "SHELL": "/bin/sh"}, capture_output=True, timeout=10)
+            assert run.returncode != 0 and not run.stdout and b"REFUSED" in run.stderr and b"engine" in run.stderr, run
+            run = subprocess.run([*argv, "--package", missing], capture_output=True, timeout=10)
+            assert run.returncode != 0 and not run.stdout and b"REFUSED" in run.stderr and b"package archive" in run.stderr, run
+            # Existing subprocess which refuses image inspection; no real container invoked.
+            run = subprocess.run([*argv, "--package", f.name, "--engine", "/usr/bin/false"],
+                                 capture_output=True, timeout=10)
+            assert run.returncode != 0 and not run.stdout and b"REFUSED" in run.stderr and b"image" in run.stderr, run
+            refuses(lambda: self.oracle.execute([missing], b"", Path(tmp), {"SHELL": "/bin/sh"}, 1, []),
+                    "executable")
+
+    def manifest(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            files = {"source": b"printf ok", "fixture": b"input", "expectation": b"synthetic expectation"}
+            for path, data in files.items():
+                (root / path).write_bytes(data)
+            case = dict(id="row-a", invocation="script", role="feature", feature="array.indexed", argv=[],
+                        source={"path": "source", "sha256": sha(files["source"])},
+                        fixtures={"input": {"path": "fixture", "sha256": sha(files["fixture"])}},
+                        expectation={"path": "expectation", "sha256": sha(files["expectation"])},
+                        effects=[], stderr="bytes")
+            stage = {"schema": 1, "surface": "bash-core-1", "cases": [case], "id": "synthetic"}
+            surface = {"surface": "bash-core-1", "features": [
+                {"id": "array.indexed", "status": "planned", "rows": ["row-a"], "evidence": []},
+                {"id": "array.associative", "status": "planned", "rows": ["row-future"], "evidence": []},
+            ]}
+            check = self.oracle.check_stage
+            execution = {"row-a": "pass"}
+            check(root, stage, execution, surface)
+            implemented = deepcopy(surface)
+            implemented["features"][0].update(status="implemented", evidence=["row-a"])
+            check(root, stage, execution, implemented)
+            refuses(lambda: check(root, stage, {}, surface), "row-a")
+            refuses(lambda: check(root, stage, dict(execution, extra="pass"), surface), "extra")
+            refuses(lambda: check(root, stage, {"row-a": "fail"}, implemented), "coverage")
+            refuses(lambda: check(root, dict(stage, cases=[case, deepcopy(case)]), execution, surface), "duplicate")
+            refuses(lambda: check(root, dict(stage, cases=[]), execution, surface), "inventory")
+            refuses(lambda: check(root, dict(stage, cases=[dict(case, feature="unknown")]), execution, surface), "unknown")
+            unbacked = deepcopy(surface)
+            unbacked["features"][1].update(status="implemented", evidence=["row-a"])
+            refuses(lambda: check(root, stage, execution, unbacked), "coverage")
+            for path in files:
+                (root / path).write_bytes(b"stale")
+                refuses(lambda: check(root, stage, execution, surface), path)
+                (root / path).write_bytes(files[path])
+
+    def timeout(self):
+        ready = b"READY\n"
+        with tempfile.TemporaryDirectory() as tmp:
+            directory = Path(tmp)
+            env = {"HOME": tmp, "SHELL": "/bin/sh"}
+            preamble = "import os,time; os.write(1,b'READY\\n'); "
+            run = self.oracle.execute([sys.executable, "-I", "-c", preamble + "time.sleep(60)"], b"",
+                                      directory, env, 2, [])
+            assert run["timed_out"] and run["status"] != 0 and run["stdout_hex"] == ready.hex(), run
+            assert self.oracle.compare(outcome(ready), run, "bytes"), run
+            quick = self.oracle.execute([sys.executable, "-I", "-c", preamble], b"", directory, env, 2, [])
+            assert quick == outcome(ready), quick
+        actual = self.real("timeout-control")
+        if actual is not None:
+            assert actual["blocked"]["timed_out"] and actual["blocked"]["stdout_hex"] == ready.hex()
+            assert actual["ready"] == outcome(ready)
+
+    def files(self):
+        compare = self.oracle.compare
+        with tempfile.TemporaryDirectory() as tmp:
+            command = ("import os,sys; print(repr(sys.argv[1:])); sys.stderr.write(sys.argv[1]); "
+                       "open('out','wb').write(sys.argv[2].encode()); os.chmod('out',int(sys.argv[3],8))")
+            def run(err="", text="two words", mode="0600", args=("", "tail")):
+                code = command.replace("repr(sys.argv[1:])", "repr(sys.argv[4:])")
+                return self.oracle.execute([sys.executable, "-I", "-c", code, err, text, mode, *args],
+                                           b"", Path(tmp), {"HOME": tmp, "SHELL": "/bin/sh"}, 2, ["out"])
+            good = run()
+            assert good["stdout_hex"] == b"['', 'tail']\n".hex() and good["status"] == 0
+            assert good["files"] == {"out": {"hex": b"two words".hex(), "mode": "0600"}}
+            assert not compare(good, run(), "bytes")
+            for changed in (run(text="different"), run(mode="0644")):
+                assert good["stdout_hex"] == changed["stdout_hex"] and good["status"] == changed["status"]
+                assert "files" in compare(good, changed, "bytes")
+            assert "stdout" in compare(good, run(args=("tail",)), "bytes")
+            assert "stderr" in compare(good, run(err="one"), "presence")
+            assert not compare(run(err="one"), run(err="two"), "presence")
+            assert "stderr" in compare(run(err="one"), run(err="two"), "bytes")
+
+    def census(self):
+        fixture = load(DATA / "selftest/census.json")
+        inventory = {key: dict(stratum=value, sha256=sha(key.encode()))
+                     for key, value in fixture["inventory"].items()}
+        rows = []
+        for sample in fixture["scripts"]:
+            row = {key: sample[key] for key in ("id", "predicted", "status")}
+            original = inventory[row["id"]]["sha256"]
+            def executions(kind, dependencies):
+                return {shell: [dict(action="execute", source_sha256=original, argv=[shell, "script"],
+                                     options={"posix": False}, dependencies=dependencies,
+                                     nested_bash=(shell == "pelt" and kind == "mixed"),
+                                     outcome=outcome(b"different\n" if shell == "pelt" and kind == "different" else b"ok\n"))
+                                for _ in range(2)] for shell in ("bash", "pelt")}
+            if "execution" in sample:
+                row["runs"] = executions(sample["execution"], "real")
+            else:
+                row["reason"] = sample["reason"]
+            if "fixture" in sample:
+                row["fixture_runs"] = executions(sample["fixture"], "fixture")
+            rows.append(row)
+        report = self.accounting.census_report
+        assert report(inventory, rows) == fixture["expected"]
+        refuses(lambda: report(inventory, rows + [rows[0]]), "duplicate")
+        refuses(lambda: report(inventory, rows[:-1]), "inventory")
+        for key, value, label in (("action", "parse", "execute"),
+                                  ("source_sha256", sha(b"rewritten"), "original"),
+                                  ("dependencies", "fixture", "dependency"),
+                                  ("outcome", outcome(b"unstable"), "unstable"),
+                                  ("nested_bash", True, "mixed")):
+            bad = deepcopy(rows)
+            bad[0]["runs"]["pelt"][0][key] = value
+            refuses(lambda: report(inventory, bad), label)
+
+    def ledger(self):
+        ledger = load(DATA / "differences.json")
+        surface = load(DATA / "surfaces/bash-core-1.json")
+        validate = self.accounting.validate_ledger
+        index = validate(ledger, [surface])
+        assert index["assoc-order"]["domain"] == "unspecified"
+        assert any(row["disposition"] == "accepted-boundary" for row in index.values())
+        check = self.accounting.diff_verdict
+        assert check([], "not-a-difference", None, index) == "pass"
+        refuses(lambda: check(["stdout"], "a-case", None, index), "ledger")
+        # Synthetic unresolved discrepancy; no shell is run for this control.
+        sample = dict(id="example", surfaces=["bash-core-1"], platforms=["all"], locales=["C"],
+                      domain="documented", reproducer="printf example", status="unresolved",
+                      observed={"bash": "x", "pelt": "y"}, reason="synthetic", severity="behavior",
+                      workaround=None, prerequisite=None, disposition="bug", cases=["a-case"])
+        augmented = dict(ledger, entries=ledger["entries"] + [sample])
+        pending = validate(augmented, [surface])
+        assert check(["stdout"], "a-case", "example", pending) == "known-different"
+        refuses(lambda: check(["stdout"], "other-case", "example", pending), "ledger")
+        forged = dict(sample, status="planned")
+        refuses(lambda: validate(dict(ledger, entries=ledger["entries"] + [forged]), [surface]), "planned")
+        refuses(lambda: validate(dict(ledger, entries=[e for e in ledger["entries"] if e["id"] != "assoc-order"]),
+                                 [surface]), "assoc-order")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--image")
+    parser.add_argument("--package")
+    parser.add_argument("leaves", nargs="*", metavar="LEAF")
+    args = parser.parse_args()
+    if bool(args.image) != bool(args.package):
+        parser.error("--image and --package are both required for real integration")
+    if set(args.leaves) - set(LEAVES) or len(args.leaves) != len(set(args.leaves)):
+        parser.error("unknown or duplicate leaf: " + " ".join(args.leaves))
+    methods = ("digest", "mode", "missing", "manifest", "timeout", "files", "census", "ledger")
+    print("bash-oracle-test: " + ("portable controls and real image integration" if args.image else
+                                  "portable controls only; real oracle not run"), flush=True)
+    fails = []
+    for name, method in zip(LEAVES, methods):
+        if args.leaves and name not in args.leaves:
+            continue
+        started = time.monotonic()
+        try:
+            getattr(Checks(args), method)()
+        except Exception as error:
+            fails.append(name)
+            print(f"FAIL {name}: {type(error).__name__}: {error}", flush=True)
+        else:
+            print(f"PASS {name} ({time.monotonic() - started:.3f}s)", flush=True)
+    print("BASH-ORACLE-LEAF-FAILURES " + (" ".join(fails) if fails else "none"), flush=True)
+    return bool(fails)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

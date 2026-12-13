@@ -1,0 +1,16 @@
+{
+  "inventory": {"L1": "living", "L2": "living", "L3": "living", "E1": "evidence", "E2": "evidence", "E3": "evidence"},
+  "scripts": [
+    {"id": "L1", "predicted": true, "status": "identical", "execution": "same"},
+    {"id": "L2", "predicted": true, "status": "differing", "execution": "different"},
+    {"id": "L3", "predicted": true, "status": "blocked", "reason": "missing dependency"},
+    {"id": "E1", "predicted": true, "status": "identical", "execution": "same"},
+    {"id": "E2", "predicted": false, "status": "not-run", "reason": "no safe real-dependency fixture", "fixture": "same"},
+    {"id": "E3", "predicted": true, "status": "mixed", "execution": "mixed"}
+  ],
+  "expected": {
+    "all": {"total": 6, "identical": 2, "differing": 1, "blocked": 1, "not-run": 1, "mixed": 1, "unstable": 0, "known-different": 0, "fixture-identical": 1, "predicted": 5},
+    "living": {"total": 3, "identical": 1, "differing": 1, "blocked": 1, "not-run": 0, "mixed": 0, "unstable": 0, "known-different": 0, "fixture-identical": 0, "predicted": 3},
+    "evidence": {"total": 3, "identical": 1, "differing": 0, "blocked": 0, "not-run": 1, "mixed": 1, "unstable": 0, "known-different": 0, "fixture-identical": 1, "predicted": 2}
+  }
+}
