@@ -47,7 +47,7 @@ Do not replace your system shell to try this preview. `pelt --version` prints
 |---|---|
 | POSIX.1-2024 XCU chapter 2 and the built-ins' pages, testable statements met | 532 of 548 (`tools/clause-census`; the table and the misses in [`docs/CENSUS.md`](docs/CENSUS.md)) |
 | recorded differential corpus against dash | 1,132 cases: 1,112 required to pass and 20 run as pending on a named primitive (`tests/diff/`) |
-| typed sessions through a pseudo-terminal | 600 recorded expectations, none pending; POSIX sessions compare against dash (pelt invoked as `sh` there, so friendly is off), editor keys against recorded references and pelt-owned screens (`tests/session/`) |
+| typed sessions through a pseudo-terminal | 605 recorded expectations, none pending; POSIX sessions compare against dash (pelt invoked as `sh` there, so friendly is off), editor keys against recorded references and pelt-owned screens (`tests/session/`) |
 | real `sh` scripts that run as under dash | 78 of 80, the other two not pelt's to change (`tools/script-census`: configure, automake and libtool helpers, git's test library, Debian and Alpine package and init scripts): `configure-sed` prints a timestamp resolution it measures from the shell's own speed, a coin that flips for dash itself and is counted apart, and `pfetch`'s memory line differs between dash's own runs |
 | memory per command at a prompt or in a loop | almost nothing (`tools/loop-rss`, `tools/shape-rss`) |
 | toolchain | wolf 0.2.44 and lupin 0.1.63, pinned by digest in `wolf-toolchain.toml` |
@@ -192,9 +192,10 @@ pipes, `--posix` and `TERM=dumb` are unchanged. Details and fish-variable
 equivalents are in [`docs/FRIENDLY.md`](docs/FRIENDLY.md).
 
 **Words at the prompt.** `friendly` also enables `abbr`,
-`complete` and `histexpand`. `abbr add/erase/list` persists abbreviations
-under `$HOME/.pelt/abbr`; a whole unquoted command word expands on Space
-or Enter. Tab offers descriptions in a bounded pager; selecting a row
+`complete` and `histexpand`. `abbr gs git status` saves an abbreviation
+under `$HOME/.pelt/abbr`; `abbr list` shows the saved expansions. A whole
+unquoted command word expands on Space or Enter. Tab offers descriptions
+in a bounded pager; selecting a row
 never executes, and Enter accepts it without running the line. An explicit
 option-completion Tab may run a literal command's `--help` under a 50 ms
 collection budget, cached per prompt. At Enter, `!!` recalls the previous
