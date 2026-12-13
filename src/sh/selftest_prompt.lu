@@ -6,6 +6,24 @@ fn want_prompt(mut bad: List[str]) {
         prompt_eligible(false, false) {
         (mut bad).push("prompt-PS1-precedence")
     }
+    var root = new_sh("root-test")
+    init_ps1(mut root, 0)
+    if root.ps1_explicit || (root.vals["PS1"] else "") != "# " {
+        (mut bad).push("prompt-PS1-root-default")
+    }
+    var ordinary = new_sh("ordinary-test")
+    init_ps1(mut ordinary, 501)
+    if ordinary.ps1_explicit || (ordinary.vals["PS1"] else "") != "$ " {
+        (mut bad).push("prompt-PS1-ordinary-default")
+    }
+    for value in ["$ ", "# ", ""] {
+        var explicit = new_sh("explicit-test")
+        explicit.vals["PS1"] = value
+        init_ps1(mut explicit, 0)
+        if !explicit.ps1_explicit || (explicit.vals["PS1"] else "missing") != value {
+            (mut bad).push("prompt-PS1-root-explicit")
+        }
+    }
     var sh = new_sh("prompt-test")
     sh.vals["PS1"] = "$ "
     let _set = set_var(mut sh, "PS1", "$ ")
