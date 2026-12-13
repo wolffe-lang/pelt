@@ -20,6 +20,10 @@ from lib_bash_oracle import (Refused, check_stage, checked_path, clean_environme
 DATA = Path("/oracle/data")
 ARCHIVE = Path("/oracle/package")
 SCRATCH = Path("/scratch")
+PACMAN_SYNC_WARNINGS = frozenset(
+    b"warning: database file for '" + repo + b"' does not exist (use '-Sy' to download)\n"
+    for repo in (b"core", b"extra")
+)
 
 
 def load_json(path):
@@ -44,6 +48,14 @@ def invoke(argv, work, env, stdin=b"", effects=(), timeout=5):
     return execute(argv, stdin, work, env, timeout, effects, reap_tree=True)
 
 
+def identity_stdout(label, result, allowed_stderr=()):
+    stderr = bytes.fromhex(result["stderr_hex"])
+    if (result["timed_out"] or result["status"] or
+            any(line not in allowed_stderr for line in stderr.splitlines(keepends=True))):
+        raise Refused(f"{label}: status={result['status']} timed_out={result['timed_out']} stderr={stderr[:512]!r}")
+    return bytes.fromhex(result["stdout_hex"]).decode("ascii")
+
+
 def identify(pin, work, env):
     if (sys.platform, platform.machine()) != ("linux", "x86_64") or pin["platform"] != "linux/amd64":
         raise Refused("requires the linux/amd64 oracle image")
@@ -57,14 +69,14 @@ def identify(pin, work, env):
     for key, digest in actual.items():
         if digest != pin["identity"][key]:
             raise Refused(f"{key}: got {digest}; expected {pin['identity'][key]}")
+    # -Q reads the installed database. Missing mirror sync databases are
+    # expected in this image and do not invalidate a successful local query.
     package = invoke(["/usr/bin/pacman", "-Q", "bash"], work, env)
+    package_name = identity_stdout("pacman package query", package, PACMAN_SYNC_WARNINGS).strip()
     version = invoke([str(shell), "--noprofile", "--norc", "--version"], work, env)
-    if any(out["timed_out"] or out["status"] or out["stderr_hex"] for out in (package, version)):
-        raise Refused("unable to read package or GNU bash version")
-    version_line = bytes.fromhex(version["stdout_hex"]).decode("ascii").split("\n", 1)[0]
+    version_line = identity_stdout("GNU bash version probe", version).split("\n", 1)[0]
     match = re.fullmatch(r"GNU bash, version (\S+) \(.+\)", version_line)
-    actual.update(package=bytes.fromhex(package["stdout_hex"]).decode("ascii").strip(),
-                  version=match[1] if match else version_line)
+    actual.update(package=package_name, version=match[1] if match else version_line)
     verify_identity(pin["identity"], actual)
     return actual
 
