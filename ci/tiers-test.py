@@ -1409,7 +1409,8 @@ def bash_oracle_step_problems(gauntlet):
     name = BASH_ORACLE_STEP.splitlines()[0]
     if gauntlet.count(name + "\n") != 1:
         return ["expected exactly one default-bash oracle step"]
-    if not gauntlet.rstrip().endswith(BASH_ORACLE_STEP.rstrip()):
+    _, found, after = gauntlet.partition(BASH_ORACLE_STEP)
+    if not found or any(line.strip() and not line.lstrip().startswith("#") for line in after.splitlines()):
         return ["the gate must run last, as a required Linux x86-64 native step"]
     return []
 
