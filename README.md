@@ -216,8 +216,9 @@ When den is available, one bounded `status --porcelain` probe supplies a
 cached VCS segment. A rejected answer replaces an earlier count with
 `[vcs:?]`. After two consecutive 50 ms deadline misses in a directory,
 the probe stops there until a foreground command runs or a primary prompt
-observes a different working directory; there is no timed retry. No hook or probe runs per key or while idle; explicit
-PS1, scripts and POSIX mode keep their existing behavior. See
+observes a different working directory; there is no timed retry. No hook or
+probe runs per key or while idle. Scripts, POSIX mode and an explicit `PS1`
+do not use these prompt features. See
 [`docs/FRIENDLY.md`](docs/FRIENDLY.md) for limits and custom-function costs.
 
 **Job control.** `set -m` (on by default at an interactive prompt, also
