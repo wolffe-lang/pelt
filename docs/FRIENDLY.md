@@ -204,11 +204,34 @@ complete default palette, never a partially applied theme. Correct or unset
 ## Abbreviations
 
 ```sh
-abbr add gs 'git status'
+abbr gs git status
 abbr add greet "echo 'hello there'"
+abbr --add both 'echo one; echo two'
 abbr list
+abbr --list
+abbr --show
 abbr erase gs
 ```
+
+`abbr NAME WORD...`, `abbr -a NAME WORD...`, `abbr --add NAME WORD...`,
+and `abbr add NAME WORD...` join the expansion words with one space.
+Quote the whole expansion to preserve its spacing or include shell syntax.
+For example, in `abbr --add both 'echo one; echo two'` the semicolon is
+stored rather than running `echo two` immediately. Typing `both` and
+pressing Space expands the text; pressing Enter runs both commands.
+
+`abbr erase NAME`, `abbr -e NAME`, and `abbr --erase NAME` remove one
+name. `abbr list` shows each name and its expansion, separated by a tab.
+`abbr -l` and `abbr --list` show only the names, one per line. Bare `abbr`
+and `abbr --show` print `abbr -a --` commands with shell quoting where
+needed, ready to paste back at a friendly prompt.
+
+The first word `add`, `erase`, or `list` selects pelt's original forms.
+Use `abbr -- list echo example` to define an abbreviation named `list`.
+Use `--` before a name beginning with `-`, for example `abbr -a -- -x
+'echo example'` or `abbr -e -- -x`. The original `add` and `erase` forms
+always take the name literally. Unknown options before the name are
+errors; after the name, dash-prefixed add words are literal expansion text.
 
 An abbreviation replaces a whole, unquoted first word of a command on
 **Space or Enter**. Command position after a separator or pipe counts;
