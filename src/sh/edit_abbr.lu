@@ -119,6 +119,7 @@ fn bi_abbr(mut sh: Sh, args: List[str]) -> int {
     let erase = mode == "erase" || mode == "-e" || mode == "--erase"
     let legacy = mode == "add" || mode == "erase"
     var name_at = if legacy || erase || mode == "-a" || mode == "--add" then 1 else 0
+    if name_at == 0 && mode != "--" { return abbr_usage(mut sh) }
     // The old verbs have always taken literal names. In the flag forms
     // only the prefix is parsed; words after the name are the expansion.
     if !legacy && name_at < args.len {
