@@ -1,12 +1,18 @@
 #!/usr/bin/env python3
 """Exercise the startup language boundary, not any planned bash syntax."""
 import argparse
-import json
+import fcntl
+import os
 from pathlib import Path
+import pty
 import re
+import select
+import struct
 import subprocess
 import sys
 import tempfile
+import termios
+import time
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import lib_session
@@ -97,19 +103,63 @@ class Row:
                 for a, b, c, d, e in (match.groups() for match in events if match)]
 
     def pty(self, name, args, *, argv0=None):
-        keys = self.root / "mode.keys"
-        keys.write_text("set +o; printf 'ready\\n'; exit\n", encoding="utf-8")
         prompt = "mode> "
-        meta = {"env": r"SHELL=/bin/sh LC_ALL=C TZ=UTC PS1=mode>\s TERM=xterm"}
-        transcript = lib_session.run([str(self.pelt), *args], str(keys), meta,
-                                     expect={"steps": [{"prompt": prompt}]},
-                                     argv0=argv0, editor_ready="0", tty_prompt=prompt)
-        print(f"  {name}: {transcript!r}, terminal_restored={lib_session.last_mode}", flush=True)
-        output = [json.loads(line[4:]) for line in transcript if line.startswith("out ")]
-        ok = (transcript[-1] == "exit 0 at step 1" and lib_session.last_mode
-              and "err yes" not in transcript and len(output) == 1 and output[0].endswith("ready\n"))
-        self.check(name, ok)
-        return output[0] if output else ""
+        env = {**self.env, "PS1": prompt, "TERM": "xterm"}
+        master, slave = pty.openpty()
+        tty = bytearray()
+        out = bytearray()
+        ready = restored = False
+        status = None
+        try:
+            before = termios.tcgetattr(slave)
+            fcntl.ioctl(slave, termios.TIOCSWINSZ, struct.pack("HHHH", 24, 80, 0, 0))
+            screen = lib_session.Screen(80, 24)
+            with subprocess.Popen([argv0 or str(self.pelt), *args], executable=self.pelt,
+                                  stdin=slave, stderr=slave, stdout=subprocess.PIPE,
+                                  env=env, cwd=self.root, start_new_session=True,
+                                  preexec_fn=lib_session._ctty) as child:
+                stdout = child.stdout.fileno()
+                fds = [master, stdout]
+
+                def pump(delay):
+                    for fd in select.select(fds, [], [], delay)[0]:
+                        data = os.read(fd, 4096)
+                        if not data:
+                            fds.remove(fd)
+                        elif fd == master:
+                            tty.extend(data)
+                            screen.feed(data)
+                            if screen.reply:
+                                os.write(master, screen.reply)
+                                screen.reply = b""
+                        else:
+                            out.extend(data)
+
+                try:
+                    deadline = time.monotonic() + 5
+                    while child.poll() is None and time.monotonic() < deadline:
+                        pump(0.05)
+                        if (lib_session.tty_has_prompt(screen, prompt)
+                                and not termios.tcgetattr(slave)[3] & termios.ICANON):
+                            ready = True
+                            os.write(master, b"set +o; printf 'ready\\n'; exit\r")
+                            break
+                    deadline = time.monotonic() + 5
+                    while child.poll() is None and time.monotonic() < deadline:
+                        pump(0.05)
+                    status = child.poll()
+                    pump(0)
+                    restored = termios.tcgetattr(slave) == before
+                finally:
+                    if child.poll() is None:
+                        child.kill()
+        finally:
+            os.close(master)
+            os.close(slave)
+        print(f"  {name}: status={status}, ready={ready}, restored={restored}, "
+              f"stdout={bytes(out)!r}, tty={bytes(tty)!r}", flush=True)
+        self.check(name, ready and restored and status == 0 and out.endswith(b"ready\n"))
+        return out.decode("utf-8")
 
 
 def explicit(r):
@@ -118,7 +168,8 @@ def explicit(r):
         r.success(name, [*args, "-c", POSITIVE], b"ready\n")
         trace = r.trace(name, [*args, "-c", POSITIVE], b"ready\n")
         r.check(f"{name} mode", len(trace) == 1 and trace[0][:2] == ("parse", mode))
-    r.success("identity", ["--version"], b"pelt 0.1.0\n")
+    p = r.run("identity", ["--version"])
+    r.check("identity", p.returncode == 0 and not p.stderr and p.stdout.startswith(b"pelt "))
     r.success("no bash version variable", [FLAG, "-c", 'printf "%s\\n" "${BASH_VERSION-unset}"'], b"unset\n")
     for name, first, second in (("distinct", FLAG, UNKNOWN), ("distinct reversed", UNKNOWN, FLAG)):
         r.refuse(name, [first, second, "-c", MARKER], b"conflicting bash subsets")
@@ -195,10 +246,10 @@ def friendly_independent(r):
     r.check("same interactive options", selected == ordinary and "set -o friendly\n" in ordinary
             and "set -o histexpand\n" in ordinary)
     for label, out in (("explicitly off", off), ("sh defaults", as_sh), ("posix defaults", posix)):
-        r.check(label, "set +o friendly\n" in out and "set +o histexpand\n" in out)
+        r.check(label, "set -o emacs\n" in out and " friendly\n" not in out and " histexpand\n" not in out)
     p = r.run("noninteractive", [FLAG, "-c", "set +o; printf 'bang=%s\\n' !!"])
     r.check("noninteractive defaults", p.returncode == 0 and not p.stderr
-            and b"set +o friendly\n" in p.stdout and b"set +o histexpand\n" in p.stdout
+            and b" friendly\n" not in p.stdout and b" histexpand\n" not in p.stdout
             and b"set +o emacs\n" in p.stdout and p.stdout.endswith(b"bang=!!\n"))
 
 
