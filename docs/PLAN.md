@@ -210,7 +210,11 @@ Each of these is a ruling first. None is started before POSIX is met.
   zsh's `AUTO_CD`): a command that names a directory is `cd -- NAME` in
   an interactive shell; off by default; landed in #51;
 - nothing from bash's or zsh's languages (`[[`, arrays, `function`)
-  unless a ruling asks for it.
+  unless a ruling asks for it. One now does: a named, finite, opt-in bash
+  surface, `bash-core-1`, starting with scalar `local`, indexed and
+  associative arrays with their helpers, `[[ ]]` and process
+  substitution. It is planned, not implemented, and off by default; see
+  [`tests/bash/surfaces/bash-core-1.md`](../tests/bash/surfaces/bash-core-1.md).
 
 ## What each piece needs from upstream
 
