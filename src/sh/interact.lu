@@ -583,6 +583,7 @@ fn run_lines(mut sh: Sh) -> int {
             if r.kind != R_SLOW {
                 sh.line = line
                 let st = commit_fast(mut sh, r)
+                sh.prompt_vcs.misses = 0
                 check_e(mut sh, st)
                 poll_traps(mut sh)
                 fast = true
@@ -590,7 +591,7 @@ fn run_lines(mut sh: Sh) -> int {
         }
         if !fast {
             // the line was written as read (`set -v`) above
-            let _st = eval_top(mut sh, mut lp, src, line, false)
+            let _st = eval_top(mut sh, mut lp, src, line, false, sh.interactive)
         }
         line += count_lines(src)
         sh.ed.h.cur = false

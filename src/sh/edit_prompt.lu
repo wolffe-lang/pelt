@@ -271,8 +271,8 @@ fn prompt_prepare(mut sh: Sh, first: bool) {
     }
     let cwd = os_cwd() else ""
     if sh.prompt_vcs.cwd != cwd { sh.prompt_vcs = empty_prompt_vcs() }
-    // Two consecutive deadline misses buy no answer. Only a directory
-    // change re-arms the probe; keys, time and idle redraws never do.
+    // After two consecutive deadline misses, wait for a foreground
+    // command or a directory change. Keys, time and idle redraws do not re-arm it.
     if sh.prompt_vcs.misses < 2 {
         let den = completion_exe("den", sh.vals["PATH"] else "")
         if den.len > 0 {
