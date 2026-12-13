@@ -1,0 +1,255 @@
+#!/usr/bin/env python3
+"""Exercise the startup language boundary, not any planned bash syntax."""
+import argparse
+import json
+from pathlib import Path
+import re
+import subprocess
+import sys
+import tempfile
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import lib_session
+
+FLAG = "--bash-subset=bash-core-1"
+UNKNOWN = "--bash-subset=bash-core-999"
+POSITIVE = "printf 'ready\\n'"
+MARKER = "printf 'ran\\n' > ran"
+FIELDS = "printf '<%s>\\n' \"$0\" \"$@\""
+TRACE = re.compile(rb"MODE (parse|function) (posix|bash-core-1) (\d+) (\d+) (\d+)")
+NO_SHEBANG = f"""#!/bin/bash
+# {FLAG}
+printf '<%s>\\n' {FLAG} '{{one,two}}' {{one,two}}
+v=outer
+f() {{ local v; printf '<%s>\\n' "$v"; }}
+f
+"""
+POSIX_CONTROL = f"""# [[ a[1]=x <(echo) {FLAG}
+v=outer
+f() {{ local v; printf 'bare=%s\\n' "$v"; local w=inner; printf 'assigned=%s\\n' "$w"; }}
+f
+printf 'outer=%s/%s\\n' "$v" "${{w-unset}}"
+printf 'braces=%s\\n' {{one,two}}
+v+=suffix
+printf 'append=%s/%s\\n' "$?" "$v"
+set -o pipefail
+false | true
+printf 'pipefail=%s\\n' "$?"
+printf 'quote=%s\\n' $'a\\tb'
+printf 'literal=%s\\n' '[[ ]] a=(one) <(echo) {FLAG}'
+while IFS= read -r line; do printf 'here=%s\\n' "$line"; done <<'END'
+[[ ]] a=(one) <(echo) {FLAG}
+END
+"""
+CHILDREN = """\
+inner() { eval "printf 'inner\\n'"; }
+outer() { . ./from-dot; }
+outer
+( value=sub; eval "printf '%s\\n' $value" )
+value=$(value=cap; eval "printf '%s\\n' $value")
+printf 'parent=%s\\n' "$value"
+eval "printf 'parent-again\\n'"
+"""
+DOT = "#!/bin/bash\ninner\n"
+
+
+class Row:
+    def __init__(self, binaries, root):
+        self.pelt, self.selfcheck = binaries
+        self.root = root
+        self.home = root / "home"
+        self.home.mkdir()
+        self.env = {"SHELL": "/bin/sh", "HOME": str(self.home), "PATH": "/usr/bin:/bin",
+                    "LC_ALL": "C", "TZ": "UTC"}
+        self.errors = []
+
+    def check(self, name, condition):
+        print(f"  {'ok' if condition else 'not ok'} {name}", flush=True)
+        if not condition:
+            self.errors.append(name)
+
+    def run(self, name, args, *, argv0=None, stdin=b"", probe=False, env=None):
+        program = self.selfcheck if probe else self.pelt
+        argv = [argv0 or str(program), *(["--mode-trace"] if probe else []), *args]
+        p = subprocess.run(argv, executable=program, input=stdin, capture_output=True,
+                           env={**self.env, **(env or {})}, cwd=self.root, timeout=5)
+        print(f"  {name}: status={p.returncode}, stdout={p.stdout!r}, stderr={p.stderr!r}", flush=True)
+        return p
+
+    def success(self, name, args, want, **kw):
+        p = self.run(name, args, **kw)
+        self.check(name, (p.returncode, p.stdout, p.stderr) == (0, want, b""))
+        return p
+
+    def refuse(self, name, args, diagnostic, **kw):
+        marker = self.root / "ran"
+        marker.unlink(missing_ok=True)
+        p = self.run(name, args, **kw)
+        self.check(name, p.returncode == 2 and not p.stdout and diagnostic in p.stderr
+                   and not marker.exists())
+        return p.stderr
+
+    def trace(self, name, args, want):
+        p = self.run(name, args, probe=True)
+        events = [TRACE.fullmatch(line) for line in p.stderr.splitlines()]
+        self.check(name, p.returncode == 0 and p.stdout == want and events and all(events))
+        return [(a.decode(), b.decode(), int(c), int(d), int(e))
+                for a, b, c, d, e in (match.groups() for match in events if match)]
+
+    def pty(self, name, args, *, argv0=None):
+        keys = self.root / "mode.keys"
+        keys.write_text("set +o; printf 'ready\\n'; exit\n", encoding="utf-8")
+        prompt = "mode> "
+        meta = {"env": r"SHELL=/bin/sh LC_ALL=C TZ=UTC PS1=mode>\s TERM=xterm"}
+        transcript = lib_session.run([str(self.pelt), *args], str(keys), meta,
+                                     expect={"steps": [{"prompt": prompt}]},
+                                     argv0=argv0, editor_ready="0", tty_prompt=prompt)
+        print(f"  {name}: {transcript!r}, terminal_restored={lib_session.last_mode}", flush=True)
+        output = [json.loads(line[4:]) for line in transcript if line.startswith("out ")]
+        ok = (transcript[-1] == "exit 0 at step 1" and lib_session.last_mode
+              and "err yes" not in transcript and len(output) == 1 and output[0].endswith("ready\n"))
+        self.check(name, ok)
+        return output[0] if output else ""
+
+
+def explicit(r):
+    for name, args, mode in (("ordinary", [], "posix"), ("selected", [FLAG], "bash-core-1"),
+                             ("repeated", [FLAG, FLAG], "bash-core-1")):
+        r.success(name, [*args, "-c", POSITIVE], b"ready\n")
+        trace = r.trace(name, [*args, "-c", POSITIVE], b"ready\n")
+        r.check(f"{name} mode", len(trace) == 1 and trace[0][:2] == ("parse", mode))
+    r.success("identity", ["--version"], b"pelt 0.1.0\n")
+    r.success("no bash version variable", [FLAG, "-c", 'printf "%s\\n" "${BASH_VERSION-unset}"'], b"unset\n")
+    for name, first, second in (("distinct", FLAG, UNKNOWN), ("distinct reversed", UNKNOWN, FLAG)):
+        r.refuse(name, [first, second, "-c", MARKER], b"conflicting bash subsets")
+    for op in ("-o", "+o"):
+        p = r.run("immutable", [FLAG, "-c", f"set {op} bash-subset; {MARKER}"])
+        r.check(f"immutable {op}", p.returncode == 2 and not (r.root / "ran").exists())
+
+
+def script_stream(r):
+    fixture = r.root / "fixture.sh"
+    fixture.write_text(f"#!/bin/bash\n# {FLAG}\n{FIELDS}\n", encoding="utf-8")
+    rest = ["a b", "", FLAG, "--posix"]
+    fields = b"<a b>\n<>\n<--bash-subset=bash-core-1>\n<--posix>\n"
+    r.success("file", [FLAG, "--", fixture.name, *rest], b"<fixture.sh>\n" + fields)
+    r.success("-c", [FLAG, "-c", "--", FIELDS, "name", *rest], b"<name>\n" + fields)
+    r.success("stream", [FLAG], b"<pelt>\n", stdin=(FIELDS + "\n").encode())
+    r.success("-s", [FLAG, "-s", "--", *rest], b"<pelt>\n" + fields, stdin=(FIELDS + "\n").encode())
+    r.success("parse only", [FLAG, "-n", "-c", MARKER], b"")
+    r.check("parse only did not execute", not (r.root / "ran").exists())
+    trace = r.trace("parse only selected", [FLAG, "-n", "-c", MARKER], b"")
+    r.check("parse-only mode", len(trace) == 1 and trace[0][:2] == ("parse", "bash-core-1"))
+
+
+def conflict(r):
+    a = r.refuse("posix first", ["--posix", FLAG, "-c", MARKER], b"bash subset conflicts with --posix")
+    b = r.refuse("subset first", [FLAG, "--posix", "-c", MARKER], b"bash subset conflicts with --posix")
+    r.check("same diagnostic", a == b)
+    r.refuse("before opening source", [FLAG, "--posix", "no-file"], b"bash subset conflicts with --posix")
+
+
+def sh_lock(r):
+    for name in ("sh", "-sh", "/name/sh"):
+        r.success(f"ordinary {name}", ["-c", POSITIVE], b"ready\n", argv0=name)
+        r.refuse(f"locked {name}", [FLAG, "-c", MARKER], b"bash subset unavailable when invoked as sh", argv0=name)
+
+
+def no_shebang_switch(r):
+    (r.root / "mentions-bash.sh").write_text(NO_SHEBANG, encoding="utf-8")
+    (r.home / ".bashrc").write_text(MARKER + "\n", encoding="utf-8")
+    want = b"<--bash-subset=bash-core-1>\n<{one,two}>\n<{one,two}>\n<outer>\n"
+    for name in ("pelt", "bash"):
+        r.success(name, ["mentions-bash.sh"], want, argv0=name)
+    r.check("no marker", not (r.root / "ran").exists())
+
+
+def child_context(r):
+    (r.root / "from-dot").write_text(DOT, encoding="utf-8")
+    trace = r.trace("nested contexts", [FLAG, "-c", CHILDREN],
+                    b"inner\nsub\nparent=cap\nparent-again\n")
+    if len(trace) == 8:
+        parent, sub, cap = trace[0][2], trace[5][2], trace[6][2]
+        r.check("distinct real processes", len({parent, sub, cap}) == 3 and min(parent, sub, cap) > 0)
+        visits = [("parse", parent, 0, 0), ("function", parent, 1, 0), ("parse", parent, 1, 1),
+                  ("function", parent, 2, 1), ("parse", parent, 2, 1), ("parse", sub, 0, 0),
+                  ("parse", cap, 0, 0), ("parse", parent, 0, 0)]
+        r.check("inherited and restored mode", trace == [(k, "bash-core-1", p, f, d) for k, p, f, d in visits])
+    else:
+        r.check("all eight context visits", False)
+    for name, args, mode in (("independent off", [], "posix"), ("independent on", [FLAG], "bash-core-1")):
+        # Exec a new copy of the instrumented binary. The old selected mode is
+        # not passed through environment variables or internal program state.
+        trace = r.trace(name, [FLAG, "-c", 'exec "$@"', "outer", str(r.selfcheck),
+                               "--mode-trace", *args, "-c", POSITIVE], b"ready\n")
+        r.check(name, len(trace) == 2 and [ev[:2] for ev in trace] ==
+                [("parse", "bash-core-1"), ("parse", mode)])
+
+
+def friendly_independent(r):
+    ordinary = r.pty("ordinary pty", [])
+    selected = r.pty("selected pty", [FLAG])
+    off = r.pty("selected with friendly disabled", [FLAG, "+o", "friendly"])
+    as_sh = r.pty("sh pty", [], argv0="sh")
+    posix = r.pty("posix pty", ["--posix"])
+    r.check("same interactive options", selected == ordinary and "set -o friendly\n" in ordinary
+            and "set -o histexpand\n" in ordinary)
+    for label, out in (("explicitly off", off), ("sh defaults", as_sh), ("posix defaults", posix)):
+        r.check(label, "set +o friendly\n" in out and "set +o histexpand\n" in out)
+    p = r.run("noninteractive", [FLAG, "-c", "set +o; printf 'bang=%s\\n' !!"])
+    r.check("noninteractive defaults", p.returncode == 0 and not p.stderr
+            and b"set +o friendly\n" in p.stdout and b"set +o histexpand\n" in p.stdout
+            and b"set +o emacs\n" in p.stdout and p.stdout.endswith(b"bang=!!\n"))
+
+
+def unknown_subset(r):
+    for flag in (UNKNOWN, "--bash-subset", "--bash-subset=", "--bash-subset==bash-core-1"):
+        r.refuse(flag, [flag, "-c", MARKER], b"unknown bash subset")
+    env = {"PELT_BASH_SUBSET": "bash-core-1", "BASH_SUBSET": "bash-core-1"}
+    p = r.run("environment is not a request", ["-c", POSITIVE], probe=True, env=env)
+    trace = TRACE.fullmatch(p.stderr.rstrip(b"\n"))
+    r.check("environment cannot enable", p.returncode == 0 and p.stdout == b"ready\n"
+            and trace is not None and trace.group(2) == b"posix")
+
+
+def posix_preserved(r):
+    want = (b"bare=outer\nassigned=inner\nouter=outer/unset\nbraces={one,two}\nappend=127/outer\n"
+            b"pipefail=1\nquote=a\tb\nliteral=[[ ]] a=(one) <(echo) --bash-subset=bash-core-1\n"
+            b"here=[[ ]] a=(one) <(echo) --bash-subset=bash-core-1\n")
+    for name, args in (("pelt", []), ("sh", []), ("pelt --posix", ["--posix"])):
+        p = r.run(name, [*args, "-c", POSIX_CONTROL], argv0="sh" if name == "sh" else None)
+        r.check(name, p.returncode == 0 and p.stdout == want and p.stderr.count(b"v+=suffix") == 1
+                and b"not found" in p.stderr and p.stderr.count(b"\n") == 1)
+
+
+ROWS = (("mode-explicit", explicit), ("mode-script-stream", script_stream), ("mode-conflict", conflict),
+        ("mode-sh-lock", sh_lock), ("mode-no-shebang-switch", no_shebang_switch),
+        ("mode-child-context", child_context), ("mode-friendly-independent", friendly_independent),
+        ("mode-unknown-subset", unknown_subset), ("mode-posix-preserved", posix_preserved))
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--pelt", type=Path, required=True)
+    parser.add_argument("--selfcheck", type=Path, required=True)
+    ns = parser.parse_args()
+    binaries = (ns.pelt.resolve(strict=True), ns.selfcheck.resolve(strict=True))
+    failed = False
+    for name, test in ROWS:
+        with tempfile.TemporaryDirectory(prefix=f"pelt-{name}-") as root:
+            row = Row(binaries, Path(root))
+            print(f"CASE {name}", flush=True)
+            try:
+                test(row)
+            except (OSError, subprocess.TimeoutExpired) as error:
+                row.errors.append(str(error))
+            if row.errors:
+                failed = True
+                print(f"FAIL {name}: {'; '.join(row.errors)}", flush=True)
+            else:
+                print(f"PASS {name}", flush=True)
+    return int(failed)
+
+
+if __name__ == "__main__":
+    sys.exit(main())
