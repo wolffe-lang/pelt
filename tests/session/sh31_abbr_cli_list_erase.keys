@@ -1,0 +1,11 @@
+exec 2>&0
+abbr add zz 'echo Z'
+abbr add aa 'echo A'
+abbr -l
+abbr --list
+abbr -e aa
+abbr list
+abbr --erase zz
+abbr list
+abbr --list; echo status=$?
+exit 0

@@ -1,0 +1,6 @@
+exec 2>&0
+abbr add zz 'echo A; echo B'
+abbr list
+\k zz\x20
+\k \r
+exit 0

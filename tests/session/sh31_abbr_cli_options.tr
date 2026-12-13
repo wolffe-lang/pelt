@@ -1,0 +1,41 @@
+step 0
+err no
+prompt "$ "
+step 1 "exec 2>&0"
+err no
+prompt ""
+step 2 "abbr -- list echo reserved"
+err no
+prompt ""
+step 3 "abbr -a -- -zz 'echo -z'"
+err no
+prompt ""
+step 4 "abbr add -- 'echo old'"
+err no
+prompt ""
+step 5 "abbr list"
+out "--\techo old\n-zz\techo -z\nlist\techo reserved\n"
+err no
+prompt ""
+step 6 "abbr erase --"
+err no
+prompt ""
+step 7 "abbr --erase -- -zz"
+err no
+prompt ""
+step 8 "abbr --bogus bad echo hi 2>&1; echo status=$?"
+out "pelt: line 8: abbr: try abbr add gs 'git status'; see abbr list; no control characters\nstatus=2\n"
+err no
+prompt ""
+step 9 "abbr -a --bogus echo hi 2>&1; echo status=$?"
+out "pelt: line 9: abbr: try abbr add gs 'git status'; see abbr list; no control characters\nstatus=2\n"
+err no
+prompt ""
+step 10 "cat \"$HOME/.pelt/abbr\""
+out "list\techo reserved\n"
+err no
+prompt ""
+step 11 "exit 0"
+err no
+prompt ""
+exit 0 at step 11

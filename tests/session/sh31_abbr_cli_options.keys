@@ -1,0 +1,11 @@
+exec 2>&0
+abbr -- list echo reserved
+abbr -a -- -zz 'echo -z'
+abbr add -- 'echo old'
+abbr list
+abbr erase --
+abbr --erase -- -zz
+abbr --bogus bad echo hi 2>&1; echo status=$?
+abbr -a --bogus echo hi 2>&1; echo status=$?
+cat "$HOME/.pelt/abbr"
+exit 0

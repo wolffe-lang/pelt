@@ -1,0 +1,14 @@
+exec 2>&0
+abbr add -z ''
+abbr add 'g*' "echo '\$HOME\\path'; echo second"
+abbr add zz bar
+: > g1
+abbr
+abbr --show > saved
+cat saved
+abbr erase -z; abbr erase 'g*'; abbr erase zz
+abbr list
+. ./saved
+abbr list
+cat "$HOME/.pelt/abbr"
+exit 0
