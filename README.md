@@ -326,6 +326,7 @@ the tree so the measurement can be taken again.
 | `python3 tools/status-probe --source "$PWD" --output ../pelt-status-probe --tier release --wolf "$PWD/.wolf-bin/wolf" --std "$PWD/.wolf-bin/std"` | builds only an isolated, instrumented test executor; prints its complete two-file generated diff and records source, diff and binary identities without editing or rebuilding the ordinary interpreter inputs |
 | `python3 tools/status-census --selfcheck ../pelt-status-probe/probe --probe-manifest ../pelt-status-probe/probe.json --pelt target/release/pelt --output counts.json` | report-only parent-interpreter coverage, separate missing-counter and behavior-mismatch classes, and raw ordinary/probe outcomes; existing parse/stdin and reexecuted-shell exclusions remain explicit, with no child aggregation |
 | `python3 -I tools/contract-test` | the bash-core-1 manifest names every feature of its surface once, as planned, matching the surface list, and the surface document states its language boundary |
+| `tools/bash-oracle-ci` | build and verify the pinned default-bash oracle, check the harness smoke recordings, and test separate census and difference accounting; no bash features of pelt are certified |
 | `python3 tools/status-census-test` | moved-anchor rejection, generated-diff/source tampering, independent missing/mismatch reasons, raw outcomes and legacy runner compatibility |
 
 The controlled pool record gates the short ratio at 3.46, the long ratio at
