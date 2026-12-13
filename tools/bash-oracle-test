@@ -220,6 +220,24 @@ class Checks:
                 (root / path).write_bytes(b"stale")
                 refuses(lambda: check(root, stage, execution, surface), path)
                 (root / path).write_bytes(files[path])
+        self.committed_stage()
+
+    def committed_stage(self):
+        ids = {"smoke-script", "smoke-command", "smoke-stream"}
+        stage = load(DATA / "stage.json")
+        assert len(stage["cases"]) == len(ids) and {case["id"] for case in stage["cases"]} == ids
+        for case in stage["cases"]:
+            assert case["expectation"] is not None, f"{case['id']}: missing committed expectation"
+        # Exercise the current stage's checker without needing an image. This
+        # synthetic result tests the wiring; it is not an oracle recording.
+        sample = outcome(b"default\nargc=2\n<>\n<two words>\n", {
+            "result": {"mode": "0640", "hex": (DATA / "fixtures/input.txt").read_bytes().hex()},
+        })
+        check = runpy.run_path(str(TOOLS / "bash-oracle-inner"))["stage_report"]
+        with patch.dict(check.__globals__, DATA=DATA, run_case=lambda *_: {"outcome": sample}):
+            report = {}
+            assert not check("check", [], report), report
+            assert {cid: run["verdict"] for cid, run in report["executed"].items()} == dict.fromkeys(ids, "pass")
 
     def timeout(self):
         ready = b"READY\n"
