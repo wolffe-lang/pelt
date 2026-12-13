@@ -1,0 +1,69 @@
+{
+  "schema": 1,
+  "entries": [
+    {
+      "id": "assoc-order",
+      "surfaces": ["bash-core-1"],
+      "platforms": ["all"],
+      "locales": ["C"],
+      "domain": "unspecified",
+      "reproducer": "declare -A a=([alpha]=1 [beta]=2 [gamma]=3); printf '%s\\n' \"${!a[@]}\"",
+      "status": "planned",
+      "observed": null,
+      "reason": "Associative traversal order is not specified; record it without promising undocumented ordering.",
+      "severity": "behavior",
+      "workaround": null,
+      "prerequisite": "Associative array implementation and order recordings",
+      "disposition": "not-yet-implemented",
+      "cases": []
+    },
+    {
+      "id": "locale-limits",
+      "surfaces": ["bash-core-1"],
+      "platforms": ["all"],
+      "locales": ["C"],
+      "domain": "documented",
+      "reproducer": "printf '%s\\n' $'\\377'",
+      "status": "planned",
+      "observed": null,
+      "reason": "Pelt has a UTF-8 argument boundary; the first gate uses C locale, with other byte and locale coverage separate.",
+      "severity": "portability",
+      "workaround": null,
+      "prerequisite": "Separate UTF-8, invalid-byte and locale recordings",
+      "disposition": "accepted-boundary",
+      "cases": []
+    },
+    {
+      "id": "regex-engine",
+      "surfaces": ["bash-core-1"],
+      "platforms": ["all"],
+      "locales": ["C"],
+      "domain": "documented",
+      "reproducer": "[[ ax =~ (a)x ]]; printf '%s\\n' \"${BASH_REMATCH[1]}\"",
+      "status": "planned",
+      "observed": null,
+      "reason": "Regex and capture parity must wait for an engine compatibility audit.",
+      "severity": "behavior",
+      "workaround": null,
+      "prerequisite": "regex-engine-audit",
+      "disposition": "not-yet-implemented",
+      "cases": []
+    },
+    {
+      "id": "shell-identity",
+      "surfaces": ["bash-core-1"],
+      "platforms": ["all"],
+      "locales": ["all"],
+      "domain": "documented",
+      "reproducer": "Run `bash --version` and `pelt --version`.",
+      "status": "unresolved",
+      "observed": {"bash": "Identifies itself as GNU bash.", "pelt": "Identifies itself as pelt."},
+      "reason": "Pelt does not present itself as a GNU bash executable.",
+      "severity": "identity",
+      "workaround": null,
+      "prerequisite": null,
+      "disposition": "accepted-boundary",
+      "cases": []
+    }
+  ]
+}
