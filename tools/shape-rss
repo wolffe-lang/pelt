@@ -53,6 +53,10 @@ PRELUDE = "f() { :; }\ng() { local v; v=$1; return 0; }\n"
 # (its bound scales with it); every other row takes -n
 SHAPES = [
     ("baseline", "loop", ":"),
+    # A command with no replay data must not retain even an empty string
+    # on each turn. Leave room for the counted assignment's live payload
+    # and allocator steps, but not for a second retained string per turn.
+    ("fast-status-copyout", "loop", ': "$i"', 60000, 28, 256),
     # A monitored loop retains notices until the complete command ends.
     # Dash is ~0-16 B/job; allow 160 B/job plus 64 KiB arena granularity.
     # Sample before notices/exec, inside the same complete command.
@@ -206,7 +210,8 @@ def run_paused(shell, cwd, trace=None):
     """No procfs: the SAME shell blocks in read while ps samples its pid."""
     trace = trace or ShapeTrace()
     before = lr.children()
-    with subprocess.Popen([shell, "shape.sh"], cwd=cwd, env=ENV, stdin=subprocess.PIPE,
+    env = {**ENV, "HOME": cwd, "SHELL": "/bin/sh"}
+    with subprocess.Popen([shell, "shape.sh"], cwd=cwd, env=env, stdin=subprocess.PIPE,
                           stdout=subprocess.PIPE, stderr=subprocess.PIPE) as p:
         trace.attach(p)
         roles = {"stdout": p.stdout.fileno(), "stderr": p.stderr.fileno(), "stdin": p.stdin.fileno()}
@@ -255,7 +260,8 @@ def run_file(shell, kind, text, n, cwd, trace=None):
     try:
         if sys.platform.startswith("linux"):
             before = lr.children()
-            with subprocess.Popen([shell, "shape.sh"], cwd=cwd, env=ENV,
+            env = {**ENV, "HOME": cwd, "SHELL": "/bin/sh"}
+            with subprocess.Popen([shell, "shape.sh"], cwd=cwd, env=env,
                                   stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True) as p:
                 trace.attach(p)
                 roles = {"stdout": p.stdout.fileno(), "stderr": p.stderr.fileno()}
