@@ -7,10 +7,13 @@ import json
 import os
 from pathlib import Path
 import resource
+import runpy
 import subprocess
 import sys
 import tempfile
 import time
+from types import SimpleNamespace
+from unittest.mock import patch
 
 TOOLS = Path(__file__).resolve().parent
 ROOT = TOOLS.parent
@@ -84,9 +87,56 @@ class Checks:
             refuses(lambda: check(PIN, wrong), key)
         refuses(lambda: check(PIN, dict(PIN, version="5.3.21(1)-release")), "version")
         refuses(lambda: check(PIN, {k: v for k, v in PIN.items() if k != "package"}), "package")
+        self.identity_probes(pin)
         actual = self.real("verify")
         if actual is not None:
             assert actual["identity"] == PIN and actual["image"] == self.args.image
+
+    def identity_probes(self, pin):
+        identify = runpy.run_path(str(TOOLS / "bash-oracle-inner"))["identify"]
+        archive = identify.__globals__["ARCHIVE"]
+        bash = Path("/usr/bin/bash")
+        package_argv = ("/usr/bin/pacman", "-Q", "bash")
+        version_argv = (str(bash), "--noprofile", "--norc", "--version")
+        # The build's successful local package query emitted these sync DB
+        # warnings. The Bash banner below is synthetic, not a recorded outcome.
+        warnings = (DATA / "selftest/pacman-query.stderr").read_bytes()
+        package = outcome(b"bash 5.3.20-1\n", stderr=warnings)
+        version = outcome(b"GNU bash, version 5.3.20(1)-release (x86_64-pc-linux-gnu)\n")
+        probes = {package_argv: package, version_argv: version}
+        digests = {archive: PIN["package_sha256"], bash: PIN["executable_sha256"]}
+        stubs = dict(sys=SimpleNamespace(platform="linux"),
+                     platform=SimpleNamespace(machine=lambda: "x86_64"),
+                     sha256=digests.__getitem__, invoke=lambda argv, *_: probes[tuple(argv)])
+        with tempfile.TemporaryDirectory() as tmp, patch.dict(identify.__globals__, stubs), \
+                patch.object(Path, "is_file", return_value=True):
+            work = Path(tmp)
+            env = self.oracle.clean_environment(work)
+
+            def read():
+                return identify(pin, work, env)
+
+            assert read() == PIN
+            probes[package_argv] = dict(package, stderr_hex="")
+            assert read() == PIN
+            for argv, original, failures in (
+                (package_argv, package, (
+                    ("package query", dict(status=1)),
+                    ("package query", dict(timed_out=True)),
+                    ("package query", dict(stderr_hex=(warnings + b"error: local DB unavailable\n").hex())),
+                    ("package:", dict(stdout_hex=b"bash 5.3.21-1\n".hex())),
+                )),
+                (version_argv, version, (
+                    ("GNU bash version", dict(status=1)),
+                    ("GNU bash version", dict(timed_out=True)),
+                    ("GNU bash version", dict(stderr_hex=warnings.hex())),
+                    ("version:", dict(stdout_hex=b"not a GNU Bash banner\n".hex())),
+                )),
+            ):
+                for reason, changes in failures:
+                    probes[argv] = dict(original, **changes)
+                    refuses(read, reason)
+                probes[argv] = original
 
     def mode(self):
         check = self.oracle.require_default
