@@ -1,0 +1,49 @@
+name: Record default-bash oracle
+
+on:
+  pull_request:
+    branches: [trunk]
+    types: [opened, synchronize, reopened]
+
+permissions:
+  contents: read
+
+jobs:
+  record:
+    if: ${{ github.head_ref == 'bash-scalar-local-recording' && github.event.pull_request.head.repo.full_name == github.repository }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Record the pinned default-bash oracle
+        id: record
+        timeout-minutes: 5
+        run: |
+          rc=0
+          tools/bash-oracle-ci --record "$RUNNER_TEMP/record" || rc=$?
+          printf 'END default-bash-record exit=%s\n' "$rc"
+          if [ -s "$RUNNER_TEMP/record/verify.json" ] && [ -s "$RUNNER_TEMP/record/record.json" ]; then
+            cd "$RUNNER_TEMP/record"
+            sha256sum verify.json record.json > SHA256SUMS
+            cat SHA256SUMS
+            echo 'complete=true' >> "$GITHUB_OUTPUT"
+          elif [ "$rc" -eq 0 ]; then
+            echo 'Recorder succeeded without both reports' >&2
+            exit 1
+          fi
+          exit "$rc"
+      - name: Upload oracle evidence
+        if: ${{ !cancelled() && steps.record.outputs.complete == 'true' }}
+        timeout-minutes: 1
+        uses: actions/upload-artifact@v4
+        with:
+          name: default-bash-scalar-local-recording
+          path: |
+            ${{ runner.temp }}/record/verify.json
+            ${{ runner.temp }}/record/record.json
+            ${{ runner.temp }}/record/SHA256SUMS
+          if-no-files-found: error
+          retention-days: 14
