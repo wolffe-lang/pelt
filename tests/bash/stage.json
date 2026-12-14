@@ -83,6 +83,90 @@
         "result"
       ],
       "stderr": "bytes"
+    },
+    {
+      "id": "local-value",
+      "invocation": "script",
+      "role": "feature",
+      "feature": "local.scalar-scope",
+      "argv": [],
+      "source": {
+        "path": "cases/local-value.sh",
+        "sha256": "5d543a396a544fc409f120949f654475d77f0b966b6bed437a43d42c6240f319"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "bytes"
+    },
+    {
+      "id": "local-dynamic",
+      "invocation": "command",
+      "role": "feature",
+      "feature": "local.scalar-scope",
+      "argv": [],
+      "source": {
+        "path": "cases/local-dynamic.sh",
+        "sha256": "82fa7d29cc0617603f3a50fda739888531491dd5a3eef5a71ae1fcffe01bd734"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "bytes"
+    },
+    {
+      "id": "local-restore",
+      "invocation": "stream",
+      "role": "feature",
+      "feature": "local.scalar-scope",
+      "argv": [],
+      "source": {
+        "path": "cases/local-restore.sh",
+        "sha256": "036d8c3a7d621fe9ef03dff663d18d4278bba86898973df4d7e2885c903c94b3"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "bytes"
+    },
+    {
+      "id": "local-bare",
+      "invocation": "script",
+      "role": "feature",
+      "feature": "local.bare-default",
+      "argv": [],
+      "source": {
+        "path": "cases/local-bare.sh",
+        "sha256": "9d534e8b07e6e00a8b28a5d783d94f7be1b698b88072f223b9c300a14672935c"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "bytes"
+    },
+    {
+      "id": "local-nounset-readonly",
+      "invocation": "command",
+      "role": "feature",
+      "feature": "local.bare-default",
+      "argv": [],
+      "source": {
+        "path": "cases/local-nounset-readonly.sh",
+        "sha256": "106ea330fbadc8c75dc0d0c635088f589c5b172b0c9b95091e87a06e24d80de3"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "presence"
+    },
+    {
+      "id": "local-posix-kept",
+      "invocation": "stream",
+      "role": "feature",
+      "feature": "local.bare-default",
+      "argv": [],
+      "source": {
+        "path": "cases/local-posix-kept.sh",
+        "sha256": "270ac600486fd7ae2a419bed12c7771a028d85a68b29c75a99badeb5a5d8301d"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "bytes"
     }
   ]
 }
