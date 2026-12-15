@@ -296,14 +296,33 @@ def vcs(binary,home):
         finally:assert sh.close()
     assert not bad,bad
 
-def backoff(binary,home):
+# Check both the loader input and the ordinary selector: a protected
+# executable may scrub the loader input before running any of its own code.
+FIXTURE_MARKER = ('printf "<%s%s%s>\\n" "${DYLD_INSERT_LIBRARIES+x}" '
+                  '"${LD_PRELOAD+x}" "${PELT_TEST_EUID+x}"')
+
+
+def fixture_child(binary,home,library):
+    env={'HOME':str(home),'PATH':'/usr/bin:/bin','LC_ALL':'C',**fixture_env(library,'root')}
+    proc=subprocess.run([str(binary),'--posix','-c',FIXTURE_MARKER+'; /bin/mkdir child'],
+                        cwd=home,env=env,capture_output=True,timeout=10)
+    ok=proc.returncode==0 and proc.stdout==b'<>\n' and not proc.stderr and (home/'child').is_dir()
+    detail='' if ok else ' '+repr((proc.returncode,proc.stdout,proc.stderr))
+    print(('ok ' if ok else 'FAIL ')+'prompt-euid-child-environment'+detail,flush=True)
+    return ok
+
+
+def backoff(binary,home,check_fixture=False):
     """Count owned probe starts, not elapsed time, at each primary prompt."""
     bindir=home/'bin';bindir.mkdir()
     den=bindir/'den'
     den.write_text('#!/bin/sh\n'
                    'printf x >> calls\n'
                    'read -r mode < mode\n'
-                   'case $mode in slow) exec sleep 0.2;; dirty) printf "?? file\\n";; esac\n')
+                   'case $mode in\n'
+                   'slow) '+FIXTURE_MARKER+' >> slow-env; exec sleep 0.2;;\n'
+                   'dirty) printf "?? file\\n";;\n'
+                   'esac\n')
     den.chmod(0o755)
     (home/'mode').write_text('dirty')
     def calls(d):return len((d/'calls').read_bytes()) if (d/'calls').exists() else 0
@@ -336,7 +355,19 @@ def backoff(binary,home):
         raw=turn(sh,b'cd ../elsewhere\r')
         row('prompt-vcs-backoff-directory',calls(work)==1 and b'[vcs:' not in raw,(calls(work),raw))
     finally:assert sh.close()
+    if check_fixture:
+        envs=[(home/d/'slow-env').read_bytes() if (home/d/'slow-env').exists() else b''
+              for d in ('foreground','compound','elsewhere')]
+        row('prompt-euid-slow-helper-environment',envs==[b'<>\n'*2,b'<>\n'*2,b'<>\n'],envs)
     assert not bad,bad
+
+def fixture_controls(binary,library):
+    with tempfile.TemporaryDirectory(prefix='prompt-child-') as temp:
+        child_ok=fixture_child(binary,Path(temp),library)
+    with tempfile.TemporaryDirectory(prefix='vcs-backoff-') as temp:
+        backoff(binary,Path(temp),check_fixture=True)
+    assert child_ok,'prompt-euid-child-environment'
+
 
 def cost(binary,home):
     metrics=[]
@@ -395,6 +426,9 @@ if __name__=='__main__':
     library=build_euid_fixture(display.name)
     DISPLAY_FIXTURE=fixture_env(library)
     MARK=b'> '
+    if '--fixture-only' in sys.argv:
+        fixture_controls(binary,library)
+        sys.exit(0)
     from lib_probe import witness
     witness(binary, ready, step)
     if '--probe-only' in sys.argv:sys.exit(0)
@@ -403,7 +437,7 @@ if __name__=='__main__':
     with tempfile.TemporaryDirectory(prefix='sh32-laws-') as temp: laws(binary,Path(temp))
     with tempfile.TemporaryDirectory(prefix='prompt-identity-') as temp:identity(binary,Path(temp),library)
     with tempfile.TemporaryDirectory(prefix='prompt-plain-') as temp:plain_default(binary,Path(temp),library)
-    with tempfile.TemporaryDirectory(prefix='vcs-backoff-') as temp:backoff(binary,Path(temp))
+    fixture_controls(binary,library)
     with tempfile.TemporaryDirectory(prefix='sh32-vcs-') as temp:vcs(binary,Path(temp))
     if '--raw-only' not in sys.argv:
         with tempfile.TemporaryDirectory(prefix='sh32-cost-') as temp:cost(binary,Path(temp))
