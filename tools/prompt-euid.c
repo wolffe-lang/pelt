@@ -4,10 +4,23 @@
 #include <string.h>
 #include <unistd.h>
 
-static uid_t fixture_euid(void) {
+static uid_t mock_euid = (uid_t)-1;
+
+__attribute__((constructor))
+static void init_fixture(void) {
     const char *mode = getenv("PELT_TEST_EUID");
-    return mode && strcmp(mode, "root") == 0 ? 0 : (uid_t)-1;
+    if (mode && strcmp(mode, "root") == 0) mock_euid = 0;
+    /* The loader has already installed this library. Do not export it
+     * to programs the shell spawns, which may even use a different ABI. */
+#ifdef __APPLE__
+    (void)unsetenv("DYLD_INSERT_LIBRARIES");
+#else
+    (void)unsetenv("LD_PRELOAD");
+#endif
+    (void)unsetenv("PELT_TEST_EUID");
 }
+
+static uid_t fixture_euid(void) { return mock_euid; }
 
 #ifdef __APPLE__
 __attribute__((used, section("__DATA,__interpose")))
