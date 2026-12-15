@@ -17,7 +17,6 @@ static void init_fixture(void) {
 #else
     (void)unsetenv("LD_PRELOAD");
 #endif
-    (void)unsetenv("PELT_TEST_EUID");
 }
 
 static uid_t fixture_euid(void) { return mock_euid; }
