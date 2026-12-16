@@ -31,6 +31,7 @@ REQUIRED = [
     "source.scalar",
     "assign.scalar-append",
     "special.seconds",
+    "special.random",
 ]
 
 REGEX_FEATURES = ("conditional.regex", "special.bash-rematch")

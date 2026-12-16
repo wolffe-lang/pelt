@@ -140,6 +140,17 @@
       ]
     },
     {
+      "id": "special.random",
+      "family": "special-parameters",
+      "summary": "Read a bounded random sample and restart a sequence by assignment",
+      "status": "planned",
+      "rows": [
+        "random-range-repeat",
+        "random-unset"
+      ],
+      "evidence": []
+    },
+    {
       "id": "array.indexed",
       "family": "array",
       "summary": "Sparse indexed arrays: element and compound assignment, holes, scalar promotion, element zero",

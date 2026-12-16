@@ -333,6 +333,42 @@
         "path": "expected/seconds-unset.json",
         "sha256": "accf91802d6679cc66747284351c6a5a6697df6c106c6db7dec1cb8d08d188bd"
       }
+    },
+    {
+      "id": "random-range-repeat",
+      "invocation": "script",
+      "role": "feature",
+      "feature": "special.random",
+      "argv": [],
+      "source": {
+        "path": "cases/random-range-repeat.sh",
+        "sha256": "e3bbf92a9f2f0888351683112e95ed401754e38fc2d717243ce4141913c1c11f"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "bytes",
+      "expectation": {
+        "path": "expected/random-range-repeat.json",
+        "sha256": "5a958fde9d6f84830fa262f4115cee1e3a27dd9f2246b5393533d885cff48d08"
+      }
+    },
+    {
+      "id": "random-unset",
+      "invocation": "stream",
+      "role": "feature",
+      "feature": "special.random",
+      "argv": [],
+      "source": {
+        "path": "cases/random-unset.sh",
+        "sha256": "3e8de0c48d4ce3a43d138980e0bda73b8aa3ab572649ad7d7a720a85bfab2931"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "bytes",
+      "expectation": {
+        "path": "expected/random-unset.json",
+        "sha256": "accf91802d6679cc66747284351c6a5a6697df6c106c6db7dec1cb8d08d188bd"
+      }
     }
   ]
 }
