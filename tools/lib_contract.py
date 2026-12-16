@@ -44,6 +44,7 @@ REQUIRED = [
     "arith.operators",
     "arith.bases",
     "array.element",
+    "array.index-expression",
     "conditional.scalar-arithmetic",
 ]
 

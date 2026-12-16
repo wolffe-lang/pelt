@@ -1005,6 +1005,132 @@
         "path": "expected/array-sparse.json",
         "sha256": "d2c3774f2f5aec91c3dba8220b51ccfa1d28282ea8f3342a0afa6e5e11135987"
       }
+    },
+    {
+      "id": "array-index-arith",
+      "invocation": "script",
+      "role": "feature",
+      "feature": "array.index-expression",
+      "argv": [],
+      "source": {
+        "path": "cases/array-index-arith.sh",
+        "sha256": "1b696623b58b9bcf0f507dceb3345c586cec7a6864fafaf3bd09d274e4f96190"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "bytes",
+      "expectation": {
+        "path": "expected/array-index-arith.json",
+        "sha256": "95edbd089749f9faf82395833c689412b8222c69c8760a1207b8b2c4a0088b99"
+      }
+    },
+    {
+      "id": "array-index-sideeffects",
+      "invocation": "script",
+      "role": "feature",
+      "feature": "array.index-expression",
+      "argv": [],
+      "source": {
+        "path": "cases/array-index-sideeffects.sh",
+        "sha256": "0eeaaf9bb57bdf91a77f6ccfe62f0762e6184ae2a7e9d0b08a5a5aba2d35a884"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "bytes",
+      "expectation": {
+        "path": "expected/array-index-sideeffects.json",
+        "sha256": "1365af1d4f5618b6e2a0b97e5cdf1f0d8a6e84f62ce97481a71524ef1ea908d1"
+      }
+    },
+    {
+      "id": "array-index-radix",
+      "invocation": "script",
+      "role": "feature",
+      "feature": "array.index-expression",
+      "argv": [],
+      "source": {
+        "path": "cases/array-index-radix.sh",
+        "sha256": "ee0160e66e6ef47bfff988eaacfe1e5ec9948d93c911904c562baf4fd502aac3"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "bytes",
+      "expectation": {
+        "path": "expected/array-index-radix.json",
+        "sha256": "e110a3fcc4babb09ffa75710979f86c9f5bc88131b69ff325d20e89c562558d9"
+      }
+    },
+    {
+      "id": "array-index-negative",
+      "invocation": "script",
+      "role": "feature",
+      "feature": "array.index-expression",
+      "argv": [],
+      "source": {
+        "path": "cases/array-index-negative.sh",
+        "sha256": "30d205d565dddf039f6d08626337b7f34c108c5bd7904d21c9e281e0c5819c79"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "bytes",
+      "expectation": {
+        "path": "expected/array-index-negative.json",
+        "sha256": "4cffeebf043c651e1b296bbc187d78712737f8bb3295d705174c9b0c5e39a774"
+      }
+    },
+    {
+      "id": "array-index-errors",
+      "invocation": "script",
+      "role": "feature",
+      "feature": "array.index-expression",
+      "argv": [],
+      "source": {
+        "path": "cases/array-index-errors.sh",
+        "sha256": "8a8f10d9930dccf16562d49fcca5de8198c04f80bb27085b5fff5331ce967416"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "presence",
+      "expectation": {
+        "path": "expected/array-index-errors.json",
+        "sha256": "f8d3d936b5f03a888bca26522bd5f342f84090d5cb6ecbb20ddd6d95b2682c10"
+      }
+    },
+    {
+      "id": "array-index-bounds",
+      "invocation": "script",
+      "role": "feature",
+      "feature": "array.index-expression",
+      "argv": [],
+      "source": {
+        "path": "cases/array-index-bounds.sh",
+        "sha256": "b58ef22b4d402c824c52b361c15e9974d9752c842b4064d9666102f772b290a5"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "presence",
+      "expectation": {
+        "path": "expected/array-index-bounds.json",
+        "sha256": "c07247298cf0ade5831e500037ff21dbeeaea2527afc6206b11d618b1599b153"
+      }
+    },
+    {
+      "id": "array-index-malformed",
+      "invocation": "script",
+      "role": "feature",
+      "feature": "array.index-expression",
+      "argv": [],
+      "source": {
+        "path": "cases/array-index-malformed.sh",
+        "sha256": "4874c60ebbb835d3c3a27795d38139c64baa437f339dac19d61e8ae053e45e40"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "presence",
+      "expectation": {
+        "path": "expected/array-index-malformed.json",
+        "sha256": "10ebb9557b70eae97726560d998e8f3a49c239031515ff034f5c2ea60259a997"
+      }
     }
   ]
 }

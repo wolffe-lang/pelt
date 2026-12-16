@@ -358,6 +358,22 @@
       ]
     },
     {
+      "id": "array.index-expression",
+      "family": "array",
+      "summary": "Use the shell arithmetic evaluator in indexed subscripts, including negative offsets and side effects",
+      "status": "planned",
+      "rows": [
+        "array-index-arith",
+        "array-index-sideeffects",
+        "array-index-radix",
+        "array-index-negative",
+        "array-index-errors",
+        "array-index-bounds",
+        "array-index-malformed"
+      ],
+      "evidence": []
+    },
+    {
       "id": "array.associative",
       "family": "array",
       "summary": "Associative arrays with string keys, no empty key, kind errors, scope",
@@ -376,10 +392,8 @@
       "summary": "Arithmetic inside subscripts and slice offsets: side effects, radix, errors",
       "status": "planned",
       "rows": [
-        "array-index-arith",
-        "array-index-sideeffects",
-        "array-index-radix",
-        "array-index-errors"
+        "array-index-extra-operators",
+        "array-index-extra-radices"
       ],
       "evidence": []
     },
