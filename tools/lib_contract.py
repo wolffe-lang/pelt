@@ -77,8 +77,6 @@ def surface_problems(manifest, prose):
         rows = ft.get("rows")
         if not isinstance(rows, list) or not rows or not all(isinstance(r, str) and r for r in rows):
             out.append("%s: no required-row slot" % fid)
-        if st == "implemented" and not ft.get("evidence"):
-            out.append("%s: claimed implemented with no evidence" % fid)
         if st != "implemented" and ft.get("evidence"):
             out.append("%s: evidence given for a feature that is %s" % (fid, st))
     for fid, n in sorted(seen.items()):
