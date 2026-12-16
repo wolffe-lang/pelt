@@ -100,6 +100,8 @@ struct Sh {
     random_state: int,
     ast: Ast,
     vals: Map[str, str],
+    indexed: List[Indexed],
+    index_undo: List[IndexedUndo],
     exported: Map[str, bool],
     ronly: Map[str, bool],
     funcs: Map[str, int],
@@ -459,6 +461,8 @@ fn new_sh_in(name: str, mode: ShellMode) -> Sh {
         random_state: 0,
         ast: new_ast(),
         vals: Map[str, str](),
+        indexed: List[Indexed](),
+        index_undo: List[IndexedUndo](),
         exported: Map[str, bool](),
         ronly: Map[str, bool](),
         funcs: Map[str, int](),
@@ -832,6 +836,7 @@ fn frame_open(mut sh: Sh) {
 /// back, the stacks cut to where the frame began.
 fn frame_close(mut sh: Sh) {
     let b = sh.fr_top
+    if sh.index_undo.len > 0 { indexed_restore(mut sh) }
     journal_back(mut sh, sh.istk[b + FR_JBASE])
     let sb = sh.istk[b + FR_SBASE]
     set_opts_bits(mut sh, sh.istk[b + FR_OPTS])

@@ -1,0 +1,192 @@
+//! Indexed bindings in the selected Bash surface. References: GNU Bash
+//! Reference Manual 5.3 section 6.7 and the default-mode recordings.
+//! Zero lives in vals: ordinary parameter reads need no new lookup.
+
+struct IndexedSlot {
+    key: int,
+    value: str,
+}
+
+struct Indexed {
+    name: str,
+    slots: List[IndexedSlot],
+}
+
+struct IndexedUndo {
+    frame: int,
+    binding: int,
+    key: int,
+    present: bool,
+    value: str,
+}
+
+fn indexed_find(sh: Sh, name: str) -> int {
+    var i = sh.indexed.len - 1
+    while i >= 0 {
+        if sh.indexed[i].name == name { return i }
+        i -= 1
+    }
+    -1
+}
+
+/// First key at least `key`. Even a very large index costs one slot.
+fn indexed_lower(slots: List[IndexedSlot], key: int) -> int {
+    var lo = 0
+    var hi = slots.len
+    while lo < hi {
+        let mid = lo + (hi - lo) / 2
+        if slots[mid].key < key { lo = mid + 1 } else { hi = mid }
+    }
+    lo
+}
+
+fn indexed_get(sh: Sh, name: str, key: int) -> (str, bool) {
+    if key == 0 { return (value_of(sh, name), has_var(sh, name)) }
+    let n = indexed_find(sh, name)
+    if n < 0 { return ("", false) }
+    let i = indexed_lower(sh.indexed[n].slots, key)
+    if i >= sh.indexed[n].slots.len || sh.indexed[n].slots[i].key != key { return ("", false) }
+    (sh.indexed[n].slots[i].value, true)
+}
+
+/// One undo per changed member per in-process subshell. A negative key
+/// means the binding itself was created in this frame.
+fn indexed_jot(mut sh: Sh, n: int, key: int, present: bool, value: str) {
+    if sh.fr_top < 0 { return }
+    var i = sh.index_undo.len - 1
+    while i >= 0 && sh.index_undo[i].frame == sh.fr_top {
+        if sh.index_undo[i].binding == n && sh.index_undo[i].key == key { return }
+        i -= 1
+    }
+    (mut sh.index_undo).push(IndexedUndo {
+        frame: sh.fr_top,
+        binding: n,
+        key: key,
+        present: present,
+        value: value,
+    })
+}
+
+fn indexed_put(mut slots: List[IndexedSlot], key: int, value: str) {
+    let i = indexed_lower(slots, key)
+    if i < slots.len && slots[i].key == key {
+        slots[i].value = value
+        return
+    }
+    var j = slots.len
+    (mut slots).push(IndexedSlot { key: key, value: value })
+    while j > i {
+        slots[j] = copy slots[j - 1]
+        j -= 1
+    }
+    slots[i] = IndexedSlot { key: key, value: value }
+}
+
+fn indexed_remove(mut slots: List[IndexedSlot], key: int) {
+    var i = indexed_lower(slots, key)
+    if i >= slots.len || slots[i].key != key { return }
+    while i + 1 < slots.len {
+        slots[i] = copy slots[i + 1]
+        i += 1
+    }
+    let _last = (mut slots).pop() else { return }
+}
+
+fn indexed_restore(mut sh: Sh) {
+    while sh.index_undo.len > 0 {
+        if sh.index_undo[sh.index_undo.len - 1].frame != sh.fr_top { return }
+        let u = (mut sh.index_undo).pop() else { return }
+        if u.key < 0 {
+            let _last = (mut sh.indexed).pop() else { return }
+        } else if u.present {
+            indexed_put(mut sh.indexed[u.binding].slots, u.key, u.value)
+        } else {
+            indexed_remove(mut sh.indexed[u.binding].slots, u.key)
+        }
+    }
+}
+
+fn indexed_bind(mut sh: Sh, name: str) -> int {
+    let n = indexed_find(sh, name)
+    if n >= 0 { return n }
+    let next = sh.indexed.len
+    indexed_jot(mut sh, next, -1, false, "")
+    (mut sh.indexed).push(Indexed { name: name, slots: List[IndexedSlot]() })
+    next
+}
+
+fn indexed_set(mut sh: Sh, name: str, key: int, value: str) {
+    if is_ronly(sh, name) {
+        fatal(mut sh, "{name}: is read-only", 1)
+        return
+    }
+    let n = indexed_bind(mut sh, name)
+    if key == 0 {
+        let _ok = set_var(mut sh, name, value)
+        return
+    }
+    if sh.fr_top >= 0 {
+        let (old, had) = indexed_get(sh, name, key)
+        indexed_jot(mut sh, n, key, had, old)
+    }
+    indexed_put(mut sh.indexed[n].slots, key, value)
+}
+
+/// Return the position of the closing bracket only on assignment words.
+fn indexed_target(w: str) -> int {
+    let start = w.find("[") else -1
+    if start <= 0 || !is_name(w[0..start]) { return -1 }
+    let end = w.find("]") else -1
+    if end <= start || ch(w, end + 1) != '=' { return -1 }
+    end
+}
+
+fn indexed_number(mut sh: Sh, raw: str) -> int {
+    let k = to_int(raw) else {
+        fatal(mut sh, "invalid array index", 1)
+        return -1
+    }
+    if k < 0 { fatal(mut sh, "negative array index", 1) }
+    k
+}
+
+/// A scalar parameter already lives as long as the slot. Reuse its text
+/// rather than constructing a marked word in the shell's root region.
+fn indexed_rhs(mut sh: Sh, raw: str) -> str {
+    var w = raw
+    if w.len >= 2 && ch(w, 0) == '"' && ch(w, w.len - 1) == '"' { w = w[1..w.len - 1] }
+    if ch(w, 0) == '$' && is_name(w[1..w.len]) {
+        let name = w[1..w.len]
+        let (value, present) = param(mut sh, name)
+        if !present && sh.opt_u { unset_error(mut sh, name) }
+        return value
+    }
+    assign_value(mut sh, raw)
+}
+
+fn indexed_assign(mut sh: Sh, w: str, end: int) {
+    let start = w.find("[") else 0
+    let name = w[0..start]
+    let key = indexed_number(mut sh, w[start + 1..end])
+    if sh.flow != F_NONE { return }
+    let value = indexed_rhs(mut sh, w[end + 2..w.len])
+    if sh.flow == F_NONE { indexed_set(mut sh, name, key, value) }
+}
+
+fn indexed_expand(mut sh: Sh, name: str, raw: str, dq: bool, mut o: Buf) {
+    // Shadows do not copy the sparse table. Refuse before evaluating a
+    // subscript so the real command executes its side effects only once.
+    if sh.shadow {
+        sh.bail = true
+        sh.flow = F_EXIT
+        return
+    }
+    let key = indexed_number(mut sh, raw)
+    if sh.flow != F_NONE { return }
+    let (value, present) = indexed_get(sh, name, key)
+    if !present && sh.opt_u {
+        unset_error(mut sh, name)
+        return
+    }
+    emit_val(mut o, value, dq)
+}

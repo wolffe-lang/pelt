@@ -1460,6 +1460,8 @@ fn run_fast(sh: Sh, a: Ast, n: int, nowait: bool, bg: bool) -> Fast {
         random_state: sh.random_state,
         ast: new_ast(),
         vals: copy sh.vals,
+        indexed: List[Indexed](),
+        index_undo: List[IndexedUndo](),
         exported: Map[str, bool](),
         ronly: Map[str, bool](),
         funcs: Map[str, int](),
@@ -1701,6 +1703,7 @@ fn fast_shadow(sh: Sh, a: Ast, n: int, nowait: bool, bg: bool, mut t: Sh) -> Fas
     var ai = 0
     var kept = 0
     for a in assigns {
+        if bash_core_1(sh.mode) && indexed_target(a) >= 0 { return slow() }
         let (name, raw, append) = split_assign(a)
         if sh.seconds_on && name == "SECONDS" || sh.random_on && name == "RANDOM" {
             return slow()
@@ -2334,6 +2337,11 @@ fn run_fields(mut sh: Sh, n: int, na: int, fields: List[str], nowait: bool) -> i
     let many = na > 1
     var ai = 0
     while ai < na {
+        if bash_core_1(sh.mode) && indexed_target(sh.ast.nodes[n].words[ai]) >= 0 {
+            unassign(mut sh, names, had, old)
+            diag(mut sh, "an indexed assignment needs its own command")
+            return 1
+        }
         let (name, raw, append) = split_assign(sh.ast.nodes[n].words[ai])
         let tail = assign_value(mut sh, raw)
         let v = append_value(sh, name, tail, append)
@@ -2471,6 +2479,19 @@ fn run_assign_only(mut sh: Sh, n: int, na: int) -> int {
     // assignments allocates nothing more for it
     var traced = ""
     while ai < na {
+        if bash_core_1(sh.mode) {
+            let word = sh.ast.nodes[n].words[ai]
+            let close = indexed_target(word)
+            if close >= 0 {
+                indexed_assign(mut sh, word, close)
+                if sh.flow != F_NONE { return sh.status }
+                if sh.opt_x {
+                    traced = if traced.len == 0 then word else "{traced} {word}"
+                }
+                ai += 1
+                continue
+            }
+        }
         let (name, raw, append) = split_assign(sh.ast.nodes[n].words[ai])
         let tail = assign_value(mut sh, raw)
         let v = append_value(sh, name, tail, append)

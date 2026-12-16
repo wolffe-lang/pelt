@@ -1384,7 +1384,7 @@ fn append_assignment(w: str) -> bool {
 }
 
 fn is_assignment_in(w: str, mode: ShellMode) -> bool {
-    is_assignment(w) || bash_core_1(mode) && append_assignment(w)
+    is_assignment(w) || bash_core_1(mode) && (append_assignment(w) || indexed_target(w) >= 0)
 }
 
 fn is_assignment(w: str) -> bool {

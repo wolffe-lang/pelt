@@ -345,13 +345,17 @@
       "id": "array.element",
       "family": "array",
       "summary": "Assign and read sparse indexed elements, using element zero as the scalar value",
-      "status": "planned",
+      "status": "implemented",
       "rows": [
         "array-kind-indexed",
         "array-element-set",
         "array-sparse"
       ],
-      "evidence": []
+      "evidence": [
+        "array-kind-indexed",
+        "array-element-set",
+        "array-sparse"
+      ]
     },
     {
       "id": "array.associative",

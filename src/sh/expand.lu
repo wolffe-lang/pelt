@@ -1222,6 +1222,13 @@ fn brace_param(mut sh: Sh, inner: str, dq: bool, ns: bool, mut o: Buf) {
         emit_val(mut o, v, dq)
         return
     }
+    if bash_core_1(sh.mode) &&
+        ch(rest, 0) == '[' &&
+        ch(rest, rest.len - 1) == ']' &&
+        is_name(name) {
+        indexed_expand(mut sh, name, rest[1..rest.len - 1], dq, mut o)
+        return
+    }
     if bash_core_1(sh.mode) && ch(rest, 0) == '/' && is_name(name) {
         bash_replace(mut sh, name, rest[1..rest.len], dq, mut o)
         return
