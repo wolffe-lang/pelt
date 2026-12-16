@@ -64,25 +64,33 @@
       "id": "local.scalar-scope",
       "family": "local",
       "summary": "Scalar local NAME=VALUE with dynamic scope and restore on return",
-      "status": "planned",
+      "status": "implemented",
       "rows": [
         "local-value",
         "local-dynamic",
         "local-restore"
       ],
-      "evidence": []
+      "evidence": [
+        "local-value",
+        "local-dynamic",
+        "local-restore"
+      ]
     },
     {
       "id": "local.bare-default",
       "family": "local",
       "summary": "Bare local NAME as default bash records it, in the selected surface only",
-      "status": "planned",
+      "status": "implemented",
       "rows": [
         "local-bare",
         "local-nounset-readonly",
         "local-posix-kept"
       ],
-      "evidence": []
+      "evidence": [
+        "local-bare",
+        "local-nounset-readonly",
+        "local-posix-kept"
+      ]
     },
     {
       "id": "array.indexed",
