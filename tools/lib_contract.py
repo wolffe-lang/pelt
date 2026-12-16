@@ -40,6 +40,7 @@ REQUIRED = [
     "printf.shell-quote",
     "expand.brace-list",
     "arith.command",
+    "arith.for",
 ]
 
 REGEX_FEATURES = ("conditional.regex", "special.bash-rematch")

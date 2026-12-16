@@ -720,6 +720,42 @@
         "path": "expected/arith-command-expansion.json",
         "sha256": "ba4d0137439aedd9bd15e7ab6a418d3eb3f2733f57e6383535c11e9ba24051e7"
       }
+    },
+    {
+      "id": "arith-for-sequence",
+      "invocation": "script",
+      "role": "feature",
+      "feature": "arith.for",
+      "argv": [],
+      "source": {
+        "path": "cases/arith-for-sequence.sh",
+        "sha256": "ab1e77097449be0add2170a17ad550b7c998589f618faec0fc092beccba1eedf"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "bytes",
+      "expectation": {
+        "path": "expected/arith-for-sequence.json",
+        "sha256": "0bfd348e9ab984ff15b839cee8b1363935cec921f2c452b9e143710a6c7eaf95"
+      }
+    },
+    {
+      "id": "arith-for-empty-clauses",
+      "invocation": "stream",
+      "role": "feature",
+      "feature": "arith.for",
+      "argv": [],
+      "source": {
+        "path": "cases/arith-for-empty-clauses.sh",
+        "sha256": "a112bbcc8d8d4fae154fb501c4b29f37162f194b268931f1c7f01fc5168d7aff"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "bytes",
+      "expectation": {
+        "path": "expected/arith-for-empty-clauses.json",
+        "sha256": "0f967bc72e88b7704e20c7444bdd1b7800e5e53d798367dd448fc945d81e4ab1"
+      }
     }
   ]
 }
