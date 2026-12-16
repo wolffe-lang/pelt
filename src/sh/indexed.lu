@@ -188,7 +188,7 @@ fn indexed_number(mut sh: Sh, name: str, raw: str, writing: bool) -> int {
     }
     if index >= 0 { return index }
     // Add one to the negative offset, not to a possibly maximal key.
-    let key = indexed_max(sh, name) + (index + 1)
+    let key = indexed_max(sh, name) + (if index == -1 then index else index + 1)
     if key < 0 {
         if writing {
             fatal(mut sh, "{name}: index precedes zero", 1)
