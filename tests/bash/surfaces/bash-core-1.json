@@ -174,12 +174,15 @@
       "id": "builtin.echo",
       "family": "builtins",
       "summary": "Print backslashes literally by default and honor Bash's echo escape and newline options",
-      "status": "planned",
+      "status": "implemented",
       "rows": [
         "echo-literal-backslashes",
         "echo-escape-switches"
       ],
-      "evidence": []
+      "evidence": [
+        "echo-literal-backslashes",
+        "echo-escape-switches"
+      ]
     },
     {
       "id": "array.indexed",
