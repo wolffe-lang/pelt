@@ -72,6 +72,9 @@ const K_ARITH_FOR: int = 16
 
 const K_CONDITIONAL: int = 17
 
+/// A compound indexed assignment attached to its simple command.
+const K_INDEXED: int = 18
+
 struct Node {
     kind: int,
     text: str,

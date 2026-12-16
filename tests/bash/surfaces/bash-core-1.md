@@ -54,7 +54,7 @@ The manifest holds exactly these entries, once each. A change that adds, removes
 | `arith.operators` | Bash scalar arithmetic supports increment, decrement, power and comma operators | implemented |
 | `arith.bases` | Bash base-qualified integer tokens use digits appropriate to bases 2 through 64 | implemented |
 | `conditional.scalar-arithmetic` | Basic Bash conditional numeric comparisons evaluate scalar arithmetic operands | implemented |
-| `array.indexed` | Sparse indexed arrays: element and compound assignment, holes, scalar promotion, element zero | planned |
+| `array.indexed` | Sparse indexed arrays: element and compound assignment, holes, scalar promotion, element zero | implemented |
 | `array.element` | Assign and read sparse indexed elements, using element zero as the scalar value | implemented |
 | `array.index-expression` | Use the shell arithmetic evaluator in indexed subscripts, including negative offsets and side effects | implemented |
 | `array.associative` | Associative arrays with string keys, no empty key, kind errors, scope | planned |

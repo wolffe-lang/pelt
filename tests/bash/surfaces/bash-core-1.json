@@ -334,14 +334,19 @@
       "id": "array.indexed",
       "family": "array",
       "summary": "Sparse indexed arrays: element and compound assignment, holes, scalar promotion, element zero",
-      "status": "planned",
+      "status": "implemented",
       "rows": [
         "array-list-basic",
         "array-list-order",
         "array-list-sideeffects",
         "array-list-words"
       ],
-      "evidence": []
+      "evidence": [
+        "array-list-basic",
+        "array-list-order",
+        "array-list-sideeffects",
+        "array-list-words"
+      ]
     },
     {
       "id": "array.element",

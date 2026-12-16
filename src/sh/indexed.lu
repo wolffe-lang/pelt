@@ -239,3 +239,71 @@ fn indexed_expand(mut sh: Sh, name: str, raw: str, dq: bool, mut o: Buf) {
     }
     emit_val(mut o, value, dq)
 }
+
+fn indexed_list_at(a: Ast, n: int, position: int) -> int {
+    for child in a.nodes[n].kids {
+        if a.nodes[child].kind == K_INDEXED && a.nodes[child].ints[0] == position { return child }
+    }
+    -1
+}
+
+fn indexed_clear(mut sh: Sh, name: str) {
+    let n = indexed_bind(mut sh, name)
+    if sh.fr_top >= 0 {
+        var i = 0
+        while i < sh.indexed[n].slots.len {
+            let key = sh.indexed[n].slots[i].key
+            let value = sh.indexed[n].slots[i].value
+            indexed_jot(mut sh, n, key, true, value)
+            i += 1
+        }
+    }
+    (mut sh.indexed[n].slots).clear()
+    vdel(mut sh, name)
+}
+
+/// Negative here is a sentinel for exhausted positive indices. A later
+/// explicit subscript can start a new run even after the largest key.
+fn indexed_next(key: int) -> int {
+    if key == 9223372036854775807 then -1 else key + 1
+}
+
+/// Keep the old binding visible until all the list's words have expanded.
+/// An explicit subscript is syntax only in the unexpanded word.
+fn indexed_list(mut sh: Sh, name: str, node: int) {
+    if is_ronly(sh, name) {
+        fatal(mut sh, "{name}: is read-only", 1)
+        return
+    }
+    var pending = List[IndexedSlot]()
+    var next = 0
+    var i = 0
+    while i < sh.ast.nodes[node].words.len {
+        let w = sh.ast.nodes[node].words[i]
+        i += 1
+        let end = if ch(w, 0) == '[' then indexed_close(w, 0) else -1
+        if end > 0 && ch(w, end + 1) == '=' {
+            let key = indexed_number(mut sh, name, w[1..end], true)
+            if sh.flow != F_NONE { return }
+            let value = indexed_rhs(mut sh, w[end + 2..w.len])
+            if sh.flow != F_NONE { return }
+            (mut pending).push(IndexedSlot { key: key, value: value })
+            next = indexed_next(key)
+        } else {
+            var one = List[str]()
+            (mut one).push(w)
+            let fields = expand_words(mut sh, one)
+            if sh.flow != F_NONE { return }
+            for value in fields {
+                if next < 0 {
+                    fatal(mut sh, "{name}: array index overflow", 1)
+                    return
+                }
+                (mut pending).push(IndexedSlot { key: next, value: value })
+                next = indexed_next(next)
+            }
+        }
+    }
+    indexed_clear(mut sh, name)
+    for slot in pending { indexed_set(mut sh, name, slot.key, slot.value) }
+}

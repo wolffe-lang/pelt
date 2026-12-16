@@ -1400,6 +1400,40 @@ fn is_assignment(w: str) -> bool {
     eq > 0 && is_name(w[0..eq])
 }
 
+/// An adjacent `(` after an assignment starts a list, not a new
+/// command. Let the normal lexer consume substitutions, quotes and newlines.
+fn parse_indexed(mut p: P, mut a: Ast, parent: int, position: int) {
+    let node = add(mut a, K_INDEXED, "", p.line)
+    (mut a.nodes[parent].kids).push(node)
+    (mut a.nodes[node].ints).push(position)
+    p.pos += 1
+    loop {
+        skip_nl(mut p, mut a)
+        if p.err.len > 0 { return }
+        if is_op(mut p, mut a, ")") {
+            advance(mut p)
+            return
+        }
+        if peek(mut p, mut a) != T_WORD {
+            unexpected(mut p)
+            return
+        }
+        if at(p, p.tstart) == '[' {
+            let end = indexed_close(p.src, p.tstart)
+            if end >= p.pos && at(p, end + 1) == '=' {
+                let cb = p.cuts.len
+                p.pos = end + 2
+                var quoted = false
+                scan_word(mut p, mut a, mut quoted)
+                p.tx = word_text(p, p.tstart, cb)
+                cuts_back(mut p, cb)
+            }
+        }
+        (mut a.nodes[node].words).push(p.tx)
+        advance(mut p)
+    }
+}
+
 fn parse_simple(mut p: P, mut a: Ast) -> int {
     let n = add(mut a, K_SIMPLE, "", p.tl)
     var nassign = 0
@@ -1432,6 +1466,12 @@ fn parse_simple(mut p: P, mut a: Ast) -> int {
             (mut a.nodes[n].words).push(w)
             nassign += 1
             advance(mut p)
+            if bash_core_1(p.mode) &&
+                at(p, p.pos) == '(' &&
+                ch(w, w.len - 1) == '=' &&
+                is_name(w[0..w.len - 1]) {
+                parse_indexed(mut p, mut a, n, nassign - 1)
+            }
             continue
         }
         if !seen_cmd && nassign == 0 && a.nodes[n].redirs.len == 0 && a.nodes[n].words.len == 0 {
