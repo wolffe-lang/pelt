@@ -233,12 +233,15 @@
       "id": "printf.shell-quote",
       "family": "builtins",
       "summary": "Bash printf percent-q quotes a scalar so that it can be read back as one shell word",
-      "status": "planned",
+      "status": "implemented",
       "rows": [
         "printf-q-shell-words",
         "printf-q-control-bytes"
       ],
-      "evidence": []
+      "evidence": [
+        "printf-q-shell-words",
+        "printf-q-control-bytes"
+      ]
     },
     {
       "id": "array.indexed",

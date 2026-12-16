@@ -47,7 +47,7 @@ The manifest holds exactly these entries, once each. A change that adds, removes
 | `redir.here-string` | Here strings supply one unsplit expansion followed by a newline on the selected descriptor | implemented |
 | `expand.scalar-replacement` | Replace matched text in a scalar, including first, global, anchored and quoted replacement forms | implemented |
 | `expand.scalar-indirection` | Use the value of a scalar as the name of a scalar or positional parameter | implemented |
-| `printf.shell-quote` | Bash printf percent-q quotes a scalar so that it can be read back as one shell word | planned |
+| `printf.shell-quote` | Bash printf percent-q quotes a scalar so that it can be read back as one shell word | implemented |
 | `array.indexed` | Sparse indexed arrays: element and compound assignment, holes, scalar promotion, element zero | planned |
 | `array.associative` | Associative arrays with string keys, no empty key, kind errors, scope | planned |
 | `array.subscript-arith` | Arithmetic inside subscripts and slice offsets: side effects, radix, errors | planned |
