@@ -96,7 +96,11 @@
       },
       "fixtures": {},
       "effects": [],
-      "stderr": "bytes"
+      "stderr": "bytes",
+      "expectation": {
+        "path": "expected/local-value.json",
+        "sha256": "3d69541e2d58e5324478d40795b350bf4588e767a146d7d60752450b8292dc54"
+      }
     },
     {
       "id": "local-dynamic",
@@ -110,7 +114,11 @@
       },
       "fixtures": {},
       "effects": [],
-      "stderr": "bytes"
+      "stderr": "bytes",
+      "expectation": {
+        "path": "expected/local-dynamic.json",
+        "sha256": "e94b90b1319774a4375e90336874a581e84326914ecba209904b34ddc93b825a"
+      }
     },
     {
       "id": "local-restore",
@@ -124,7 +132,11 @@
       },
       "fixtures": {},
       "effects": [],
-      "stderr": "bytes"
+      "stderr": "bytes",
+      "expectation": {
+        "path": "expected/local-restore.json",
+        "sha256": "21205f5f5341b150265f996a5bbaf42a7a66c240769e1ad680eaaa1a682c935d"
+      }
     },
     {
       "id": "local-bare",
@@ -138,7 +150,11 @@
       },
       "fixtures": {},
       "effects": [],
-      "stderr": "bytes"
+      "stderr": "bytes",
+      "expectation": {
+        "path": "expected/local-bare.json",
+        "sha256": "3b41208c74e8662dbc70bd06b43395a2135bf55a8595e19e01779fda99db49a6"
+      }
     },
     {
       "id": "local-nounset-readonly",
@@ -152,7 +168,11 @@
       },
       "fixtures": {},
       "effects": [],
-      "stderr": "presence"
+      "stderr": "presence",
+      "expectation": {
+        "path": "expected/local-nounset-readonly.json",
+        "sha256": "e08781721381bc13abe086a9cfedd14e340f75f0b6c8b6caf2d3cee4c0687f75"
+      }
     },
     {
       "id": "local-posix-kept",
@@ -166,7 +186,11 @@
       },
       "fixtures": {},
       "effects": [],
-      "stderr": "bytes"
+      "stderr": "bytes",
+      "expectation": {
+        "path": "expected/local-posix-kept.json",
+        "sha256": "38e6a0b317816f134a9e1a2c74db1e0c9a52c4d90cc1a1283534a15566d68d24"
+      }
     }
   ]
 }
