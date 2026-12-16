@@ -27,7 +27,8 @@
     "procsub",
     "builtins",
     "assignment",
-    "special-parameters"
+    "special-parameters",
+    "expansion"
   ],
   "prerequisites": [
     {
@@ -152,6 +153,18 @@
         "random-range-repeat",
         "random-unset"
       ]
+    },
+    {
+      "id": "expand.scalar-substring",
+      "family": "expansion",
+      "summary": "Extract scalar and positional substrings, including arithmetic and negative offsets",
+      "status": "planned",
+      "rows": [
+        "substring-scalar",
+        "substring-positional",
+        "substring-length-error"
+      ],
+      "evidence": []
     },
     {
       "id": "array.indexed",

@@ -369,6 +369,60 @@
         "path": "expected/random-unset.json",
         "sha256": "accf91802d6679cc66747284351c6a5a6697df6c106c6db7dec1cb8d08d188bd"
       }
+    },
+    {
+      "id": "substring-scalar",
+      "invocation": "script",
+      "role": "feature",
+      "feature": "expand.scalar-substring",
+      "argv": [],
+      "source": {
+        "path": "cases/substring-scalar.sh",
+        "sha256": "ba0ce6bc24beb2ea364d706825b06c6c6e904e98d4a47559a374edcf20fbfd03"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "bytes",
+      "expectation": {
+        "path": "expected/substring-scalar.json",
+        "sha256": "2e044741b6709b2fa24909856d4ecb80bebb3081fe79a72cb3013f99a0e3118d"
+      }
+    },
+    {
+      "id": "substring-positional",
+      "invocation": "command",
+      "role": "feature",
+      "feature": "expand.scalar-substring",
+      "argv": [],
+      "source": {
+        "path": "cases/substring-positional.sh",
+        "sha256": "284472ce9e70d450157cb6d1cf3693cfd76bc69a216c05ba1c64e40bcc3d4623"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "bytes",
+      "expectation": {
+        "path": "expected/substring-positional.json",
+        "sha256": "d0835aedd5c7e83fd19e4e5e51b96ca513d6510aba3a1d6dde5610e97620086c"
+      }
+    },
+    {
+      "id": "substring-length-error",
+      "invocation": "script",
+      "role": "feature",
+      "feature": "expand.scalar-substring",
+      "argv": [],
+      "source": {
+        "path": "cases/substring-length-error.sh",
+        "sha256": "66eb03fcb6131db3331299d15b2f2d95592cc7a9fadea5d390a3902ab64600e4"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "presence",
+      "expectation": {
+        "path": "expected/substring-length-error.json",
+        "sha256": "2b04da9d9370aa3301d7a9d0948989b121f9b9ba5f3a77093b6e59077e673043"
+      }
     }
   ]
 }

@@ -11,7 +11,7 @@ import re
 SURFACE = "bash-core-1"
 STARTUP = "--bash-subset=bash-core-1"
 STATUSES = ("planned", "implemented", "known-difference")
-FAMILIES = ("local", "array", "conditional", "procsub", "builtins", "assignment", "special-parameters")
+FAMILIES = ("local", "array", "conditional", "procsub", "builtins", "assignment", "special-parameters", "expansion")
 # 0.1.0's changelog section as released; it is history and does not change.
 CHANGELOG_0_1_0_SHA256 = "896a2126de2ab895554d569eecd050681672e223fb7f7f7d5dca20c7077ccc65"
 
@@ -32,6 +32,7 @@ REQUIRED = [
     "assign.scalar-append",
     "special.seconds",
     "special.random",
+    "expand.scalar-substring",
 ]
 
 REGEX_FEATURES = ("conditional.regex", "special.bash-rematch")
