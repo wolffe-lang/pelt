@@ -930,6 +930,124 @@ fn special_name_len(inner: str, at: int) -> int {
     0
 }
 
+/// The length separator is the first top-level colon that does not
+/// close an arithmetic conditional.
+fn slice_separator(s: str) -> int {
+    var i = 0
+    var depth = 0
+    var questions = 0
+    while i < s.len {
+        let c = ch(s, i)
+        if c == '$' && ch(s, i + 1) == '{' {
+            i = brace_end(s, i)
+            continue
+        }
+        if c == '$' && ch(s, i + 1) == '(' {
+            i = paren_skip(s, i + 1)
+            continue
+        }
+        if c == '`' {
+            i = bq_end(s, i)
+            continue
+        }
+        if c == '(' {
+            depth += 1
+        } else if c == ')' {
+            depth -= 1
+        } else if depth == 0 {
+            if c == '?' {
+                questions += 1
+            } else if c == ':' {
+                if questions == 0 { return i }
+                questions -= 1
+            }
+        }
+        i += 1
+    }
+    s.len
+}
+
+fn slice_number(mut sh: Sh, raw: str) -> int {
+    var expr = raw
+    if !arith_plain(raw) {
+        var o = buf()
+        xw(mut sh, raw, 0, raw.len, X_DQ, mut o)
+        if sh.flow != F_NONE { return 0 }
+        expr = unmark(text(o))
+    }
+    let (n, msg) = arith(mut sh, expr)
+    if msg.len > 0 {
+        fatal(mut sh, "substring: {msg}", 1)
+    }
+    n
+}
+
+fn emit_pos_slice(sh: Sh, first: int, limit: int, star: bool, dq: bool, ns: bool, mut o: Buf) {
+    let join = ns || dq && star
+    let sep = ifs(sh)
+    if !dq { putb(mut o, RB) }
+    var i = first
+    while i < limit {
+        if i > first {
+            if !join {
+                putb(mut o, BRK)
+            } else if sep.len > 0 {
+                if dq { qlit(mut o, byte_at(sep, 0)) } else { lit(mut o, byte_at(sep, 0)) }
+            }
+        }
+        let (part, _set) = positional(sh, i)
+        if dq {
+            if !join && part.len == 0 { putb(mut o, EQ) }
+            qstr(mut o, part)
+        } else {
+            var j = 0
+            while j < part.len {
+                lit(mut o, byte_at(part, j))
+                j += 1
+            }
+        }
+        i += 1
+    }
+    if !dq { putb(mut o, RE) }
+}
+
+fn bash_slice(mut sh: Sh, name: str, raw: str, dq: bool, ns: bool, mut o: Buf) {
+    let positions = name == "@" || name == "*"
+    let (value, present) = if positions then ("", true) else param(mut sh, name)
+    if !present && sh.opt_u {
+        unset_error(mut sh, name)
+        return
+    }
+    let width = if positions then sh.pos.len + 1 else value.len
+    let colon = slice_separator(raw)
+    var first = slice_number(mut sh, raw[0..colon])
+    if sh.flow != F_NONE { return }
+    if first < 0 { first += width }
+    if first < 0 || first > width {
+        if !positions { emit_val(mut o, "", dq) }
+        return
+    }
+    var limit = width
+    if colon < raw.len {
+        let length = slice_number(mut sh, raw[colon + 1..raw.len])
+        if sh.flow != F_NONE { return }
+        if length < 0 {
+            if positions || width + length < first {
+                fatal(mut sh, "substring: invalid length", 1)
+                return
+            }
+            limit = width + length
+        } else if length < width - first {
+            limit = first + length
+        }
+    }
+    if positions {
+        emit_pos_slice(sh, first, limit, name == "*", dq, ns, mut o)
+    } else {
+        emit_val(mut o, value[first..limit], dq)
+    }
+}
+
 /// `${…}` with `inner` the text between the braces (XCU 2.6.2).
 fn brace_param(mut sh: Sh, inner: str, dq: bool, ns: bool, mut o: Buf) {
     if inner == "#" {
@@ -977,6 +1095,10 @@ fn brace_param(mut sh: Sh, inner: str, dq: bool, ns: bool, mut o: Buf) {
         op = ch(rest, 1)
         wstart = 2
         if !(op == '-' || op == '=' || op == '?' || op == '+') {
+            if bash_core_1(sh.mode) {
+                bash_slice(mut sh, name, rest[1..rest.len], dq, ns, mut o)
+                return
+            }
             fatal(mut sh, "${{{inner}}}: bad substitution", 2)
             return
         }

@@ -158,13 +158,17 @@
       "id": "expand.scalar-substring",
       "family": "expansion",
       "summary": "Extract scalar and positional substrings, including arithmetic and negative offsets",
-      "status": "planned",
+      "status": "implemented",
       "rows": [
         "substring-scalar",
         "substring-positional",
         "substring-length-error"
       ],
-      "evidence": []
+      "evidence": [
+        "substring-scalar",
+        "substring-positional",
+        "substring-length-error"
+      ]
     },
     {
       "id": "array.indexed",
