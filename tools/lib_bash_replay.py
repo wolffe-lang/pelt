@@ -12,7 +12,7 @@ sys.path.insert(0, str(TOOLS))
 
 from lib_bash_accounting import check_outcome
 from lib_bash_oracle import (Refused, check_stage, checked_path, clean_environment, compare,
-                             execute, local_path, sha256)
+                             execute, local_path, materialize_expectation, sha256)
 import lib_oracle
 
 DATA = TOOLS.parent / "tests/bash"
@@ -58,6 +58,7 @@ def replay_case(binary, case, expected, *, flag=FLAG, as_sh=False, loader=None, 
         if loader is not None:
             argv = [str(loader), "--library-path", str(loader.parent), *argv]
         actual = execute([*argv, *case["argv"]], stdin, work, clean_environment(home), 5, case["effects"])
+    expected = materialize_expectation(case, expected, home)
     changes = compare(expected, actual, case["stderr"])
     if changes:
         return f"{', '.join(changes)}; got status={actual['status']} stdout={bytes.fromhex(actual['stdout_hex'])!r}"

@@ -38,6 +38,7 @@ REQUIRED = [
     "expand.scalar-replacement",
     "expand.scalar-indirection",
     "printf.shell-quote",
+    "expand.brace-list",
 ]
 
 REGEX_FEATURES = ("conditional.regex", "special.bash-rematch")

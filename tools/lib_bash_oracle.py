@@ -134,6 +134,32 @@ def execute(argv, stdin, directory, env, timeout, effects, *, reap_tree=False):
             "files": file_effects(directory, effects), "timed_out": timed_out}
 
 
+def recorded_scratch_home(case):
+    if "stdout_scratch_home" not in case:
+        return None
+    home = case["stdout_scratch_home"]
+    if (case["id"] != "braces-expansion-order" or not isinstance(home, str)
+            or not re.fullmatch(r"/scratch/case\.[a-z0-9_]+/home", home)):
+        raise Refused("stdout scratch home is only for the recorded brace tilde row")
+    return home
+
+
+def materialize_expectation(case, expected, home):
+    """Bind the one recorded tilde line to this execution's isolated HOME."""
+    recorded = recorded_scratch_home(case)
+    if recorded is None:
+        return expected
+    home = str(home)
+    if not home.startswith("/") or "\n" in home or "\r" in home:
+        raise Refused("invalid runtime scratch HOME")
+    lines = bytes.fromhex(expected["stdout_hex"]).splitlines(keepends=True)
+    marker = f"tilde=<{recorded}>\n".encode()
+    if lines.count(marker) != 1:
+        raise Refused("expected exactly one recorded tilde line")
+    lines[lines.index(marker)] = f"tilde=<{home}>\n".encode()
+    return dict(expected, stdout_hex=b"".join(lines).hex())
+
+
 def compare(expected, actual, stderr):
     if stderr not in ("presence", "bytes"):
         raise Refused(f"unknown stderr comparison: {stderr}")
@@ -168,6 +194,7 @@ def check_stage(root, stage, executed, surface, *, recording=False):
         if not isinstance(case["argv"], list) or not all(isinstance(a, str) and "\0" not in a for a in case["argv"]):
             raise Refused(f"invalid argv: {cid}")
         checked_path(root, case["source"])
+        recorded_scratch_home(case)
         for name, fixture in case["fixtures"].items():
             local_path(root, name)
             checked_path(root, fixture)

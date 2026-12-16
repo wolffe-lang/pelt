@@ -15,7 +15,7 @@ sys.path.insert(0, str(TOOLS))
 
 from lib_bash_accounting import check_outcome, diff_verdict, validate_ledger
 from lib_bash_oracle import (Refused, check_stage, checked_path, clean_environment, compare, execute,
-                             local_path, require_default, sha256, verify_identity)
+                             local_path, materialize_expectation, require_default, sha256, verify_identity)
 
 DATA = Path("/oracle/data")
 ARCHIVE = Path("/oracle/package")
@@ -148,6 +148,7 @@ def stage_report(action, command, report):
         else:
             expected = load_json(checked_path(DATA, case["expectation"]))
             check_outcome(expected)
+            expected = materialize_expectation(case, expected, result["env"]["HOME"])
             changes = compare(expected, result["outcome"], case["stderr"])
             result["mismatch"] = changes
             try:

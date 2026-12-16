@@ -238,7 +238,17 @@ class Checks:
         })
 
         def fixture(_command, case):
-            return {"outcome": sample if case["id"] in ids else load(DATA / case["expectation"]["path"])}
+            home = "/scratch/case.test/home"
+            expected = sample if case["id"] in ids else load(DATA / case["expectation"]["path"])
+            actual = self.oracle.materialize_expectation(case, expected, home)
+            if case.get("stdout_scratch_home"):
+                assert self.oracle.compare(expected, actual, case["stderr"]) == ["stdout"]
+                expected_line = b"tilde=</scratch/case.test/home>\n"
+                assert bytes.fromhex(actual["stdout_hex"]).splitlines(keepends=True).count(expected_line) == 1
+                assert self.oracle.materialize_expectation(case, expected, case["stdout_scratch_home"]) == expected
+                refuses(lambda: self.oracle.materialize_expectation(case, dict(expected, stdout_hex=""), home),
+                        "exactly one recorded tilde line")
+            return {"outcome": actual, "env": {"HOME": home}}
 
         check = runpy.run_path(str(TOOLS / "bash-oracle-inner"))["stage_report"]
         with patch.dict(check.__globals__, DATA=DATA, run_case=fixture):

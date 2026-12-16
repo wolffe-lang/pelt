@@ -629,6 +629,61 @@
         "path": "expected/printf-q-control-bytes.json",
         "sha256": "ca3d4a223cfc9d0d7dfb48a0d14eb9aa9ae0573dbe24e5acff14acc68136e51e"
       }
+    },
+    {
+      "id": "braces-list-order",
+      "invocation": "script",
+      "role": "feature",
+      "feature": "expand.brace-list",
+      "argv": [],
+      "source": {
+        "path": "cases/braces-list-order.sh",
+        "sha256": "7218c8031ddc47144332fdc52f2972f8a32c30b17e7624f2c3ba7d0c9e6da1a7"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "bytes",
+      "expectation": {
+        "path": "expected/braces-list-order.json",
+        "sha256": "590162fb4d485ba003d17bb493da939cf4b4a3d9308a35ed1251d100d9e70e4e"
+      }
+    },
+    {
+      "id": "braces-list-quoting",
+      "invocation": "command",
+      "role": "feature",
+      "feature": "expand.brace-list",
+      "argv": [],
+      "source": {
+        "path": "cases/braces-list-quoting.sh",
+        "sha256": "565c61c3e60d5e703ff5f2dafef66cd2d1ebb6ca19f821036e666aad45eec8a9"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "bytes",
+      "expectation": {
+        "path": "expected/braces-list-quoting.json",
+        "sha256": "e2d2c1f172734daefb5d908af28da274931e02a3651a8e488ec959e6395bf510"
+      }
+    },
+    {
+      "id": "braces-expansion-order",
+      "invocation": "stream",
+      "role": "feature",
+      "feature": "expand.brace-list",
+      "argv": [],
+      "source": {
+        "path": "cases/braces-expansion-order.sh",
+        "sha256": "675f0d741aaa9b75b752db9241dccddb8fe61b9f43a41d39aabd0f751967c44c"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "bytes",
+      "stdout_scratch_home": "/scratch/case.lcqmaj3e/home",
+      "expectation": {
+        "path": "expected/braces-expansion-order.json",
+        "sha256": "982f2eb45cb713bc39c5c726b7cf185028e646c7a1797e87818b1660f6a2eb62"
+      }
     }
   ]
 }
