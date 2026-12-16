@@ -143,12 +143,15 @@
       "id": "special.random",
       "family": "special-parameters",
       "summary": "Read a bounded random sample and restart a sequence by assignment",
-      "status": "planned",
+      "status": "implemented",
       "rows": [
         "random-range-repeat",
         "random-unset"
       ],
-      "evidence": []
+      "evidence": [
+        "random-range-repeat",
+        "random-unset"
+      ]
     },
     {
       "id": "array.indexed",

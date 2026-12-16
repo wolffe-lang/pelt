@@ -523,7 +523,7 @@ fn plain_word(sh: Sh, w: str) -> (bool, str) {
         }
         return (!sh.opt_u, "")
     }
-    if !is_name(name) || sh.seconds_on && name == "SECONDS" {
+    if !is_name(name) || sh.seconds_on && name == "SECONDS" || sh.random_on && name == "RANDOM" {
         return (false, "")
     }
     let v = sh.vals[name] else {
@@ -1132,6 +1132,8 @@ fn shadow_of(sh: Sh) -> Sh {
     t.seconds_on = sh.seconds_on
     t.seconds_ns = sh.seconds_ns
     t.seconds_value = sh.seconds_value
+    t.random_on = sh.random_on
+    t.random_state = sh.random_state
     t.vals = copy sh.vals
     t.exported = copy sh.exported
     t.ronly = copy sh.ronly
@@ -1182,6 +1184,8 @@ fn shadow_read(sh: Sh) -> Sh {
     t.seconds_on = sh.seconds_on
     t.seconds_ns = sh.seconds_ns
     t.seconds_value = sh.seconds_value
+    t.random_on = sh.random_on
+    t.random_state = sh.random_state
     t.vals = copy sh.vals
     t.pos = copy sh.pos
     t.arg0 = sh.arg0
@@ -1260,7 +1264,10 @@ fn status_word(sh: Sh, w: str) -> (bool, str) {
         } else {
             return (false, "")
         }
-        if !is_name(name) || name == "LINENO" || sh.seconds_on && name == "SECONDS" {
+        if !is_name(name) ||
+            name == "LINENO" ||
+            sh.seconds_on && name == "SECONDS" ||
+            sh.random_on && name == "RANDOM" {
             return (false, "")
         }
         let value = sh.vals[name] else {
@@ -1391,6 +1398,8 @@ fn run_fast(sh: Sh, a: Ast, n: int, nowait: bool, bg: bool) -> Fast {
         seconds_on: sh.seconds_on,
         seconds_ns: sh.seconds_ns,
         seconds_value: sh.seconds_value,
+        random_on: sh.random_on,
+        random_state: sh.random_state,
         ast: new_ast(),
         vals: copy sh.vals,
         exported: Map[str, bool](),
@@ -1635,7 +1644,7 @@ fn fast_shadow(sh: Sh, a: Ast, n: int, nowait: bool, bg: bool, mut t: Sh) -> Fas
     var kept = 0
     for a in assigns {
         let (name, raw, append) = split_assign(a)
-        if sh.seconds_on && name == "SECONDS" {
+        if sh.seconds_on && name == "SECONDS" || sh.random_on && name == "RANDOM" {
             return slow()
         }
         let tail = expand_one(mut t, raw, X_TILDE | X_ASSIGN)

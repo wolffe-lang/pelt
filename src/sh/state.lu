@@ -96,6 +96,8 @@ struct Sh {
     seconds_on: bool,
     seconds_ns: int,
     seconds_value: int,
+    random_on: bool,
+    random_state: int,
     ast: Ast,
     vals: Map[str, str],
     exported: Map[str, bool],
@@ -453,6 +455,8 @@ fn new_sh_in(name: str, mode: ShellMode) -> Sh {
         seconds_on: false,
         seconds_ns: 0,
         seconds_value: 0,
+        random_on: false,
+        random_state: 0,
         ast: new_ast(),
         vals: Map[str, str](),
         exported: Map[str, bool](),
@@ -811,6 +815,8 @@ fn frame_open(mut sh: Sh) {
         (mut sh.istk).push(if sh.seconds_on then 1 else 0)
         (mut sh.istk).push(sh.seconds_ns)
         (mut sh.istk).push(sh.seconds_value)
+        (mut sh.istk).push(if sh.random_on then 1 else 0)
+        (mut sh.istk).push(sh.random_state)
     }
     (mut sh.sstk).push(sh.arg0)
     (mut sh.sstk).push(sh.phys)
@@ -857,6 +863,8 @@ fn frame_close(mut sh: Sh) {
         sh.seconds_on = sh.istk[extra] == 1
         sh.seconds_ns = sh.istk[extra + 1]
         sh.seconds_value = sh.istk[extra + 2]
+        sh.random_on = sh.istk[extra + 3] == 1
+        sh.random_state = sh.istk[extra + 4]
     }
     restore_fds(mut sh, b + FR_FDS, nfds)
     let phys = sh.sstk[sb + 1]
@@ -1241,6 +1249,17 @@ fn seconds_now(ns: int, base: int) -> int {
     wadd(base, (os_clock_ns() - ns) / 1000000000)
 }
 
+/// A seedable shell PRNG, not an entropy source. The sequence is
+/// intentionally independent of Bash's; the range and reset agree.
+fn next_random(mut sh: Sh) -> int {
+    if sh.shadow {
+        sh.bail = true
+        return 0
+    }
+    sh.random_state = sh.random_state * 1103515245 + 12345 & 2147483647
+    sh.random_state / 65536 & 32767
+}
+
 fn is_ronly(sh: Sh, name: str) -> bool {
     sh.ronly[name] else false
 }
@@ -1267,6 +1286,8 @@ fn set_var(mut sh: Sh, name: str, value: str) -> bool {
     if sh.seconds_on && name == "SECONDS" {
         sh.seconds_value = to_int(value) else 0
         sh.seconds_ns = os_clock_ns()
+    } else if sh.random_on && name == "RANDOM" {
+        sh.random_state = (to_int(value) else 0) & 2147483647
     }
     vset(mut sh, name, value)
     if sh.opt_a {
@@ -1292,6 +1313,8 @@ fn unset_var(mut sh: Sh, name: str) -> bool {
     }
     if sh.seconds_on && name == "SECONDS" {
         sh.seconds_on = false
+    } else if sh.random_on && name == "RANDOM" {
+        sh.random_on = false
     }
     vdel(mut sh, name)
     xdel(mut sh, name)

@@ -238,6 +238,8 @@ fn invocation_state(name: str, startup: Startup) -> Sh {
         sh.seconds_on = true
         sh.seconds_ns = os_clock_ns()
         sh.seconds_value = to_int(value_of(sh, "SECONDS")) else 0
+        sh.random_on = true
+        sh.random_state = (sh.seconds_ns ^ sh.pid) & 2147483647
     }
     sh.posix_mode = startup.posix_mode
     sh.invoked_sh = startup.invoked_sh
