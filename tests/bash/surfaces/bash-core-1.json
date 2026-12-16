@@ -216,6 +216,17 @@
       ]
     },
     {
+      "id": "expand.scalar-indirection",
+      "family": "expansion",
+      "summary": "Use the value of a scalar as the name of a scalar or positional parameter",
+      "status": "planned",
+      "rows": [
+        "indirect-scalar",
+        "indirect-invalid"
+      ],
+      "evidence": []
+    },
+    {
       "id": "array.indexed",
       "family": "array",
       "summary": "Sparse indexed arrays: element and compound assignment, holes, scalar promotion, element zero",

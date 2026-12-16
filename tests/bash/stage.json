@@ -554,6 +554,45 @@
         "path": "expected/replace-scalar-pattern-quoting.json",
         "sha256": "cedee4900067b91f4b45fb418caf5edda730ddd7136ccdf3038d4265eef0b8fd"
       }
+    },
+    {
+      "id": "indirect-scalar",
+      "invocation": "script",
+      "role": "feature",
+      "feature": "expand.scalar-indirection",
+      "argv": [
+        "first",
+        "second"
+      ],
+      "source": {
+        "path": "cases/indirect-scalar.sh",
+        "sha256": "b988a679ad873d1b87484d0adffabea66cb86d892c482361c40cbc903fb4839d"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "bytes",
+      "expectation": {
+        "path": "expected/indirect-scalar.json",
+        "sha256": "403463beb1a3b5e9b5a50e6d44b02db69742e7cb5085533c892cb34255ce0c1d"
+      }
+    },
+    {
+      "id": "indirect-invalid",
+      "invocation": "command",
+      "role": "feature",
+      "feature": "expand.scalar-indirection",
+      "argv": [],
+      "source": {
+        "path": "cases/indirect-invalid.sh",
+        "sha256": "2f9f295c474f021ef72867556759f27d0fb862922db6e81330e6e2eadb8e15e0"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "presence",
+      "expectation": {
+        "path": "expected/indirect-invalid.json",
+        "sha256": "0c11a0fe9dfd9bc2251dba67168e8c45c79e382992107a1e88b383c230820f72"
+      }
     }
   ]
 }
