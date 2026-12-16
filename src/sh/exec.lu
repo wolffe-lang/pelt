@@ -903,9 +903,16 @@ fn ps4_text(mut sh: Sh) -> str {
     shown
 }
 
-fn split_assign(a: str) -> (str, str) {
+fn split_assign(a: str) -> (str, str, bool) {
     let eq = a.find("=") else 0
-    (a[0..eq], a[eq + 1..a.len])
+    let append = eq > 1 && ch(a, eq - 1) == '+'
+    let end = if append then eq - 1 else eq
+    (a[0..end], a[eq + 1..a.len], append)
+}
+
+fn append_value(sh: Sh, name: str, tail: str, append: bool) -> str {
+    if append { return "{value_of(sh, name)}{tail}" }
+    tail
 }
 
 /// A simple command (XCU 2.9.1). The common case runs inside
@@ -1618,8 +1625,9 @@ fn fast_shadow(sh: Sh, a: Ast, n: int, nowait: bool, bg: bool, mut t: Sh) -> Fas
     var ai = 0
     var kept = 0
     for a in assigns {
-        let (name, raw) = split_assign(a)
-        let v = expand_one(mut t, raw, X_TILDE | X_ASSIGN)
+        let (name, raw, append) = split_assign(a)
+        let tail = expand_one(mut t, raw, X_TILDE | X_ASSIGN)
+        let v = append_value(t, name, tail, append)
         if t.bail || t.flow != F_NONE {
             return slow()
         }
@@ -2247,8 +2255,9 @@ fn run_fields(mut sh: Sh, n: int, na: int, fields: List[str], nowait: bool) -> i
     let many = na > 1
     var ai = 0
     while ai < na {
-        let (name, raw) = split_assign(sh.ast.nodes[n].words[ai])
-        let v = assign_value(mut sh, raw)
+        let (name, raw, append) = split_assign(sh.ast.nodes[n].words[ai])
+        let tail = assign_value(mut sh, raw)
+        let v = append_value(sh, name, tail, append)
         if sh.flow != F_NONE {
             unassign(mut sh, names, had, old)
             return sh.status
@@ -2383,8 +2392,9 @@ fn run_assign_only(mut sh: Sh, n: int, na: int) -> int {
     // assignments allocates nothing more for it
     var traced = ""
     while ai < na {
-        let (name, raw) = split_assign(sh.ast.nodes[n].words[ai])
-        let v = assign_value(mut sh, raw)
+        let (name, raw, append) = split_assign(sh.ast.nodes[n].words[ai])
+        let tail = assign_value(mut sh, raw)
+        let v = append_value(sh, name, tail, append)
         if sh.flow != F_NONE {
             return sh.status
         }

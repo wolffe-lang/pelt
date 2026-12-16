@@ -1272,6 +1272,15 @@ fn parse_command(mut p: P, mut a: Ast) -> int {
     n
 }
 
+fn append_assignment(w: str) -> bool {
+    let eq = w.find("=") else -1
+    eq > 1 && ch(w, eq - 1) == '+' && is_name(w[0..eq - 1])
+}
+
+fn is_assignment_in(w: str, mode: ShellMode) -> bool {
+    is_assignment(w) || bash_core_1(mode) && append_assignment(w)
+}
+
 fn is_assignment(w: str) -> bool {
     let eq = w.find("=") else -1
     eq > 0 && is_name(w[0..eq])
@@ -1298,12 +1307,14 @@ fn parse_simple(mut p: P, mut a: Ast) -> int {
         }
         // the command name after assignments or redirections, or the word
         // after a value ending in a blank, may be an alias
-        let named = !seen_cmd && !is_assignment(p.tx) && (nassign > 0 || a.nodes[n].redirs.len > 0)
+        let named = !seen_cmd &&
+            !is_assignment_in(p.tx, p.mode) &&
+            (nassign > 0 || a.nodes[n].redirs.len > 0)
         if (named || p.cand) && alias_at(mut p, mut a, named) {
             continue
         }
         let w = p.tx
-        if !seen_cmd && is_assignment(w) {
+        if !seen_cmd && is_assignment_in(w, p.mode) {
             (mut a.nodes[n].words).push(w)
             nassign += 1
             advance(mut p)

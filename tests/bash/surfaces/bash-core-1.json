@@ -114,12 +114,15 @@
       "id": "assign.scalar-append",
       "family": "assignment",
       "summary": "Append text to a scalar assignment, preserving assignment-word expansion and scope",
-      "status": "planned",
+      "status": "implemented",
       "rows": [
         "append-scalar-values",
         "append-scalar-order-prefix"
       ],
-      "evidence": []
+      "evidence": [
+        "append-scalar-values",
+        "append-scalar-order-prefix"
+      ]
     },
     {
       "id": "array.indexed",
