@@ -308,12 +308,15 @@
       "id": "arith.bases",
       "family": "arithmetic",
       "summary": "Bash base-qualified integer tokens use digits appropriate to bases 2 through 64",
-      "status": "planned",
+      "status": "implemented",
       "rows": [
         "arith-bases-values",
         "arith-bases-invalid"
       ],
-      "evidence": []
+      "evidence": [
+        "arith-bases-values",
+        "arith-bases-invalid"
+      ]
     },
     {
       "id": "array.indexed",

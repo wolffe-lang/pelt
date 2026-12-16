@@ -139,6 +139,10 @@ fn ar_scan(mut r: Ar, p: int) {
         while e < r.s.len && is_alnum(ch(r.s, e)) {
             e += 1
         }
+        if r.bash && is_digit(c) && ch(r.s, e) == '#' {
+            e += 1
+            while e < r.s.len && (is_alnum(ch(r.s, e)) || ch(r.s, e) == '@') { e += 1 }
+        }
         r.pk = if is_digit(c) then AT_NUM else AT_NAME
         r.pk_end = e
         return
@@ -364,6 +368,41 @@ fn parse_const(s: str) -> int ! {parse} {
     n
 }
 
+/// Bash's radix-qualified constants. The ordinary C-style parser stays
+/// shared with POSIX arithmetic and numeric arguments to builtins.
+fn arith_const(raw: str, bash: bool) -> int ! {parse} {
+    if !bash { return parse_const(raw) }
+    let t = raw.trim()
+    let separator = t.find("#") else -1
+    if separator < 0 { return parse_const(t) }
+    let signed = ch(t, 0) == '-' || ch(t, 0) == '+'
+    let start = if signed then 1 else 0
+    if separator <= start || separator + 1 == t.len { return parse }
+    let base = to_int(t[start..separator]) else { return parse }
+    if base < 2 || base > 64 { return parse }
+    var out = 0
+    var i = separator + 1
+    while i < t.len {
+        let c = ch(t, i)
+        var d = -1
+        if is_digit(c) {
+            d = c as int - 48
+        } else if c >= 'a' && c <= 'z' {
+            d = c as int - 87
+        } else if c >= 'A' && c <= 'Z' {
+            d = c as int - (if base <= 36 then 55 else 29)
+        } else if c == '@' {
+            d = 62
+        } else if c == '_' {
+            d = 63
+        }
+        if d < 0 || d >= base { return parse }
+        out = wadd(wmul(out, base), d)
+        i += 1
+    }
+    if ch(t, 0) == '-' then wneg(out) else out
+}
+
 /// A variable's value as a number. It reads only the variables, `-u` and
 /// the current line: a whole `Sh` taken by value is copied at every call.
 /// `LINENO` is the current line, the value `$LINENO` expands to, whatever
@@ -383,7 +422,7 @@ fn var_value(vals: Map[str, str], opt_u: bool, line: int, mut r: Ar, name: str) 
     if v.len == 0 {
         return 0
     }
-    let n = parse_const(v) else |_| {
+    let n = arith_const(v, r.bash) else |_| {
         if r.skip == 0 {
             ar_err(mut r, "{v}: not a number")
         }
@@ -683,7 +722,7 @@ fn primary(mut sh: Sh, mut r: Ar) -> int {
     if k == AT_NUM {
         let lit = r.s[r.i..r.pk_end]
         ar_take(mut r)
-        let n = parse_const(lit) else |_| {
+        let n = arith_const(lit, r.bash) else |_| {
             ar_err(mut r, "{lit}: not a number")
             return 0
         }
