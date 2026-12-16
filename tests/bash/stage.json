@@ -423,6 +423,42 @@
         "path": "expected/substring-length-error.json",
         "sha256": "2b04da9d9370aa3301d7a9d0948989b121f9b9ba5f3a77093b6e59077e673043"
       }
+    },
+    {
+      "id": "echo-literal-backslashes",
+      "invocation": "script",
+      "role": "feature",
+      "feature": "builtin.echo",
+      "argv": [],
+      "source": {
+        "path": "cases/echo-literal-backslashes.sh",
+        "sha256": "ee51cb92b119267058a7df03f460e9bb211b334690762d8495b15012c26b07c3"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "bytes",
+      "expectation": {
+        "path": "expected/echo-literal-backslashes.json",
+        "sha256": "493103f81641e3fe45e1842b7d28b6329fcf3fde72a911978db5f728f9342e9f"
+      }
+    },
+    {
+      "id": "echo-escape-switches",
+      "invocation": "stream",
+      "role": "feature",
+      "feature": "builtin.echo",
+      "argv": [],
+      "source": {
+        "path": "cases/echo-escape-switches.sh",
+        "sha256": "bef63e702f64934df84ba754cd06f6654040cfa9c5b59f680be4ca7f8f56c791"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "bytes",
+      "expectation": {
+        "path": "expected/echo-escape-switches.json",
+        "sha256": "b62dfa24443fe731326d23aabd26ad6121629e4344c6dfbf0e6c6c4ee2291396"
+      }
     }
   ]
 }

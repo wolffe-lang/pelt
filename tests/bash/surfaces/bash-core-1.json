@@ -171,6 +171,17 @@
       ]
     },
     {
+      "id": "builtin.echo",
+      "family": "builtins",
+      "summary": "Print backslashes literally by default and honor Bash's echo escape and newline options",
+      "status": "planned",
+      "rows": [
+        "echo-literal-backslashes",
+        "echo-escape-switches"
+      ],
+      "evidence": []
+    },
+    {
       "id": "array.indexed",
       "family": "array",
       "summary": "Sparse indexed arrays: element and compound assignment, holes, scalar promotion, element zero",

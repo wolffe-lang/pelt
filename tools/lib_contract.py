@@ -33,6 +33,7 @@ REQUIRED = [
     "special.seconds",
     "special.random",
     "expand.scalar-substring",
+    "builtin.echo",
 ]
 
 REGEX_FEATURES = ("conditional.regex", "special.bash-rematch")
