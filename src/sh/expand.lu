@@ -822,7 +822,7 @@ fn arith_text(mut sh: Sh, inner: str) -> str {
     let (v, err) = arith_operand(mut sh, inner)
     if sh.flow != F_NONE { return "" }
     if err.len > 0 {
-        fatal(mut sh, "arithmetic: {err}", if bash_core_1(sh.mode) then 1 else 2)
+        fatal(mut sh, "arithmetic: {err}", 2)
         return ""
     }
     "{v}"
