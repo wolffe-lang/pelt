@@ -261,60 +261,6 @@ fn pad(s: str, width: int, left: bool, zero: bool) -> str {
     text(o)
 }
 
-/// Bash's single-word quoting in the C-locale corpus: use backslashes
-/// for printable words, and dollar-single quotes for control bytes.
-fn bash_printf_quote(value: str) -> str {
-    if value.len == 0 { return "''" }
-    var controls = false
-    for raw in value.bytes() {
-        if raw as int < 32 || raw as int >= 127 {
-            controls = true
-            break
-        }
-    }
-    var quoted = buf()
-    if controls { put(mut quoted, "$'") }
-    var i = 0
-    while i < value.len {
-        let b = byte_at(value, i)
-        let c = ch(value, i)
-        if controls {
-            let escape = match b {
-                7 => "a",
-                8 => "b",
-                9 => "t",
-                10 => "n",
-                11 => "v",
-                12 => "f",
-                13 => "r",
-                27 => "E",
-                39 => "'",
-                92 => "\\",
-                _ => "",
-            }
-            if escape.len > 0 {
-                putc(mut quoted, '\\')
-                put(mut quoted, escape)
-            } else if b < 32 || b >= 127 {
-                putc(mut quoted, '\\')
-                putb(mut quoted, 48 + b / 64)
-                putb(mut quoted, 48 + b / 8 % 8)
-                putb(mut quoted, 48 + b % 8)
-            } else {
-                putb(mut quoted, b)
-            }
-        } else {
-            if !(is_alnum(c) || c == '-' || c == '.' || c == '/' || c == ':' || c == ',') {
-                putc(mut quoted, '\\')
-            }
-            putb(mut quoted, b)
-        }
-        i += 1
-    }
-    if controls { putc(mut quoted, '\'') }
-    text(quoted)
-}
-
 /// `printf format [argument…]`: the format is reused while arguments
 /// remain and it consumed at least one.
 fn bi_printf(mut sh: Sh, args: List[str]) -> int {
@@ -452,9 +398,6 @@ fn bi_printf(mut sh: Sh, args: List[str]) -> int {
                 ai += 1
                 let s = if a.len > 0 then a[0..1] else ""
                 emit(mut sh, pad(s, width, left, false))
-            } else if conv == 'q' && bash_core_1(sh.mode) {
-                ai += 1
-                emit(mut sh, pad(bash_printf_quote(a), width, left, false))
             } else if conv == 'd' || conv == 'i' {
                 ai += 1
                 let n = num_arg(mut sh, a, mut bad)
