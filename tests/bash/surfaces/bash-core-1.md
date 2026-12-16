@@ -49,6 +49,7 @@ The manifest holds exactly these entries, once each. A change that adds, removes
 | `expand.scalar-indirection` | Use the value of a scalar as the name of a scalar or positional parameter | implemented |
 | `printf.shell-quote` | Bash printf percent-q quotes a scalar so that it can be read back as one shell word | implemented |
 | `expand.brace-list` | Expand comma-list braces in ordinary words, including nested lists, while preserving quoted or escaped braces | implemented |
+| `arith.command` | Bash arithmetic commands evaluate a scalar expression and return a truth status | planned |
 | `array.indexed` | Sparse indexed arrays: element and compound assignment, holes, scalar promotion, element zero | planned |
 | `array.associative` | Associative arrays with string keys, no empty key, kind errors, scope | planned |
 | `array.subscript-arith` | Arithmetic inside subscripts and slice offsets: side effects, radix, errors | planned |

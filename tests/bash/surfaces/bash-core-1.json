@@ -29,7 +29,8 @@
     "assignment",
     "special-parameters",
     "expansion",
-    "redirection"
+    "redirection",
+    "arithmetic"
   ],
   "prerequisites": [
     {
@@ -258,6 +259,17 @@
         "braces-list-quoting",
         "braces-expansion-order"
       ]
+    },
+    {
+      "id": "arith.command",
+      "family": "arithmetic",
+      "summary": "Bash arithmetic commands evaluate a scalar expression and return a truth status",
+      "status": "planned",
+      "rows": [
+        "arith-command-status",
+        "arith-command-expansion"
+      ],
+      "evidence": []
     },
     {
       "id": "array.indexed",

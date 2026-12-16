@@ -684,6 +684,42 @@
         "path": "expected/braces-expansion-order.json",
         "sha256": "982f2eb45cb713bc39c5c726b7cf185028e646c7a1797e87818b1660f6a2eb62"
       }
+    },
+    {
+      "id": "arith-command-status",
+      "invocation": "script",
+      "role": "feature",
+      "feature": "arith.command",
+      "argv": [],
+      "source": {
+        "path": "cases/arith-command-status.sh",
+        "sha256": "518fb879f266cb4a5ad6e198d1d924ad33cb90bb9cef23f044d3c07b375a27f3"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "bytes",
+      "expectation": {
+        "path": "expected/arith-command-status.json",
+        "sha256": "fb3bb465119487d9c984c7a8895c7c6da264793b8703738e73a48b45a292148c"
+      }
+    },
+    {
+      "id": "arith-command-expansion",
+      "invocation": "command",
+      "role": "feature",
+      "feature": "arith.command",
+      "argv": [],
+      "source": {
+        "path": "cases/arith-command-expansion.sh",
+        "sha256": "50f0a1decc75e9274328f484d087aad41f596f79f56225093f1b93da9be8efca"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "bytes",
+      "expectation": {
+        "path": "expected/arith-command-expansion.json",
+        "sha256": "ba4d0137439aedd9bd15e7ab6a418d3eb3f2733f57e6383535c11e9ba24051e7"
+      }
     }
   ]
 }
