@@ -810,6 +810,42 @@
         "path": "expected/arith-operators-comma.json",
         "sha256": "4f0fffe2714db1167ce56231032615cba0373f4b9710432558735e9ab25809fd"
       }
+    },
+    {
+      "id": "arith-bases-values",
+      "invocation": "script",
+      "role": "feature",
+      "feature": "arith.bases",
+      "argv": [],
+      "source": {
+        "path": "cases/arith-bases-values.sh",
+        "sha256": "63f195a9cc5760c58d13ed1a1eef77ac2987fc60e2dba13ca8fb7b7bd89b8e0c"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "bytes",
+      "expectation": {
+        "path": "expected/arith-bases-values.json",
+        "sha256": "aa133131c2b636bd58551813e23b111c2e7b0129e2d1b28bc8f115caf433e422"
+      }
+    },
+    {
+      "id": "arith-bases-invalid",
+      "invocation": "stream",
+      "role": "feature",
+      "feature": "arith.bases",
+      "argv": [],
+      "source": {
+        "path": "cases/arith-bases-invalid.sh",
+        "sha256": "3cf4a8c993255d66e0147063d72f536a2f196ea5161081f4b3a36af3e99189d1"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "presence",
+      "expectation": {
+        "path": "expected/arith-bases-invalid.json",
+        "sha256": "40b3365fe12eda490b61c86fb6b51a64ea4578da348b48808fdc7fded8bb0018"
+      }
     }
   ]
 }

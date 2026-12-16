@@ -52,6 +52,7 @@ The manifest holds exactly these entries, once each. A change that adds, removes
 | `arith.command` | Bash arithmetic commands evaluate a scalar expression and return a truth status | implemented |
 | `arith.for` | Bash C-style arithmetic for loops use scalar init, condition and step expressions | implemented |
 | `arith.operators` | Bash scalar arithmetic supports increment, decrement, power and comma operators | implemented |
+| `arith.bases` | Bash base-qualified integer tokens use digits appropriate to bases 2 through 64 | planned |
 | `array.indexed` | Sparse indexed arrays: element and compound assignment, holes, scalar promotion, element zero | planned |
 | `array.associative` | Associative arrays with string keys, no empty key, kind errors, scope | planned |
 | `array.subscript-arith` | Arithmetic inside subscripts and slice offsets: side effects, radix, errors | planned |

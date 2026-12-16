@@ -42,6 +42,7 @@ REQUIRED = [
     "arith.command",
     "arith.for",
     "arith.operators",
+    "arith.bases",
 ]
 
 REGEX_FEATURES = ("conditional.regex", "special.bash-rematch")
