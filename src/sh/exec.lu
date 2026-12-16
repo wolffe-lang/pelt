@@ -155,6 +155,17 @@ fn run_node(mut sh: Sh, n: int, k: int) -> int {
         st = run_loop(mut sh, n, k == K_UNTIL)
     } else if k == K_FOR {
         st = run_for(mut sh, n)
+    } else if k == K_ARITH {
+        sh.line = sh.ast.nodes[n].line
+        let (value, problem) = arith_operand(mut sh, sh.ast.nodes[n].text)
+        if sh.flow != F_NONE { return sh.status }
+        if problem.len > 0 {
+            diag(mut sh, "arithmetic: {problem}")
+            st = 1
+        } else {
+            st = if value == 0 then 1 else 0
+        }
+        check_e(mut sh, st)
     } else if k == K_CASE {
         st = run_case(mut sh, n)
     } else if k == K_FUNC {

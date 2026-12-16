@@ -264,12 +264,15 @@
       "id": "arith.command",
       "family": "arithmetic",
       "summary": "Bash arithmetic commands evaluate a scalar expression and return a truth status",
-      "status": "planned",
+      "status": "implemented",
       "rows": [
         "arith-command-status",
         "arith-command-expansion"
       ],
-      "evidence": []
+      "evidence": [
+        "arith-command-status",
+        "arith-command-expansion"
+      ]
     },
     {
       "id": "array.indexed",

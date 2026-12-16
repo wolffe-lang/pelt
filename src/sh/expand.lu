@@ -802,20 +802,25 @@ fn dollar(mut sh: Sh, w: str, i: int, to: int, dq: bool, ns: bool, mut o: Buf) -
 /// and the backslash do anything there, so a text with none of them is its
 /// own expansion and goes to the evaluator as it is, without the expander's
 /// pass over every byte.
-fn arith_text(mut sh: Sh, inner: str) -> str {
+fn arith_operand(mut sh: Sh, inner: str) -> (int, str) {
     var expr = inner
     if !arith_plain(inner) {
         var o = buf()
         xw(mut sh, inner, 0, inner.len, X_DQ, mut o)
         if sh.flow != F_NONE {
-            return ""
+            return (0, "")
         }
         expr = unmark(text(o))
     }
     if sh.flow != F_NONE {
-        return ""
+        return (0, "")
     }
-    let (v, err) = arith(mut sh, expr)
+    arith(mut sh, expr)
+}
+
+fn arith_text(mut sh: Sh, inner: str) -> str {
+    let (v, err) = arith_operand(mut sh, inner)
+    if sh.flow != F_NONE { return "" }
     if err.len > 0 {
         fatal(mut sh, "arithmetic: {err}", 2)
         return ""
