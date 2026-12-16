@@ -1248,6 +1248,69 @@
         "path": "expected/array-list-append.json",
         "sha256": "63a3317490c8a404626aa705daaab8f05f19ad87849fb580ccfef2714f7a4c5b"
       }
+    },
+    {
+      "id": "array-fields",
+      "invocation": "command",
+      "role": "feature",
+      "feature": "array.values",
+      "argv": [],
+      "source": {
+        "path": "cases/array-fields.sh",
+        "sha256": "68d9a83e60baca63a6cac01be28ab7005fe1f678144ceeb9de642c16215f0ff8"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "bytes",
+      "expectation": {
+        "path": "expected/array-fields.json",
+        "sha256": "b14d097a30fd9123f7c9817a3a22ee2ddc08c3e0d1ca71cb9eccb07eebcbd0da"
+      }
+    },
+    {
+      "id": "array-star",
+      "invocation": "script",
+      "role": "feature",
+      "feature": "array.values",
+      "argv": [],
+      "source": {
+        "path": "cases/array-star.sh",
+        "sha256": "8084d9c2f993a7d8393c748e93fee525feeaee30435a22135f7231c6fa51f6a9"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "bytes",
+      "expectation": {
+        "path": "expected/array-star.json",
+        "sha256": "0093691e400b1210d43f71134b4ef5a63ae0a1b6f144e4d281e6a2782d510018"
+      }
+    },
+    {
+      "id": "array-unquoted",
+      "invocation": "script",
+      "role": "feature",
+      "feature": "array.values",
+      "argv": [],
+      "source": {
+        "path": "cases/array-unquoted.sh",
+        "sha256": "05bc8a6893c85fc2dfe30cc351ea16628c193d46084b691ec08d0a06dd0210ce"
+      },
+      "fixtures": {
+        "f1": {
+          "path": "fixtures/b3-glob-match.txt",
+          "sha256": "71d05ab5f1f7183e5190658e24ecfea45ba36354a0f8b44635e9fb027b339c2a"
+        },
+        "f2": {
+          "path": "fixtures/b3-glob-match.txt",
+          "sha256": "71d05ab5f1f7183e5190658e24ecfea45ba36354a0f8b44635e9fb027b339c2a"
+        }
+      },
+      "effects": [],
+      "stderr": "bytes",
+      "expectation": {
+        "path": "expected/array-unquoted.json",
+        "sha256": "be7238d2e9002c0da039e9c0ddfb36f4e1a836ba6983cdd278b7bb6c6dd56d0a"
+      }
     }
   ]
 }
