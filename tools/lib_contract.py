@@ -132,7 +132,8 @@ def negative_fixture_problems(manifest, prose):
         m["features"][0]["status"] = "maybe"
 
     def implemented(m):
-        m["features"][0]["status"] = "implemented"
+        # A real feature may already be implemented and carry evidence.
+        m["features"][0].update(status="implemented", evidence=[])
 
     def noslot(m):
         m["features"][0]["rows"] = []

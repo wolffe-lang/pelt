@@ -1,6 +1,6 @@
 # The bash-core-1 surface
 
-Status: planned, experimental and incomplete. The startup selector is available, but no bash language feature has been added. Every feature below is marked planned in `bash-core-1.json` and becomes implemented only when a later change gives it evidence. The presence of an entry never means the feature works.
+Status: planned, experimental and incomplete. The startup selector is available. The `bash-core-1.json` manifest names the evidence for each entry marked implemented. The presence of an entry never means the feature works.
 
 This is the first of a series of named, finite surfaces that move pelt toward the documented behaviour of bash in a measured way. It is not a claim that pelt is bash.
 
@@ -36,8 +36,8 @@ The manifest holds exactly these entries, once each. A change that adds, removes
 
 | Feature | What it covers | Status |
 |---|---|---|
-| `local.scalar-scope` | Scalar local NAME=VALUE with dynamic scope and restore on return | planned |
-| `local.bare-default` | Bare local NAME as default bash records it, in the selected surface only | planned |
+| `local.scalar-scope` | Scalar local NAME=VALUE with dynamic scope and restore on return | implemented |
+| `local.bare-default` | Bare local NAME as default bash records it, in the selected surface only | implemented |
 | `array.indexed` | Sparse indexed arrays: element and compound assignment, holes, scalar promotion, element zero | planned |
 | `array.associative` | Associative arrays with string keys, no empty key, kind errors, scope | planned |
 | `array.subscript-arith` | Arithmetic inside subscripts and slice offsets: side effects, radix, errors | planned |
