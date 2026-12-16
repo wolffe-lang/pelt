@@ -1516,59 +1516,10 @@ fn parse_while(mut p: P, mut a: Ast) -> int {
     n
 }
 
-fn arithmetic_clauses(text: str) -> List[str] {
-    var clauses = List[str]()
-    var depth = 0
-    var start = 0
-    var i = 0
-    while i < text.len {
-        let end = opaque_word_part(text, i)
-        if end > i {
-            i = end
-            continue
-        }
-        let c = ch(text, i)
-        if c == '(' {
-            depth += 1
-        } else if c == ')' {
-            depth -= 1
-        } else if c == ';' && depth == 0 {
-            (mut clauses).push(text[start..i].trim())
-            start = i + 1
-        }
-        i += 1
-    }
-    (mut clauses).push(text[start..text.len].trim())
-    clauses
-}
-
-fn parse_arith_for(mut p: P, mut a: Ast, line: int) -> int {
-    let raw = take_arithmetic(mut p)
-    let clauses = arithmetic_clauses(raw)
-    if p.err.len > 0 { return -1 }
-    if clauses.len != 3 {
-        fail_at(mut p, "arithmetic for requires three clauses", line)
-        return -1
-    }
-    let n = add(mut a, K_ARITH_FOR, "", line)
-    a.nodes[n].words = clauses
-    if is_op(mut p, mut a, ";") { advance(mut p) }
-    skip_nl(mut p, mut a)
-    if !expect_word(mut p, mut a, "do") { return n }
-    let body = parse_clist(mut p, mut a)
-    if p.err.len == 0 {
-        (mut a.nodes[n].kids).push(body)
-        let _ok = expect_word(mut p, mut a, "done")
-    }
-    n
-}
-
 fn parse_for(mut p: P, mut a: Ast) -> int {
     let line = p.tl
     advance(mut p)
-    let token = peek(mut p, mut a)
-    if arithmetic_start(p) { return parse_arith_for(mut p, mut a, line) }
-    if token != T_WORD {
+    if peek(mut p, mut a) != T_WORD {
         unexpected(mut p)
         return -1
     }
