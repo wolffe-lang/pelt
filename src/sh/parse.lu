@@ -1214,51 +1214,6 @@ fn at_redir(mut p: P, mut a: Ast) -> bool {
     k == T_IONUM || k == T_OP && is_redir_op(p.tx)
 }
 
-/// The first `(` is already a token; after the paired closer, resume
-/// the normal lexer for redirections and list operators.
-fn arithmetic_start(p: P) -> bool {
-    bash_core_1(p.mode) &&
-        p.tk == T_OP &&
-        p.tx == "(" &&
-        p.pos == p.tstart + 1 &&
-        at(p, p.pos) == '('
-}
-
-fn take_arithmetic(mut p: P) -> str {
-    let start = p.pos + 1
-    var i = start
-    var depth = 0
-    while i < p.src.len {
-        let next = opaque_word_part(p.src, i)
-        if next > i {
-            i = next
-            continue
-        }
-        let c = at(p, i)
-        if c == '(' {
-            depth += 1
-        } else if c == ')' {
-            if depth == 0 {
-                if at(p, i + 1) != ')' {
-                    fail_at(mut p, "expected paired arithmetic closer", p.tl)
-                    return ""
-                }
-                let expression = p.src[start..i]
-                for b in expression.bytes() {
-                    if b as int == 10 { p.line += 1 }
-                }
-                p.pos = i + 2
-                p.have = false
-                return expression
-            }
-            depth -= 1
-        }
-        i += 1
-    }
-    fail_eof(mut p, "unterminated arithmetic command")
-    ""
-}
-
 fn parse_command(mut p: P, mut a: Ast) -> int {
     var k = peek(mut p, mut a)
     // a reserved word in its place is never an alias's name
@@ -1266,11 +1221,7 @@ fn parse_command(mut p: P, mut a: Ast) -> int {
         k = peek(mut p, mut a)
     }
     var n = -1
-    if arithmetic_start(p) {
-        let line = p.tl
-        let expression = take_arithmetic(mut p)
-        n = add(mut a, K_ARITH, expression, line)
-    } else if k == T_OP && p.tx == "(" {
+    if k == T_OP && p.tx == "(" {
         n = add(mut a, K_SUBSHELL, "", p.tl)
         advance(mut p)
         let body = parse_clist(mut p, mut a)
