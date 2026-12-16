@@ -219,12 +219,15 @@
       "id": "expand.scalar-indirection",
       "family": "expansion",
       "summary": "Use the value of a scalar as the name of a scalar or positional parameter",
-      "status": "planned",
+      "status": "implemented",
       "rows": [
         "indirect-scalar",
         "indirect-invalid"
       ],
-      "evidence": []
+      "evidence": [
+        "indirect-scalar",
+        "indirect-invalid"
+      ]
     },
     {
       "id": "array.indexed",

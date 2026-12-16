@@ -1163,6 +1163,23 @@ fn bash_replace(mut sh: Sh, name: str, raw: str, dq: bool, mut out: Buf) {
 
 /// `${…}` with `inner` the text between the braces (XCU 2.6.2).
 fn brace_param(mut sh: Sh, inner: str, dq: bool, ns: bool, mut o: Buf) {
+    if bash_core_1(sh.mode) && ch(inner, 0) == '!' && inner.len > 1 {
+        let ref = inner[1..inner.len]
+        if is_name(ref) || is_digits(ref) {
+            let (target, present) = param(mut sh, ref)
+            if !present || !(is_name(target) || is_digits(target)) {
+                fatal(mut sh, "invalid indirect parameter: {ref}", 1)
+                return
+            }
+            let (value, set) = param(mut sh, target)
+            if !set && sh.opt_u {
+                unset_error(mut sh, target)
+                return
+            }
+            emit_val(mut o, value, dq)
+            return
+        }
+    }
     if inner == "#" {
         emit_val(mut o, "{sh.pos.len}", dq)
         return
