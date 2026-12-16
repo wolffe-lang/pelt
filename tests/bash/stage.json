@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "id": "oracle-harness",
+  "id": "b4-scalar-recording",
   "surface": "bash-core-1",
   "cases": [
     {
@@ -82,6 +82,212 @@
       "effects": [
         "result"
       ],
+      "stderr": "bytes"
+    },
+    {
+      "id": "arith-command-status",
+      "invocation": "script",
+      "role": "feature",
+      "feature": "arith.command",
+      "argv": [],
+      "source": {
+        "path": "cases/arith-command-status.sh",
+        "sha256": "518fb879f266cb4a5ad6e198d1d924ad33cb90bb9cef23f044d3c07b375a27f3"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "bytes"
+    },
+    {
+      "id": "arith-command-expansion",
+      "invocation": "command",
+      "role": "feature",
+      "feature": "arith.command",
+      "argv": [],
+      "source": {
+        "path": "cases/arith-command-expansion.sh",
+        "sha256": "50f0a1decc75e9274328f484d087aad41f596f79f56225093f1b93da9be8efca"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "bytes"
+    },
+    {
+      "id": "arith-for-sequence",
+      "invocation": "script",
+      "role": "feature",
+      "feature": "arith.for",
+      "argv": [],
+      "source": {
+        "path": "cases/arith-for-sequence.sh",
+        "sha256": "ab1e77097449be0add2170a17ad550b7c998589f618faec0fc092beccba1eedf"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "bytes"
+    },
+    {
+      "id": "arith-for-empty-clauses",
+      "invocation": "stream",
+      "role": "feature",
+      "feature": "arith.for",
+      "argv": [],
+      "source": {
+        "path": "cases/arith-for-empty-clauses.sh",
+        "sha256": "a112bbcc8d8d4fae154fb501c4b29f37162f194b268931f1c7f01fc5168d7aff"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "bytes"
+    },
+    {
+      "id": "arith-operators-incdec",
+      "invocation": "script",
+      "role": "feature",
+      "feature": "arith.operators",
+      "argv": [],
+      "source": {
+        "path": "cases/arith-operators-incdec.sh",
+        "sha256": "c556ab2dfe32cab43855b01f242e72dc75f255dc2e88924e13c470ea48d0b351"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "bytes"
+    },
+    {
+      "id": "arith-operators-power",
+      "invocation": "command",
+      "role": "feature",
+      "feature": "arith.operators",
+      "argv": [],
+      "source": {
+        "path": "cases/arith-operators-power.sh",
+        "sha256": "9688b41fafa2f8ac18a548b41ce0486ad2e5da60c720bf6018c9e7ee8d5a4fab"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "bytes"
+    },
+    {
+      "id": "arith-operators-comma",
+      "invocation": "stream",
+      "role": "feature",
+      "feature": "arith.operators",
+      "argv": [],
+      "source": {
+        "path": "cases/arith-operators-comma.sh",
+        "sha256": "870a67a32c058002f800dde38dfba88fe893fa990cb784135b693faa370e64d6"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "bytes"
+    },
+    {
+      "id": "arith-bases-values",
+      "invocation": "script",
+      "role": "feature",
+      "feature": "arith.bases",
+      "argv": [],
+      "source": {
+        "path": "cases/arith-bases-values.sh",
+        "sha256": "63f195a9cc5760c58d13ed1a1eef77ac2987fc60e2dba13ca8fb7b7bd89b8e0c"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "bytes"
+    },
+    {
+      "id": "arith-bases-invalid",
+      "invocation": "stream",
+      "role": "feature",
+      "feature": "arith.bases",
+      "argv": [],
+      "source": {
+        "path": "cases/arith-bases-invalid.sh",
+        "sha256": "3cf4a8c993255d66e0147063d72f536a2f196ea5161081f4b3a36af3e99189d1"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "presence"
+    },
+    {
+      "id": "conditional-basic",
+      "invocation": "script",
+      "role": "feature",
+      "feature": "conditional.basic",
+      "argv": [],
+      "source": {
+        "path": "cases/conditional-basic.sh",
+        "sha256": "529a233ffcc0de054f96483ad16c6b247a279f37f7001e362e09ef4f62ca1edb"
+      },
+      "fixtures": {
+        "witness.txt": {
+          "path": "fixtures/b4-conditional-file.txt",
+          "sha256": "d9257cbd4cfe1e7298904a8703f84b941e8c9c0cb7cbfb70684a693aef40ab58"
+        }
+      },
+      "effects": [],
+      "stderr": "bytes"
+    },
+    {
+      "id": "conditional-nosplit",
+      "invocation": "command",
+      "role": "feature",
+      "feature": "conditional.nosplit",
+      "argv": [],
+      "source": {
+        "path": "cases/conditional-nosplit.sh",
+        "sha256": "5bd8f465b542194cadb63b6f55a4d7090467e0e0592061e7f2dea17cee8f192b"
+      },
+      "fixtures": {
+        "witness.txt": {
+          "path": "fixtures/b4-conditional-file.txt",
+          "sha256": "d9257cbd4cfe1e7298904a8703f84b941e8c9c0cb7cbfb70684a693aef40ab58"
+        }
+      },
+      "effects": [],
+      "stderr": "bytes"
+    },
+    {
+      "id": "conditional-pattern",
+      "invocation": "script",
+      "role": "feature",
+      "feature": "conditional.pattern",
+      "argv": [],
+      "source": {
+        "path": "cases/conditional-pattern.sh",
+        "sha256": "3b8171bcd0f3e8f58a0c7ccd5408f6e6d620e92b37c2d0cddb80ced15a8f6b94"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "bytes"
+    },
+    {
+      "id": "conditional-boolean",
+      "invocation": "stream",
+      "role": "feature",
+      "feature": "conditional.boolean",
+      "argv": [],
+      "source": {
+        "path": "cases/conditional-boolean.sh",
+        "sha256": "9aa5a67d8f85cdf492e24f5b479d16c25f51013d8427744d512e34e5fa285a6a"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "bytes"
+    },
+    {
+      "id": "conditional-scalar-arith",
+      "invocation": "command",
+      "role": "feature",
+      "feature": "conditional.scalar-arithmetic",
+      "argv": [],
+      "source": {
+        "path": "cases/conditional-scalar-arith.sh",
+        "sha256": "fe55bff1ebf24ccfc9cc2988125c704f9d755f345fca7e3da7e71592d5811fbb"
+      },
+      "fixtures": {},
+      "effects": [],
       "stderr": "bytes"
     }
   ]
