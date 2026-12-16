@@ -288,7 +288,7 @@ fn indexed_list(mut sh: Sh, name: str, node: int) {
             let value = indexed_rhs(mut sh, w[end + 2..w.len])
             if sh.flow != F_NONE { return }
             (mut pending).push(IndexedSlot { key: key, value: value })
-            next = indexed_next(key)
+            if key >= next { next = indexed_next(key) }
         } else {
             var one = List[str]()
             (mut one).push(w)
