@@ -1311,6 +1311,42 @@
         "path": "expected/array-unquoted.json",
         "sha256": "be7238d2e9002c0da039e9c0ddfb36f4e1a836ba6983cdd278b7bb6c6dd56d0a"
       }
+    },
+    {
+      "id": "array-keys",
+      "invocation": "script",
+      "role": "feature",
+      "feature": "array.indexed-keys",
+      "argv": [],
+      "source": {
+        "path": "cases/array-keys.sh",
+        "sha256": "3f960169e58573ee1a6840c6a1f44d541e892d95991885c535b31088cc76ee09"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "bytes",
+      "expectation": {
+        "path": "expected/array-keys.json",
+        "sha256": "de5f6157ba02c86f058f3922d46aa2fa49d2fb032adfa2a2a61f00970d505a72"
+      }
+    },
+    {
+      "id": "array-length",
+      "invocation": "script",
+      "role": "feature",
+      "feature": "array.length",
+      "argv": [],
+      "source": {
+        "path": "cases/array-length.sh",
+        "sha256": "e1af11bcfbb7bc5bb5d7a3487ce7b0059d9392146a7b2c5527d95411758268b5"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "bytes",
+      "expectation": {
+        "path": "expected/array-length.json",
+        "sha256": "a68f64629a23267e55720d265f376c031e44906f73bdee8595f5f668b96915e8"
+      }
     }
   ]
 }

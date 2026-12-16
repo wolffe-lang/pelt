@@ -46,6 +46,7 @@ REQUIRED = [
     "array.element",
     "array.index-expression",
     "array.indexed-append",
+    "array.indexed-keys",
     "conditional.scalar-arithmetic",
 ]
 
