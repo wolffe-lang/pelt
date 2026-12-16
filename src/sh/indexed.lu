@@ -151,7 +151,9 @@ fn indexed_target(w: str) -> int {
     let start = w.find("[") else -1
     if start <= 0 || !is_name(w[0..start]) { return -1 }
     let end = indexed_close(w, start)
-    if end < 0 || ch(w, end + 1) != '=' { return -1 }
+    if end < 0 { return -1 }
+    let eq = if ch(w, end + 1) == '+' then end + 2 else end + 1
+    if ch(w, eq) != '=' { return -1 }
     end
 }
 
@@ -218,8 +220,16 @@ fn indexed_assign(mut sh: Sh, w: str, end: int) {
     let name = w[0..start]
     let key = indexed_number(mut sh, name, w[start + 1..end], true)
     if sh.flow != F_NONE { return }
-    let value = indexed_rhs(mut sh, w[end + 2..w.len])
-    if sh.flow == F_NONE { indexed_set(mut sh, name, key, value) }
+    let append = ch(w, end + 1) == '+'
+    let from = if append then end + 3 else end + 2
+    let tail = indexed_rhs(mut sh, w[from..w.len])
+    if sh.flow != F_NONE { return }
+    if append {
+        let (prior, _had) = indexed_get(sh, name, key)
+        indexed_set(mut sh, name, key, "{prior}{tail}")
+    } else {
+        indexed_set(mut sh, name, key, tail)
+    }
 }
 
 fn indexed_expand(mut sh: Sh, name: str, raw: str, dq: bool, mut o: Buf) {
@@ -270,13 +280,13 @@ fn indexed_next(key: int) -> int {
 
 /// Keep the old binding visible until all the list's words have expanded.
 /// An explicit subscript is syntax only in the unexpanded word.
-fn indexed_list(mut sh: Sh, name: str, node: int) {
+fn indexed_list(mut sh: Sh, name: str, node: int, append: bool) {
     if is_ronly(sh, name) {
         fatal(mut sh, "{name}: is read-only", 1)
         return
     }
     var pending = List[IndexedSlot]()
-    var next = 0
+    var next = if append then indexed_next(indexed_max(sh, name)) else 0
     var i = 0
     while i < sh.ast.nodes[node].words.len {
         let w = sh.ast.nodes[node].words[i]
@@ -304,6 +314,6 @@ fn indexed_list(mut sh: Sh, name: str, node: int) {
             }
         }
     }
-    indexed_clear(mut sh, name)
+    if !append { indexed_clear(mut sh, name) }
     for slot in pending { indexed_set(mut sh, name, slot.key, slot.value) }
 }

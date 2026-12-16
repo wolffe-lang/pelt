@@ -6,6 +6,7 @@ change, in the history at c34932e) and in the README's status.
 
 ## Unreleased
 
+- **Selected Bash mode:** Append to indexed lists and individual elements.
 - **Selected Bash mode:** Parse and assign compound indexed lists.
 - **Selected Bash mode:** Evaluate arithmetic and negative indexed subscripts.
 - **Selected Bash mode:** Store sparse indexed elements and share zero with scalar reads.

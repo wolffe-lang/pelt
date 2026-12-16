@@ -2488,7 +2488,8 @@ fn run_assign_only(mut sh: Sh, n: int, na: int) -> int {
             let list = indexed_list_at(sh.ast, n, ai)
             if list >= 0 || close >= 0 {
                 if list >= 0 {
-                    indexed_list(mut sh, word[0..word.len - 1], list)
+                    let (name, _raw, append) = split_assign(word)
+                    indexed_list(mut sh, name, list, append)
                 } else {
                     indexed_assign(mut sh, word, close)
                 }

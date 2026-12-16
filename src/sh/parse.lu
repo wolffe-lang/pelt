@@ -279,7 +279,10 @@ fn lex_one(mut p: P, mut a: Ast) {
         while is_alnum(at(p, i)) { i += 1 }
         if at(p, i) == '[' {
             let end = indexed_close(p.src, i)
-            if end > i && at(p, end + 1) == '=' { p.pos = end + 2 }
+            if end > i {
+                let eq = if at(p, end + 1) == '+' then end + 2 else end + 1
+                if at(p, eq) == '=' { p.pos = eq + 1 }
+            }
         }
     }
     scan_word(mut p, mut a, mut quoted)
@@ -1469,7 +1472,7 @@ fn parse_simple(mut p: P, mut a: Ast) -> int {
             if bash_core_1(p.mode) &&
                 at(p, p.pos) == '(' &&
                 ch(w, w.len - 1) == '=' &&
-                is_name(w[0..w.len - 1]) {
+                (is_name(w[0..w.len - 1]) || append_assignment(w)) {
                 parse_indexed(mut p, mut a, n, nassign - 1)
             }
             continue

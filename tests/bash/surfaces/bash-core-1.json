@@ -392,12 +392,15 @@
       "id": "array.indexed-append",
       "family": "array",
       "summary": "Append to indexed lists, individual elements and element zero",
-      "status": "planned",
+      "status": "implemented",
       "rows": [
         "array-element-append",
         "array-list-append"
       ],
-      "evidence": []
+      "evidence": [
+        "array-element-append",
+        "array-list-append"
+      ]
     },
     {
       "id": "array.associative",
