@@ -189,12 +189,15 @@
       "id": "redir.here-string",
       "family": "redirection",
       "summary": "Here strings supply one unsplit expansion followed by a newline on the selected descriptor",
-      "status": "planned",
+      "status": "implemented",
       "rows": [
         "herestring-bytes",
         "herestring-redirections"
       ],
-      "evidence": []
+      "evidence": [
+        "herestring-bytes",
+        "herestring-redirections"
+      ]
     },
     {
       "id": "array.indexed",

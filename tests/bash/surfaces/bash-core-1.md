@@ -44,7 +44,7 @@ The manifest holds exactly these entries, once each. A change that adds, removes
 | `special.random` | Read a bounded random sample and restart a sequence by assignment | implemented |
 | `expand.scalar-substring` | Extract scalar and positional substrings, including arithmetic and negative offsets | implemented |
 | `builtin.echo` | Print backslashes literally by default and honor Bash's echo escape and newline options | implemented |
-| `redir.here-string` | Here strings supply one unsplit expansion followed by a newline on the selected descriptor | planned |
+| `redir.here-string` | Here strings supply one unsplit expansion followed by a newline on the selected descriptor | implemented |
 | `array.indexed` | Sparse indexed arrays: element and compound assignment, holes, scalar promotion, element zero | planned |
 | `array.associative` | Associative arrays with string keys, no empty key, kind errors, scope | planned |
 | `array.subscript-arith` | Arithmetic inside subscripts and slice offsets: side effects, radix, errors | planned |

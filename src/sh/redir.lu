@@ -58,7 +58,7 @@ fn redirs_of(a: Ast, n: int) -> List[Rd] {
 }
 
 fn default_fd(op: str) -> int {
-    if op == "<" || op == "<&" || op == "<>" || op == "<<" || op == "<<-" {
+    if op == "<" || op == "<&" || op == "<>" || op == "<<" || op == "<<-" || op == "<<<" {
         return 0
     }
     1
@@ -299,8 +299,13 @@ fn opened(mut sh: Sh, h: int, framed: bool) {
 fn redir_one(mut sh: Sh, rd: Rd, framed: bool) -> bool {
     let fd = if rd.fd >= 0 then rd.fd else default_fd(rd.op)
     let op = rd.op
-    if op == "<<" || op == "<<-" {
-        let body = doc_text(mut sh, rd)
+    if op == "<<" || op == "<<-" || op == "<<<" {
+        let body = if op == "<<<" {
+            let word = expand_one(mut sh, rd.word, X_TILDE)
+            "{word}\n"
+        } else {
+            doc_text(mut sh, rd)
+        }
         if sh.flow != F_NONE {
             return false
         }
