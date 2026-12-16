@@ -593,6 +593,42 @@
         "path": "expected/indirect-invalid.json",
         "sha256": "0c11a0fe9dfd9bc2251dba67168e8c45c79e382992107a1e88b383c230820f72"
       }
+    },
+    {
+      "id": "printf-q-shell-words",
+      "invocation": "script",
+      "role": "feature",
+      "feature": "printf.shell-quote",
+      "argv": [],
+      "source": {
+        "path": "cases/printf-q-shell-words.sh",
+        "sha256": "308e76066d39ad23d919fc2705ff3665f023739145e99ac09988d5d96ec12f1d"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "bytes",
+      "expectation": {
+        "path": "expected/printf-q-shell-words.json",
+        "sha256": "b62af92b36448ea3207f713b8881c182d0a040259de7fe52e5a46e1835d0ab7c"
+      }
+    },
+    {
+      "id": "printf-q-control-bytes",
+      "invocation": "stream",
+      "role": "feature",
+      "feature": "printf.shell-quote",
+      "argv": [],
+      "source": {
+        "path": "cases/printf-q-control-bytes.sh",
+        "sha256": "b5a27836b102db058d5671af0df5f06652331a35d156bfc584eeade1fc3f8cf0"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "bytes",
+      "expectation": {
+        "path": "expected/printf-q-control-bytes.json",
+        "sha256": "ca3d4a223cfc9d0d7dfb48a0d14eb9aa9ae0573dbe24e5acff14acc68136e51e"
+      }
     }
   ]
 }

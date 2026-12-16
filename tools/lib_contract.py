@@ -37,6 +37,7 @@ REQUIRED = [
     "redir.here-string",
     "expand.scalar-replacement",
     "expand.scalar-indirection",
+    "printf.shell-quote",
 ]
 
 REGEX_FEATURES = ("conditional.regex", "special.bash-rematch")
