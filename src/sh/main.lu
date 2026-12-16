@@ -234,11 +234,6 @@ fn run_main_as(invoked_sh: bool, args: List[str], trace_mode: bool) -> int {
 fn invocation_state(name: str, startup: Startup) -> Sh {
     var sh = new_sh_in(name, startup.mode)
     import_env(mut sh)
-    if bash_core_1(sh.mode) {
-        sh.seconds_on = true
-        sh.seconds_ns = os_clock_ns()
-        sh.seconds_value = to_int(value_of(sh, "SECONDS")) else 0
-    }
     sh.posix_mode = startup.posix_mode
     sh.invoked_sh = startup.invoked_sh
     sh.trace_mode = startup.trace_mode
