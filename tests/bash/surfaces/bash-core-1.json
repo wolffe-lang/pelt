@@ -200,6 +200,18 @@
       ]
     },
     {
+      "id": "expand.scalar-replacement",
+      "family": "expansion",
+      "summary": "Replace matched text in a scalar, including first, global, anchored and quoted replacement forms",
+      "status": "planned",
+      "rows": [
+        "replace-scalar-patterns",
+        "replace-scalar-ampersand",
+        "replace-scalar-pattern-quoting"
+      ],
+      "evidence": []
+    },
+    {
       "id": "array.indexed",
       "family": "array",
       "summary": "Sparse indexed arrays: element and compound assignment, holes, scalar promotion, element zero",

@@ -35,6 +35,7 @@ REQUIRED = [
     "expand.scalar-substring",
     "builtin.echo",
     "redir.here-string",
+    "expand.scalar-replacement",
 ]
 
 REGEX_FEATURES = ("conditional.regex", "special.bash-rematch")

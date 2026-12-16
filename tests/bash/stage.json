@@ -500,6 +500,60 @@
         "path": "expected/herestring-redirections.json",
         "sha256": "50a68e6d75df787c3e6a3d73d918a19df48eded2c88eeaa27aab830424fb103b"
       }
+    },
+    {
+      "id": "replace-scalar-patterns",
+      "invocation": "script",
+      "role": "feature",
+      "feature": "expand.scalar-replacement",
+      "argv": [],
+      "source": {
+        "path": "cases/replace-scalar-patterns.sh",
+        "sha256": "fa87e26f3f1dfb4f597431632089ccb1966709b36fa8cd80bb5eb660200fe82a"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "bytes",
+      "expectation": {
+        "path": "expected/replace-scalar-patterns.json",
+        "sha256": "d0f919d4e3dcf7b017121924347cb599278f55b12c1cde6ce9fed3f5dc9e5718"
+      }
+    },
+    {
+      "id": "replace-scalar-ampersand",
+      "invocation": "command",
+      "role": "feature",
+      "feature": "expand.scalar-replacement",
+      "argv": [],
+      "source": {
+        "path": "cases/replace-scalar-ampersand.sh",
+        "sha256": "ff9674012e096448d0f576299619291dbf1e7e0ad6d83ac4e32d8dadeb829af9"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "bytes",
+      "expectation": {
+        "path": "expected/replace-scalar-ampersand.json",
+        "sha256": "6842e68162a8469d63cd847ed13ccdf52b2969cfa84575597d6fe60ef61babc2"
+      }
+    },
+    {
+      "id": "replace-scalar-pattern-quoting",
+      "invocation": "stream",
+      "role": "feature",
+      "feature": "expand.scalar-replacement",
+      "argv": [],
+      "source": {
+        "path": "cases/replace-scalar-pattern-quoting.sh",
+        "sha256": "57a311e4a184f6f01ed0e2f3f070e69c150fed101f84eb1d1ac83d742907eafd"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "bytes",
+      "expectation": {
+        "path": "expected/replace-scalar-pattern-quoting.json",
+        "sha256": "cedee4900067b91f4b45fb418caf5edda730ddd7136ccdf3038d4265eef0b8fd"
+      }
     }
   ]
 }
