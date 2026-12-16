@@ -415,6 +415,29 @@
       ]
     },
     {
+      "id": "array.index-operators",
+      "family": "array",
+      "summary": "Evaluate scalar updates, comma, exponentiation and base-qualified integers in indexed subscripts",
+      "status": "planned",
+      "rows": [
+        "array-index-updates",
+        "array-index-comma",
+        "array-index-power",
+        "array-index-bases"
+      ],
+      "evidence": []
+    },
+    {
+      "id": "conditional.indexed-elements",
+      "family": "conditional",
+      "summary": "Expand indexed elements in conditional operands and skip unevaluated subscripts",
+      "status": "planned",
+      "rows": [
+        "array-conditional-elements"
+      ],
+      "evidence": []
+    },
+    {
       "id": "array.associative",
       "family": "array",
       "summary": "Associative arrays with string keys, no empty key, kind errors, scope",

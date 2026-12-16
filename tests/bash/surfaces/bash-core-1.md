@@ -59,6 +59,8 @@ The manifest holds exactly these entries, once each. A change that adds, removes
 | `array.index-expression` | Use the shell arithmetic evaluator in indexed subscripts, including negative offsets and side effects | implemented |
 | `array.indexed-append` | Append to indexed lists, individual elements and element zero | implemented |
 | `array.indexed-keys` | Enumerate indexed keys in numeric order | implemented |
+| `array.index-operators` | Evaluate scalar updates, comma, exponentiation and base-qualified integers in indexed subscripts | planned |
+| `conditional.indexed-elements` | Expand indexed elements in conditional operands and skip unevaluated subscripts | planned |
 | `array.associative` | Associative arrays with string keys, no empty key, kind errors, scope | planned |
 | `array.subscript-arith` | Arithmetic inside subscripts and slice offsets: side effects, radix, errors | planned |
 | `array.compound-list` | Compound assignment lists, explicit indices and keys, alternating key and value lists | planned |
