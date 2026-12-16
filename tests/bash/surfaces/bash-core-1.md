@@ -57,6 +57,7 @@ The manifest holds exactly these entries, once each. A change that adds, removes
 | `array.indexed` | Sparse indexed arrays: element and compound assignment, holes, scalar promotion, element zero | implemented |
 | `array.element` | Assign and read sparse indexed elements, using element zero as the scalar value | implemented |
 | `array.index-expression` | Use the shell arithmetic evaluator in indexed subscripts, including negative offsets and side effects | implemented |
+| `array.indexed-append` | Append to indexed lists, individual elements and element zero | planned |
 | `array.associative` | Associative arrays with string keys, no empty key, kind errors, scope | planned |
 | `array.subscript-arith` | Arithmetic inside subscripts and slice offsets: side effects, radix, errors | planned |
 | `array.compound-list` | Compound assignment lists, explicit indices and keys, alternating key and value lists | planned |

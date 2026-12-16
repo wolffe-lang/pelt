@@ -389,6 +389,17 @@
       ]
     },
     {
+      "id": "array.indexed-append",
+      "family": "array",
+      "summary": "Append to indexed lists, individual elements and element zero",
+      "status": "planned",
+      "rows": [
+        "array-element-append",
+        "array-list-append"
+      ],
+      "evidence": []
+    },
+    {
       "id": "array.associative",
       "family": "array",
       "summary": "Associative arrays with string keys, no empty key, kind errors, scope",
@@ -429,8 +440,7 @@
       "summary": "a+=(...), a[i]+=word, associative a[key]+=word, element-zero append on an array",
       "status": "planned",
       "rows": [
-        "assoc-append",
-        "array-element-append"
+        "assoc-append"
       ],
       "evidence": []
     },

@@ -1212,6 +1212,42 @@
         "path": "expected/array-list-words.json",
         "sha256": "d08bc26ccba32dfc14daccd71ae874061093768de5d0dd0f7d9d7a71c250a88a"
       }
+    },
+    {
+      "id": "array-element-append",
+      "invocation": "script",
+      "role": "feature",
+      "feature": "array.indexed-append",
+      "argv": [],
+      "source": {
+        "path": "cases/array-element-append.sh",
+        "sha256": "f02b52cf2a67a7e169d664aaa7b78915abbcb25f63ed1c2d2cca16def3236923"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "bytes",
+      "expectation": {
+        "path": "expected/array-element-append.json",
+        "sha256": "57584fb6b02e4790bc4f0f5c215c45adb6a122f0474af9e97b97d788468f9c25"
+      }
+    },
+    {
+      "id": "array-list-append",
+      "invocation": "script",
+      "role": "feature",
+      "feature": "array.indexed-append",
+      "argv": [],
+      "source": {
+        "path": "cases/array-list-append.sh",
+        "sha256": "f1f412506712d6a08c563def7812b6eeac30e1ac0015017e7f37e5977fd62f74"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "bytes",
+      "expectation": {
+        "path": "expected/array-list-append.json",
+        "sha256": "63a3317490c8a404626aa705daaab8f05f19ad87849fb580ccfef2714f7a4c5b"
+      }
     }
   ]
 }
