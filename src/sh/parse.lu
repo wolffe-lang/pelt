@@ -319,12 +319,7 @@ fn lex_op(mut p: P) {
         }
     } else if c == '<' {
         if d == '<' {
-            let third = at(p, p.pos + 2)
-            if third == '<' && bash_core_1(p.mode) {
-                op = "<<<"
-            } else {
-                op = if third == '-' then "<<-" else "<<"
-            }
+            op = if at(p, p.pos + 2) == '-' then "<<-" else "<<"
         } else if d == '&' {
             op = "<&"
         } else if d == '>' {
@@ -1205,8 +1200,7 @@ fn is_redir_op(w: str) -> bool {
         w == "<>" ||
         w == ">|" ||
         w == "<<" ||
-        w == "<<-" ||
-        w == "<<<"
+        w == "<<-"
 }
 
 fn at_redir(mut p: P, mut a: Ast) -> bool {
