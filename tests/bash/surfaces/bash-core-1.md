@@ -55,6 +55,7 @@ The manifest holds exactly these entries, once each. A change that adds, removes
 | `arith.bases` | Bash base-qualified integer tokens use digits appropriate to bases 2 through 64 | implemented |
 | `conditional.scalar-arithmetic` | Basic Bash conditional numeric comparisons evaluate scalar arithmetic operands | implemented |
 | `array.indexed` | Sparse indexed arrays: element and compound assignment, holes, scalar promotion, element zero | planned |
+| `array.element` | Assign and read sparse indexed elements, using element zero as the scalar value | planned |
 | `array.associative` | Associative arrays with string keys, no empty key, kind errors, scope | planned |
 | `array.subscript-arith` | Arithmetic inside subscripts and slice offsets: side effects, radix, errors | planned |
 | `array.compound-list` | Compound assignment lists, explicit indices and keys, alternating key and value lists | planned |

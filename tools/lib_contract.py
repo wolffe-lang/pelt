@@ -43,6 +43,7 @@ REQUIRED = [
     "arith.for",
     "arith.operators",
     "arith.bases",
+    "array.element",
     "conditional.scalar-arithmetic",
 ]
 

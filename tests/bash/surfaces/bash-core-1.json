@@ -336,6 +336,17 @@
       "summary": "Sparse indexed arrays: element and compound assignment, holes, scalar promotion, element zero",
       "status": "planned",
       "rows": [
+        "array-list-basic",
+        "array-list-order"
+      ],
+      "evidence": []
+    },
+    {
+      "id": "array.element",
+      "family": "array",
+      "summary": "Assign and read sparse indexed elements, using element zero as the scalar value",
+      "status": "planned",
+      "rows": [
         "array-kind-indexed",
         "array-element-set",
         "array-sparse"
