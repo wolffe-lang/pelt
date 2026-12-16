@@ -6,6 +6,11 @@ change, in the history at c34932e) and in the README's status.
 
 ## Unreleased
 
+- **Selected Bash mode adds scalar conveniences.** `source`, scalar `+=`,
+  `SECONDS`, `RANDOM`, scalar and positional substring expansion, and
+  Bash-style `echo` options are available with `--bash-subset=bash-core-1`.
+  `RANDOM` repeats after reseeding but does not use Bash's sequence. Default
+  mode, `--posix`, and `sh` keep their existing behavior.
 - **Selected Bash mode supports bare scalar `local`.** `local NAME`
   starts unset in a new function frame; repeating the declaration in the
   same frame keeps the local value. An outer read-only name stays read-only.
