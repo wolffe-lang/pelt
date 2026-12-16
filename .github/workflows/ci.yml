@@ -126,6 +126,8 @@ concurrency:
 jobs:
   record-bash-b3-scalar:
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/bash-b3-scalar-recording'
+    env:
+      REGISTRY_AUTH_FILE: ${{ github.workspace }}/.github/anonymous-registry.json
     permissions:
       contents: read
     runs-on: ubuntu-24.04
@@ -135,6 +137,8 @@ jobs:
         with:
           ref: ${{ github.sha }}
           persist-credentials: false
+      - name: Verify Podman uses anonymous registry auth
+        run: python3 -I ci/podman-anonymous-test.py
       - name: Record the pinned default-bash oracle
         id: record
         timeout-minutes: 5
