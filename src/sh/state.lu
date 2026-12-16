@@ -93,6 +93,9 @@ fn bash_core_1(mode: ShellMode) -> bool {
 struct Sh {
     mode: ShellMode,
     trace_mode: bool,
+    seconds_on: bool,
+    seconds_ns: int,
+    seconds_value: int,
     ast: Ast,
     vals: Map[str, str],
     exported: Map[str, bool],
@@ -447,6 +450,9 @@ fn new_sh_in(name: str, mode: ShellMode) -> Sh {
     Sh {
         mode: mode,
         trace_mode: false,
+        seconds_on: false,
+        seconds_ns: 0,
+        seconds_value: 0,
         ast: new_ast(),
         vals: Map[str, str](),
         exported: Map[str, bool](),
@@ -801,6 +807,11 @@ fn frame_open(mut sh: Sh) {
         (mut sh.istk).push(sh.fds[k])
         k += 1
     }
+    if bash_core_1(sh.mode) {
+        (mut sh.istk).push(if sh.seconds_on then 1 else 0)
+        (mut sh.istk).push(sh.seconds_ns)
+        (mut sh.istk).push(sh.seconds_value)
+    }
     (mut sh.sstk).push(sh.arg0)
     (mut sh.sstk).push(sh.phys)
     k = 0
@@ -840,7 +851,14 @@ fn frame_close(mut sh: Sh) {
         (mut sh.pos).push(sh.sstk[sb + 2 + k])
         k += 1
     }
-    restore_fds(mut sh, b + FR_FDS, sh.istk[b + FR_NFDS])
+    let nfds = sh.istk[b + FR_NFDS]
+    if bash_core_1(sh.mode) {
+        let extra = b + FR_FDS + nfds
+        sh.seconds_on = sh.istk[extra] == 1
+        sh.seconds_ns = sh.istk[extra + 1]
+        sh.seconds_value = sh.istk[extra + 2]
+    }
+    restore_fds(mut sh, b + FR_FDS, nfds)
     let phys = sh.sstk[sb + 1]
     if phys.len > 0 && phys != sh.phys {
         os_chdir(phys) else |_| {}
@@ -1219,6 +1237,10 @@ fn value_of(sh: Sh, name: str) -> str {
     sh.vals[name] else ""
 }
 
+fn seconds_now(ns: int, base: int) -> int {
+    wadd(base, (os_clock_ns() - ns) / 1000000000)
+}
+
 fn is_ronly(sh: Sh, name: str) -> bool {
     sh.ronly[name] else false
 }
@@ -1242,6 +1264,10 @@ fn set_var(mut sh: Sh, name: str, value: str) -> bool {
         // (dash, black-box: `PATH=$PATH; hash` lists nothing)
         hash_clear(mut sh)
     }
+    if sh.seconds_on && name == "SECONDS" {
+        sh.seconds_value = to_int(value) else 0
+        sh.seconds_ns = os_clock_ns()
+    }
     vset(mut sh, name, value)
     if sh.opt_a {
         xset(mut sh, name, true)
@@ -1263,6 +1289,9 @@ fn unset_var(mut sh: Sh, name: str) -> bool {
     }
     if name == "PATH" {
         hash_clear(mut sh)
+    }
+    if sh.seconds_on && name == "SECONDS" {
+        sh.seconds_on = false
     }
     vdel(mut sh, name)
     xdel(mut sh, name)

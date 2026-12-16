@@ -523,7 +523,7 @@ fn plain_word(sh: Sh, w: str) -> (bool, str) {
         }
         return (!sh.opt_u, "")
     }
-    if !is_name(name) {
+    if !is_name(name) || sh.seconds_on && name == "SECONDS" {
         return (false, "")
     }
     let v = sh.vals[name] else {
@@ -1129,6 +1129,9 @@ fn is_pure_builtin(name: str) -> bool {
 /// substitution) sets `bail` instead.
 fn shadow_of(sh: Sh) -> Sh {
     var t = new_sh_in(sh.name, sh.mode)
+    t.seconds_on = sh.seconds_on
+    t.seconds_ns = sh.seconds_ns
+    t.seconds_value = sh.seconds_value
     t.vals = copy sh.vals
     t.exported = copy sh.exported
     t.ronly = copy sh.ronly
@@ -1176,6 +1179,9 @@ fn shadow_of(sh: Sh) -> Sh {
 /// only a command reads. It refuses every write (`defer_ok` off).
 fn shadow_read(sh: Sh) -> Sh {
     var t = new_sh_in(sh.name, sh.mode)
+    t.seconds_on = sh.seconds_on
+    t.seconds_ns = sh.seconds_ns
+    t.seconds_value = sh.seconds_value
     t.vals = copy sh.vals
     t.pos = copy sh.pos
     t.arg0 = sh.arg0
@@ -1254,7 +1260,7 @@ fn status_word(sh: Sh, w: str) -> (bool, str) {
         } else {
             return (false, "")
         }
-        if !is_name(name) || name == "LINENO" {
+        if !is_name(name) || name == "LINENO" || sh.seconds_on && name == "SECONDS" {
             return (false, "")
         }
         let value = sh.vals[name] else {
@@ -1382,6 +1388,9 @@ fn run_fast(sh: Sh, a: Ast, n: int, nowait: bool, bg: bool) -> Fast {
     var t = Sh {
         mode: copy sh.mode,
         trace_mode: false,
+        seconds_on: sh.seconds_on,
+        seconds_ns: sh.seconds_ns,
+        seconds_value: sh.seconds_value,
         ast: new_ast(),
         vals: copy sh.vals,
         exported: Map[str, bool](),
@@ -1626,6 +1635,9 @@ fn fast_shadow(sh: Sh, a: Ast, n: int, nowait: bool, bg: bool, mut t: Sh) -> Fas
     var kept = 0
     for a in assigns {
         let (name, raw, append) = split_assign(a)
+        if sh.seconds_on && name == "SECONDS" {
+            return slow()
+        }
         let tail = expand_one(mut t, raw, X_TILDE | X_ASSIGN)
         let v = append_value(t, name, tail, append)
         if t.bail || t.flow != F_NONE {

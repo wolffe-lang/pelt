@@ -625,6 +625,9 @@ fn param(sh: Sh, name: str) -> (str, bool) {
         // keeps nothing for it (XCU 2.5.3)
         return ("{sh.line}", true)
     }
+    if sh.seconds_on && name == "SECONDS" {
+        return ("{seconds_now(sh.seconds_ns, sh.seconds_value)}", true)
+    }
     if has_var(sh, name) {
         return (value_of(sh, name), true)
     }

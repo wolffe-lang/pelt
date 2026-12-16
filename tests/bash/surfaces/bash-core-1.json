@@ -129,12 +129,15 @@
       "id": "special.seconds",
       "family": "special-parameters",
       "summary": "Read the elapsed seconds counter, reset it by assignment and remove its special meaning by unsetting it",
-      "status": "planned",
+      "status": "implemented",
       "rows": [
         "seconds-elapsed-reset",
         "seconds-unset"
       ],
-      "evidence": []
+      "evidence": [
+        "seconds-elapsed-reset",
+        "seconds-unset"
+      ]
     },
     {
       "id": "array.indexed",
