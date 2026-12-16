@@ -406,11 +406,13 @@
       "id": "array.indexed-keys",
       "family": "array",
       "summary": "Enumerate indexed keys in numeric order",
-      "status": "planned",
+      "status": "implemented",
       "rows": [
         "array-keys"
       ],
-      "evidence": []
+      "evidence": [
+        "array-keys"
+      ]
     },
     {
       "id": "array.associative",
@@ -488,11 +490,13 @@
       "id": "array.length",
       "family": "array",
       "summary": "${#a[@]}, ${#a[*]}, ${#a[k]}",
-      "status": "planned",
+      "status": "implemented",
       "rows": [
         "array-length"
       ],
-      "evidence": []
+      "evidence": [
+        "array-length"
+      ]
     },
     {
       "id": "array.guards",

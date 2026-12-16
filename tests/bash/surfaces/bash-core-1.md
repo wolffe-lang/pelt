@@ -58,14 +58,14 @@ The manifest holds exactly these entries, once each. A change that adds, removes
 | `array.element` | Assign and read sparse indexed elements, using element zero as the scalar value | implemented |
 | `array.index-expression` | Use the shell arithmetic evaluator in indexed subscripts, including negative offsets and side effects | implemented |
 | `array.indexed-append` | Append to indexed lists, individual elements and element zero | implemented |
-| `array.indexed-keys` | Enumerate indexed keys in numeric order | planned |
+| `array.indexed-keys` | Enumerate indexed keys in numeric order | implemented |
 | `array.associative` | Associative arrays with string keys, no empty key, kind errors, scope | planned |
 | `array.subscript-arith` | Arithmetic inside subscripts and slice offsets: side effects, radix, errors | planned |
 | `array.compound-list` | Compound assignment lists, explicit indices and keys, alternating key and value lists | planned |
 | `array.append` | a+=(...), a[i]+=word, associative a[key]+=word, element-zero append on an array | planned |
 | `array.values` | Value expansions ${a[k]}, ${a[@]}, ${a[*]} with quoted field rules | implemented |
 | `array.keys` | Key expansions ${!a[@]} and ${!a[*]}, numeric order and associative order | planned |
-| `array.length` | ${#a[@]}, ${#a[*]}, ${#a[k]} | planned |
+| `array.length` | ${#a[@]}, ${#a[*]}, ${#a[k]} | implemented |
 | `array.guards` | Default, alternate, error and assignment forms and nounset on arrays | planned |
 | `array.trim` | Prefix and suffix trimming applied to array elements and whole arrays | planned |
 | `array.slice` | Slices ${a[@]:off:len} and element-string slices; whole associative slices recorded as manual-undefined | planned |

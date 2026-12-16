@@ -234,7 +234,7 @@ fn indexed_assign(mut sh: Sh, w: str, end: int) {
 
 /// Emit the same field boundaries as positional parameters. A marker
 /// distinguishes an empty quoted list from a single empty quoted field.
-fn indexed_fields(sh: Sh, name: str, star: bool, dq: bool, ns: bool, mut o: Buf) {
+fn indexed_fields(sh: Sh, name: str, star: bool, keys: bool, dq: bool, ns: bool, mut o: Buf) {
     let n = indexed_find(sh, name)
     let limit = if n < 0 then 0 else sh.indexed[n].slots.len
     var i = if has_var(sh, name) then -1 else 0
@@ -254,7 +254,12 @@ fn indexed_fields(sh: Sh, name: str, star: bool, dq: bool, ns: bool, mut o: Buf)
                 if dq { qlit(mut o, byte_at(sep, 0)) } else { lit(mut o, byte_at(sep, 0)) }
             }
         }
-        let part = if i < 0 then value_of(sh, name) else sh.indexed[n].slots[i].value
+        var part = ""
+        if keys {
+            part = if i < 0 then "0" else "{sh.indexed[n].slots[i].key}"
+        } else {
+            part = if i < 0 then value_of(sh, name) else sh.indexed[n].slots[i].value
+        }
         if dq {
             if part.len == 0 && !join { putb(mut o, EQ) }
             qstr(mut o, part)
@@ -270,7 +275,14 @@ fn indexed_fields(sh: Sh, name: str, star: bool, dq: bool, ns: bool, mut o: Buf)
     if !dq { putb(mut o, RE) }
 }
 
-fn indexed_expand(mut sh: Sh, name: str, raw: str, dq: bool, ns: bool, mut o: Buf) {
+fn indexed_count(sh: Sh, name: str) -> int {
+    let n = indexed_find(sh, name)
+    var count = if has_var(sh, name) then 1 else 0
+    if n >= 0 { count += sh.indexed[n].slots.len }
+    count
+}
+
+fn indexed_expand(mut sh: Sh, name: str, raw: str, op: char, dq: bool, ns: bool, mut o: Buf) {
     // Shadows do not copy the sparse table. Refuse before evaluating a
     // subscript so the real command executes its side effects only once.
     if sh.shadow {
@@ -279,12 +291,28 @@ fn indexed_expand(mut sh: Sh, name: str, raw: str, dq: bool, ns: bool, mut o: Bu
         return
     }
     if raw == "@" || raw == "*" {
-        indexed_fields(sh, name, raw == "*", dq, ns, mut o)
+        if op == '#' {
+            if sh.opt_u && indexed_find(sh, name) < 0 && !has_var(sh, name) {
+                unset_error(mut sh, name)
+                return
+            }
+            emit_val(mut o, "{indexed_count(sh, name)}", dq)
+        } else {
+            indexed_fields(sh, name, raw == "*", op == '!', dq, ns, mut o)
+        }
+        return
+    }
+    if op == '!' {
+        fatal(mut sh, "{name}: expected a list subscript for keys", 1)
         return
     }
     let key = indexed_number(mut sh, name, raw, false)
     if sh.flow != F_NONE { return }
     let (value, present) = indexed_get(sh, name, key)
+    if op == '#' {
+        emit_val(mut o, "{value.len}", dq)
+        return
+    }
     if !present && sh.opt_u {
         unset_error(mut sh, name)
         return

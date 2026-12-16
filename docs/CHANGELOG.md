@@ -6,6 +6,7 @@ change, in the history at c34932e) and in the README's status.
 
 ## Unreleased
 
+- **Selected Bash mode:** List indexed keys and count members and bytes.
 - **Selected Bash mode:** Preserve field boundaries when expanding indexed values.
 - **Selected Bash mode:** Append to indexed lists and individual elements.
 - **Selected Bash mode:** Parse and assign compound indexed lists.
