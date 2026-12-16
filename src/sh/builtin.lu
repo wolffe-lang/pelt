@@ -1275,6 +1275,26 @@ fn local_push(mut sh: Sh, name: str) {
     (mut sh.lexp).push(is_exported(sh, name))
 }
 
+/// A bare declaration shadows an outer value, not a binding already
+/// declared by this call. The saved outer value is restored on return.
+fn bash_bare_local(mut sh: Sh, name: str) -> int {
+    if is_ronly(sh, name) {
+        diag(mut sh, "local: {name}: is read-only")
+        return 1
+    }
+    let base = if sh.lframes.len > 0 then sh.lframes[sh.lframes.len - 1] else 0
+    var i = base
+    while i < sh.lnames.len {
+        if sh.lnames[i] == name {
+            return 0
+        }
+        i += 1
+    }
+    local_push(mut sh, name)
+    let _cleared = unset_var(mut sh, name)
+    0
+}
+
 fn bi_local(mut sh: Sh, args: List[str]) -> int {
     if sh.fdepth == 0 {
         diag(mut sh, "local: not in a function")
@@ -1286,6 +1306,13 @@ fn bi_local(mut sh: Sh, args: List[str]) -> int {
         if !is_name(name) {
             diag(mut sh, "local: {name}: not a valid name")
             return 2
+        }
+        if eq < 0 && bash_core_1(sh.mode) {
+            let st = bash_bare_local(mut sh, name)
+            if st != 0 {
+                return st
+            }
+            continue
         }
         local_push(mut sh, name)
         if eq >= 0 {

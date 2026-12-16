@@ -1602,7 +1602,9 @@ fn fast_shadow(sh: Sh, a: Ast, n: int, nowait: bool, bg: bool, mut t: Sh) -> Fas
                 bk = B_PURE
             } else if is_flow_builtin(cmd) {
                 bk = B_FLOW
-            } else if cmd == "local" && sh.fdepth > 0 {
+            } else if cmd == "local" && sh.fdepth > 0 && !bash_core_1(sh.mode) {
+                // The deferred operation only saves a name, without
+                // inspecting its frame or clearing the binding.
                 bk = B_LOCAL
             } else if cmd == "shift" {
                 bk = B_SHIFT
