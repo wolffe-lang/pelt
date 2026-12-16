@@ -286,7 +286,9 @@ fn indexed_list(mut sh: Sh, name: str, node: int, append: bool) {
         return
     }
     var pending = List[IndexedSlot]()
+    let binding = indexed_find(sh, name)
     var next = if append then indexed_next(indexed_max(sh, name)) else 0
+    if append && binding >= 0 { next = sh.indexed[binding].slots.len + 1 }
     var i = 0
     while i < sh.ast.nodes[node].words.len {
         let w = sh.ast.nodes[node].words[i]
