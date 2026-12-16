@@ -6,6 +6,10 @@ change, in the history at c34932e) and in the README's status.
 
 ## Unreleased
 
+- **Selected Bash mode supports bare scalar `local`.** `local NAME`
+  starts unset in a new function frame; repeating the declaration in the
+  same frame keeps the local value. An outer read-only name stays read-only.
+  Default mode, `--posix` and invocation as `sh` keep their dash behavior.
 - **`abbr` accepts common fish-style commands.** Use `abbr gs git status`
   or `abbr --add gs git status`, `abbr --erase` to remove a name,
   `abbr --list` for names only, and `abbr --show` or bare `abbr` to print

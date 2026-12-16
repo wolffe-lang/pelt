@@ -722,7 +722,8 @@ fn emit_all(sh: Sh, star: bool, dq: bool, ns: bool, mut o: Buf) {
 }
 
 fn unset_error(mut sh: Sh, name: str) {
-    fatal(mut sh, "{name}: parameter not set", 2)
+    let status = if bash_core_1(sh.mode) then 1 else 2
+    fatal(mut sh, "{name}: parameter not set", status)
 }
 
 /// A `$` at `i`. Returns where to resume.

@@ -83,6 +83,13 @@ enum ShellMode {
     BashCore1,
 }
 
+fn bash_core_1(mode: ShellMode) -> bool {
+    match mode {
+        Posix => false,
+        BashCore1 => true,
+    }
+}
+
 struct Sh {
     mode: ShellMode,
     trace_mode: bool,
