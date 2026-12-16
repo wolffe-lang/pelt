@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "id": "oracle-harness",
+  "id": "b1-scalar-recording",
   "surface": "bash-core-1",
   "cases": [
     {
@@ -82,6 +82,288 @@
       "effects": [
         "result"
       ],
+      "stderr": "bytes"
+    },
+    {
+      "id": "source-pathname-args",
+      "invocation": "script",
+      "role": "feature",
+      "feature": "source.scalar",
+      "argv": [
+        "outer"
+      ],
+      "source": {
+        "path": "cases/source-pathname-args.sh",
+        "sha256": "3c998078e941a73cc66cbcfe2e73311473a9adc91a3a8b14a62be2d233084cbc"
+      },
+      "fixtures": {
+        "part.sh": {
+          "path": "fixtures/b1-source-body.sh",
+          "sha256": "5a15f1d9313eefa09d96f24141f06ce11e0f8e56612492102ef0a51b7be43ea3"
+        }
+      },
+      "effects": [],
+      "stderr": "bytes"
+    },
+    {
+      "id": "source-path-and-cwd",
+      "invocation": "command",
+      "role": "feature",
+      "feature": "source.scalar",
+      "argv": [],
+      "source": {
+        "path": "cases/source-path-and-cwd.sh",
+        "sha256": "f208cf83cce708adc15f08a6141e25453172975ecd46ed922c63b432341366ec"
+      },
+      "fixtures": {
+        "lib/part.sh": {
+          "path": "fixtures/b1-source-body.sh",
+          "sha256": "5a15f1d9313eefa09d96f24141f06ce11e0f8e56612492102ef0a51b7be43ea3"
+        },
+        "cwd-only.sh": {
+          "path": "fixtures/b1-source-body.sh",
+          "sha256": "5a15f1d9313eefa09d96f24141f06ce11e0f8e56612492102ef0a51b7be43ea3"
+        }
+      },
+      "effects": [],
+      "stderr": "bytes"
+    },
+    {
+      "id": "source-missing",
+      "invocation": "stream",
+      "role": "feature",
+      "feature": "source.scalar",
+      "argv": [],
+      "source": {
+        "path": "cases/source-missing.sh",
+        "sha256": "3a7e585225f1b0858e49d7c112001d1468b8bf2771202dcf0f62de29b89f3e41"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "presence"
+    },
+    {
+      "id": "append-scalar-values",
+      "invocation": "script",
+      "role": "feature",
+      "feature": "assign.scalar-append",
+      "argv": [],
+      "source": {
+        "path": "cases/append-scalar-values.sh",
+        "sha256": "9e6848ccf4654e70c93e0fceacce78724c428231c492494707d41bb0c1907013"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "bytes"
+    },
+    {
+      "id": "append-scalar-order-prefix",
+      "invocation": "command",
+      "role": "feature",
+      "feature": "assign.scalar-append",
+      "argv": [],
+      "source": {
+        "path": "cases/append-scalar-order-prefix.sh",
+        "sha256": "f22bea241b1cc9e706e7159c2d72d43244294dc3ed866fd6366aa041d62dd900"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "bytes"
+    },
+    {
+      "id": "seconds-elapsed-reset",
+      "invocation": "script",
+      "role": "feature",
+      "feature": "special.seconds",
+      "argv": [],
+      "source": {
+        "path": "cases/seconds-elapsed-reset.sh",
+        "sha256": "90c33ff4ee006d058dc1cf2da2350d4877b2ec578f69eba3340789769593ae54"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "bytes"
+    },
+    {
+      "id": "seconds-unset",
+      "invocation": "stream",
+      "role": "feature",
+      "feature": "special.seconds",
+      "argv": [],
+      "source": {
+        "path": "cases/seconds-unset.sh",
+        "sha256": "a7609e9612614d0f6d56bcf5542b4ef2aef46bfb8b5d10b9b727bc9197ff96ad"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "bytes"
+    },
+    {
+      "id": "random-range-repeat",
+      "invocation": "script",
+      "role": "feature",
+      "feature": "special.random",
+      "argv": [],
+      "source": {
+        "path": "cases/random-range-repeat.sh",
+        "sha256": "e3bbf92a9f2f0888351683112e95ed401754e38fc2d717243ce4141913c1c11f"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "bytes"
+    },
+    {
+      "id": "random-unset",
+      "invocation": "stream",
+      "role": "feature",
+      "feature": "special.random",
+      "argv": [],
+      "source": {
+        "path": "cases/random-unset.sh",
+        "sha256": "3e8de0c48d4ce3a43d138980e0bda73b8aa3ab572649ad7d7a720a85bfab2931"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "bytes"
+    },
+    {
+      "id": "epochrealtime-precision",
+      "invocation": "command",
+      "role": "feature",
+      "feature": "special.epochrealtime",
+      "argv": [],
+      "source": {
+        "path": "cases/epochrealtime-precision.sh",
+        "sha256": "3579c72bc4a208ddb3496c9b700f13b502ee46d7b9f7485048b8205b8bd4e482"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "bytes"
+    },
+    {
+      "id": "epochrealtime-unset",
+      "invocation": "stream",
+      "role": "feature",
+      "feature": "special.epochrealtime",
+      "argv": [],
+      "source": {
+        "path": "cases/epochrealtime-unset.sh",
+        "sha256": "e01a7575d658bb4beaaf089da457a74796e7f695327966dce2dd3d90340844c7"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "bytes"
+    },
+    {
+      "id": "substring-scalar",
+      "invocation": "script",
+      "role": "feature",
+      "feature": "expand.scalar-substring",
+      "argv": [],
+      "source": {
+        "path": "cases/substring-scalar.sh",
+        "sha256": "ba0ce6bc24beb2ea364d706825b06c6c6e904e98d4a47559a374edcf20fbfd03"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "bytes"
+    },
+    {
+      "id": "substring-positional",
+      "invocation": "command",
+      "role": "feature",
+      "feature": "expand.scalar-substring",
+      "argv": [],
+      "source": {
+        "path": "cases/substring-positional.sh",
+        "sha256": "284472ce9e70d450157cb6d1cf3693cfd76bc69a216c05ba1c64e40bcc3d4623"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "bytes"
+    },
+    {
+      "id": "substring-length-error",
+      "invocation": "script",
+      "role": "feature",
+      "feature": "expand.scalar-substring",
+      "argv": [],
+      "source": {
+        "path": "cases/substring-length-error.sh",
+        "sha256": "66eb03fcb6131db3331299d15b2f2d95592cc7a9fadea5d390a3902ab64600e4"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "presence"
+    },
+    {
+      "id": "ulimit-core",
+      "invocation": "script",
+      "role": "feature",
+      "feature": "builtin.ulimit",
+      "argv": [],
+      "source": {
+        "path": "cases/ulimit-core.sh",
+        "sha256": "e951053bdc9d773f8698852141815c784d1bcd01baca8b02764ea10a5936a787"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "bytes"
+    },
+    {
+      "id": "ulimit-file-size",
+      "invocation": "command",
+      "role": "feature",
+      "feature": "builtin.ulimit",
+      "argv": [],
+      "source": {
+        "path": "cases/ulimit-file-size.sh",
+        "sha256": "e676b9ee66edcfb57cd9cfef253fa0b7035b0ef917bde63ba6f30adf96aae3be"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "bytes"
+    },
+    {
+      "id": "ulimit-virtual-memory",
+      "invocation": "stream",
+      "role": "feature",
+      "feature": "builtin.ulimit",
+      "argv": [],
+      "source": {
+        "path": "cases/ulimit-virtual-memory.sh",
+        "sha256": "907866deb669c1a722a853ec4c336aea7824b615d77beadac01761a73f659b66"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "bytes"
+    },
+    {
+      "id": "echo-literal-backslashes",
+      "invocation": "script",
+      "role": "feature",
+      "feature": "builtin.echo",
+      "argv": [],
+      "source": {
+        "path": "cases/echo-literal-backslashes.sh",
+        "sha256": "ee51cb92b119267058a7df03f460e9bb211b334690762d8495b15012c26b07c3"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "bytes"
+    },
+    {
+      "id": "echo-escape-switches",
+      "invocation": "stream",
+      "role": "feature",
+      "feature": "builtin.echo",
+      "argv": [],
+      "source": {
+        "path": "cases/echo-escape-switches.sh",
+        "sha256": "bef63e702f64934df84ba754cd06f6654040cfa9c5b59f680be4ca7f8f56c791"
+      },
+      "fixtures": {},
+      "effects": [],
       "stderr": "bytes"
     }
   ]

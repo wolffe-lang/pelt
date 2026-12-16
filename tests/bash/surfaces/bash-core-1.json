@@ -85,6 +85,97 @@
       "evidence": []
     },
     {
+      "id": "source.scalar",
+      "family": "builtins",
+      "summary": "Execute a file in the current shell, including its arguments, search and return status",
+      "status": "planned",
+      "rows": [
+        "source-pathname-args",
+        "source-path-and-cwd",
+        "source-missing"
+      ],
+      "evidence": []
+    },
+    {
+      "id": "assign.scalar-append",
+      "family": "assignment",
+      "summary": "Append text to a scalar assignment, preserving assignment-word expansion and scope",
+      "status": "planned",
+      "rows": [
+        "append-scalar-values",
+        "append-scalar-order-prefix"
+      ],
+      "evidence": []
+    },
+    {
+      "id": "special.seconds",
+      "family": "special-parameters",
+      "summary": "Read the elapsed seconds counter, reset it by assignment and remove its special meaning by unsetting it",
+      "status": "planned",
+      "rows": [
+        "seconds-elapsed-reset",
+        "seconds-unset"
+      ],
+      "evidence": []
+    },
+    {
+      "id": "special.random",
+      "family": "special-parameters",
+      "summary": "Read a bounded random sample and restart a sequence by assignment",
+      "status": "planned",
+      "rows": [
+        "random-range-repeat",
+        "random-unset"
+      ],
+      "evidence": []
+    },
+    {
+      "id": "special.epochrealtime",
+      "family": "special-parameters",
+      "summary": "Read epoch seconds with microsecond precision and remove its special meaning by unsetting it",
+      "status": "planned",
+      "rows": [
+        "epochrealtime-precision",
+        "epochrealtime-unset"
+      ],
+      "evidence": []
+    },
+    {
+      "id": "expand.scalar-substring",
+      "family": "expansion",
+      "summary": "Extract scalar and positional substrings, including arithmetic and negative offsets",
+      "status": "planned",
+      "rows": [
+        "substring-scalar",
+        "substring-positional",
+        "substring-length-error"
+      ],
+      "evidence": []
+    },
+    {
+      "id": "builtin.ulimit",
+      "family": "builtins",
+      "summary": "Read and lower supported process limits, including core sizes, file sizes and virtual memory queries",
+      "status": "planned",
+      "rows": [
+        "ulimit-core",
+        "ulimit-file-size",
+        "ulimit-virtual-memory"
+      ],
+      "evidence": []
+    },
+    {
+      "id": "builtin.echo",
+      "family": "builtins",
+      "summary": "Print backslashes literally by default and honor Bash's echo escape and newline options",
+      "status": "planned",
+      "rows": [
+        "echo-literal-backslashes",
+        "echo-escape-switches"
+      ],
+      "evidence": []
+    },
+    {
       "id": "array.indexed",
       "family": "array",
       "summary": "Sparse indexed arrays: element and compound assignment, holes, scalar promotion, element zero",
