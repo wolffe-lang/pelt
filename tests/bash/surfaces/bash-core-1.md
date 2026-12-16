@@ -62,7 +62,7 @@ The manifest holds exactly these entries, once each. A change that adds, removes
 | `array.subscript-arith` | Arithmetic inside subscripts and slice offsets: side effects, radix, errors | planned |
 | `array.compound-list` | Compound assignment lists, explicit indices and keys, alternating key and value lists | planned |
 | `array.append` | a+=(...), a[i]+=word, associative a[key]+=word, element-zero append on an array | planned |
-| `array.values` | Value expansions ${a[k]}, ${a[@]}, ${a[*]} with quoted field rules | planned |
+| `array.values` | Value expansions ${a[k]}, ${a[@]}, ${a[*]} with quoted field rules | implemented |
 | `array.keys` | Key expansions ${!a[@]} and ${!a[*]}, numeric order and associative order | planned |
 | `array.length` | ${#a[@]}, ${#a[*]}, ${#a[k]} | planned |
 | `array.guards` | Default, alternate, error and assignment forms and nounset on arrays | planned |

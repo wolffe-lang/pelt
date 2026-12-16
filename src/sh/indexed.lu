@@ -232,12 +232,54 @@ fn indexed_assign(mut sh: Sh, w: str, end: int) {
     }
 }
 
-fn indexed_expand(mut sh: Sh, name: str, raw: str, dq: bool, mut o: Buf) {
+/// Emit the same field boundaries as positional parameters. A marker
+/// distinguishes an empty quoted list from a single empty quoted field.
+fn indexed_fields(sh: Sh, name: str, star: bool, dq: bool, ns: bool, mut o: Buf) {
+    let n = indexed_find(sh, name)
+    let limit = if n < 0 then 0 else sh.indexed[n].slots.len
+    var i = if has_var(sh, name) then -1 else 0
+    let first = i
+    let join = ns || dq && star
+    let sep = ifs(sh)
+    if dq && i == limit {
+        putb(mut o, if star then EQ else AT0)
+        return
+    }
+    if !dq { putb(mut o, RB) }
+    while i < limit {
+        if i > first {
+            if !join {
+                putb(mut o, BRK)
+            } else if sep.len > 0 {
+                if dq { qlit(mut o, byte_at(sep, 0)) } else { lit(mut o, byte_at(sep, 0)) }
+            }
+        }
+        let part = if i < 0 then value_of(sh, name) else sh.indexed[n].slots[i].value
+        if dq {
+            if part.len == 0 && !join { putb(mut o, EQ) }
+            qstr(mut o, part)
+        } else {
+            var j = 0
+            while j < part.len {
+                lit(mut o, byte_at(part, j))
+                j += 1
+            }
+        }
+        i += 1
+    }
+    if !dq { putb(mut o, RE) }
+}
+
+fn indexed_expand(mut sh: Sh, name: str, raw: str, dq: bool, ns: bool, mut o: Buf) {
     // Shadows do not copy the sparse table. Refuse before evaluating a
     // subscript so the real command executes its side effects only once.
     if sh.shadow {
         sh.bail = true
         sh.flow = F_EXIT
+        return
+    }
+    if raw == "@" || raw == "*" {
+        indexed_fields(sh, name, raw == "*", dq, ns, mut o)
         return
     }
     let key = indexed_number(mut sh, name, raw, false)

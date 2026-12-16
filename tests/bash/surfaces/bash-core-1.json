@@ -451,13 +451,17 @@
       "id": "array.values",
       "family": "array",
       "summary": "Value expansions ${a[k]}, ${a[@]}, ${a[*]} with quoted field rules",
-      "status": "planned",
+      "status": "implemented",
       "rows": [
         "array-fields",
         "array-star",
         "array-unquoted"
       ],
-      "evidence": []
+      "evidence": [
+        "array-fields",
+        "array-star",
+        "array-unquoted"
+      ]
     },
     {
       "id": "array.keys",
