@@ -97,13 +97,17 @@
       "id": "source.scalar",
       "family": "builtins",
       "summary": "Execute a file in the current shell, including its arguments, search and return status",
-      "status": "planned",
+      "status": "implemented",
       "rows": [
         "source-pathname-args",
         "source-path-and-cwd",
         "source-missing"
       ],
-      "evidence": []
+      "evidence": [
+        "source-pathname-args",
+        "source-path-and-cwd",
+        "source-missing"
+      ]
     },
     {
       "id": "array.indexed",

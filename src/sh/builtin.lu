@@ -64,8 +64,8 @@ fn builtin_args(mut sh: Sh, name: str, args: List[str]) -> int {
         st = bi_unset(mut sh, args)
     } else if name == "eval" {
         st = bi_eval(mut sh, args)
-    } else if name == "." {
-        st = bi_dot(mut sh, args)
+    } else if name == "." || name == "source" {
+        st = bi_dot(mut sh, name, args)
     } else if name == "exec" {
         st = bi_exec(mut sh, args)
     } else if name == "trap" {
@@ -691,38 +691,56 @@ fn read_all(path: str) -> str ! {io, utf8} {
 /// that is not a directory is read: `. /dev/null` is an empty script
 /// (pfetch writes `. "${PF_SOURCE:-/dev/null}"`), and a FIFO is read
 /// until its writer closes it.
-fn bi_dot(mut sh: Sh, args: List[str]) -> int {
+fn dot_error(mut sh: Sh, name: str, msg: str) -> int {
+    if bash_core_1(sh.mode) {
+        diag(mut sh, "{name}: {msg}")
+        return 1
+    }
+    fatal(mut sh, "{name}: {msg}", 2)
+    2
+}
+
+fn bi_dot(mut sh: Sh, name: str, args: List[str]) -> int {
+    let bash = bash_core_1(sh.mode)
     if args.len == 0 {
-        fatal(mut sh, ".: a file name is required", 2)
-        return 2
+        return dot_error(mut sh, name, "a file name is required")
     }
     var path = args[0]
     if (path.find("/") else -1) < 0 {
         path = find_readable_in_path(sh, path)
+        if bash && path.len == 0 {
+            path = "./{args[0]}"
+        }
     }
     let st = stat_of(path, false)
     if st.len == 0 {
-        fatal(mut sh, ".: {args[0]}: not found", 2)
-        return 2
+        return dot_error(mut sh, name, "{args[0]}: not found")
     }
     if st[0] == K_DIR {
-        fatal(mut sh, ".: {args[0]}: is a directory", 2)
-        return 2
+        return dot_error(mut sh, name, "{args[0]}: is a directory")
     }
     let src = read_all(path) else |_| {
-        fatal(mut sh, ".: {args[0]}: cannot read", 2)
-        return 2
+        return dot_error(mut sh, name, "{args[0]}: cannot read")
     }
     let line = sh.line
+    let with_args = bash && args.len > 1
+    var base = 0
+    if with_args {
+        base = pos_push(mut sh)
+        set_pos(mut sh, args, 1)
+    }
     sh.dots += 1
-    var st = eval_input(mut sh, src)
+    var status = eval_input(mut sh, src)
     sh.dots -= 1
+    if with_args {
+        pos_pop(mut sh, base)
+    }
     if sh.flow == F_RETURN {
         sh.flow = F_NONE
-        st = sh.status
+        status = sh.status
     }
     sh.line = line
-    st
+    status
 }
 
 /// `exec` reached through `command`: the simple-command path

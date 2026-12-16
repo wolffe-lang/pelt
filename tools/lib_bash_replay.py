@@ -31,7 +31,8 @@ def load(path):
 
 def replay_case(binary, case, expected, *, flag=FLAG, as_sh=False, loader=None, scratch=None):
     with tempfile.TemporaryDirectory(prefix="pelt-bash-replay-", dir=scratch) as tmp:
-        root = Path(tmp)
+        # Resolve the trusted temporary root, not a path beneath it.
+        root = Path(tmp).resolve()
         home, work = root / "home", root / "work"
         home.mkdir(mode=0o700)
         work.mkdir(mode=0o700)
