@@ -1131,6 +1131,87 @@
         "path": "expected/array-index-malformed.json",
         "sha256": "10ebb9557b70eae97726560d998e8f3a49c239031515ff034f5c2ea60259a997"
       }
+    },
+    {
+      "id": "array-list-basic",
+      "invocation": "stream",
+      "role": "feature",
+      "feature": "array.indexed",
+      "argv": [],
+      "source": {
+        "path": "cases/array-list-basic.sh",
+        "sha256": "fd53f92cee94dc621b08ef7e6a7651d3c217b71130c1757630e1c5dc06462164"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "bytes",
+      "expectation": {
+        "path": "expected/array-list-basic.json",
+        "sha256": "9e6eef73cc0194eacf2a0becbc17810c64a45d9c3bbcfb241ec9efc0bd0911ee"
+      }
+    },
+    {
+      "id": "array-list-order",
+      "invocation": "script",
+      "role": "feature",
+      "feature": "array.indexed",
+      "argv": [],
+      "source": {
+        "path": "cases/array-list-order.sh",
+        "sha256": "d9d4210e73b1e221e7f9802dcea4e00dee89335931636c885f1e9c57921898ee"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "bytes",
+      "expectation": {
+        "path": "expected/array-list-order.json",
+        "sha256": "90e6f04e9dd4c6416ed36b587cc22e04acfe952e3c4c75f093ccd15dc1d02869"
+      }
+    },
+    {
+      "id": "array-list-sideeffects",
+      "invocation": "script",
+      "role": "feature",
+      "feature": "array.indexed",
+      "argv": [],
+      "source": {
+        "path": "cases/array-list-sideeffects.sh",
+        "sha256": "bf388f48d78feed87537cacca776280b0b3b1eecf4f0f48c2ac580a1e808f7d2"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "bytes",
+      "expectation": {
+        "path": "expected/array-list-sideeffects.json",
+        "sha256": "7c3b15fb5bf9bbba2d01118516e1191b359a717232d4704de4ff351cd81985af"
+      }
+    },
+    {
+      "id": "array-list-words",
+      "invocation": "script",
+      "role": "feature",
+      "feature": "array.indexed",
+      "argv": [],
+      "source": {
+        "path": "cases/array-list-words.sh",
+        "sha256": "e2f483bfb52c67194794fc3832f21e95aa1f3d5d85618027c0ce9420c568c36e"
+      },
+      "fixtures": {
+        "file.one": {
+          "path": "fixtures/b3-glob-match.txt",
+          "sha256": "71d05ab5f1f7183e5190658e24ecfea45ba36354a0f8b44635e9fb027b339c2a"
+        },
+        "file.two": {
+          "path": "fixtures/b3-glob-match.txt",
+          "sha256": "71d05ab5f1f7183e5190658e24ecfea45ba36354a0f8b44635e9fb027b339c2a"
+        }
+      },
+      "effects": [],
+      "stderr": "bytes",
+      "expectation": {
+        "path": "expected/array-list-words.json",
+        "sha256": "d08bc26ccba32dfc14daccd71ae874061093768de5d0dd0f7d9d7a71c250a88a"
+      }
     }
   ]
 }
