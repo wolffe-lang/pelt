@@ -7,29 +7,12 @@
 //! negative number, a non-numeric argument (a message, `0`, status 1),
 //! and `%b`'s `\c` (which ends all output). The messages are pelt's own.
 
-/// Dash takes only its first `-n` and always interprets escapes. Bash
-/// leaves backslashes alone unless the last escape option is `-e`.
+/// `echo`, dash's way: `-n` only as the first operand, and the
+/// backslash escapes of the XSI option always on; `\c` ends the output.
 fn bi_echo(mut sh: Sh, args: List[str]) -> int {
     var i = 0
     var newline = true
-    let bash = bash_core_1(sh.mode)
-    var interpret = !bash
-    if bash {
-        while i < args.len && echo_flags(args[i]) {
-            let word = args[i]
-            var k = 1
-            while k < word.len {
-                let c = ch(word, k)
-                if c == 'n' {
-                    newline = false
-                } else {
-                    interpret = c == 'e'
-                }
-                k += 1
-            }
-            i += 1
-        }
-    } else if args.len > 0 && args[0] == "-n" {
+    if args.len > 0 && args[0] == "-n" {
         newline = false
         i = 1
     }
@@ -39,12 +22,8 @@ fn bi_echo(mut sh: Sh, args: List[str]) -> int {
             emitc(mut sh, ' ')
         }
         first = false
-        if interpret {
-            if echo_escapes(mut sh, args[i], bash) {
-                return 0
-            }
-        } else {
-            emit(mut sh, args[i])
+        if escapes(mut sh, args[i], true) {
+            return 0
         }
         i += 1
     }
@@ -54,29 +33,10 @@ fn bi_echo(mut sh: Sh, args: List[str]) -> int {
     0
 }
 
-fn echo_flags(word: str) -> bool {
-    if word.len < 2 || ch(word, 0) != '-' { return false }
-    var i = 1
-    while i < word.len {
-        let c = ch(word, i)
-        if c != 'n' && c != 'e' && c != 'E' { return false }
-        i += 1
-    }
-    true
-}
-
-fn echo_escapes(mut sh: Sh, word: str, bash: bool) -> bool {
-    escaped_bytes(mut sh, word, true, bash)
-}
-
 /// Write `s` with backslash escapes interpreted; true when `\c` was
 /// met and output must stop. `zero_octal`: octal is `\0ddd` (echo and
 /// `%b`) rather than `\ddd` (a printf format).
 fn escapes(mut sh: Sh, s: str, zero_octal: bool) -> bool {
-    escaped_bytes(mut sh, s, zero_octal, false)
-}
-
-fn escaped_bytes(mut sh: Sh, s: str, zero_octal: bool, bash: bool) -> bool {
     var i = 0
     while i < s.len {
         let c = ch(s, i)
@@ -93,8 +53,6 @@ fn escaped_bytes(mut sh: Sh, s: str, zero_octal: bool, bash: bool) -> bool {
             emitb(mut sh, 8)
         } else if n == 'c' {
             return true
-        } else if bash && (n == 'e' || n == 'E') {
-            emitb(mut sh, 27)
         } else if n == 'f' {
             emitb(mut sh, 12)
         } else if n == 'n' {
