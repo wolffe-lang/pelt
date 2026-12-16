@@ -6,6 +6,11 @@ change, in the history at c34932e) and in the README's status.
 
 ## Unreleased
 
+- **Selected Bash mode adds scalar redirection and expansion forms.**
+  `<<<` supplies an unsplit word with one appended newline. Scalar pattern
+  replacement, scalar and positional indirection, `printf %q`, and nested
+  comma-list brace expansion follow the recorded Bash rows. The default,
+  `--posix`, and `sh` modes keep their existing behavior.
 - **Selected Bash mode adds scalar conveniences.** `source`, scalar `+=`,
   `SECONDS`, `RANDOM`, scalar and positional substring expansion, and
   Bash-style `echo` options are available with `--bash-subset=bash-core-1`.
