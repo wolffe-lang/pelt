@@ -155,6 +155,8 @@ fn run_node(mut sh: Sh, n: int, k: int) -> int {
         st = run_loop(mut sh, n, k == K_UNTIL)
     } else if k == K_FOR {
         st = run_for(mut sh, n)
+    } else if k == K_ARITH_FOR {
+        st = run_arith_for(mut sh, n)
     } else if k == K_ARITH {
         sh.line = sh.ast.nodes[n].line
         let (value, problem) = arith_operand(mut sh, sh.ast.nodes[n].text)
@@ -282,6 +284,48 @@ fn run_pipe(mut sh: Sh, n: int) -> int {
         return if st == 0 then 1 else 0
     }
     run(mut sh, only)
+}
+
+fn run_arith_for(mut sh: Sh, n: int) -> int {
+    let (initial, test, step) = (
+        sh.ast.nodes[n].words[0],
+        sh.ast.nodes[n].words[1],
+        sh.ast.nodes[n].words[2],
+    )
+    let body = sh.ast.nodes[n].kids[0]
+    sh.line = sh.ast.nodes[n].line
+    let (_value, init_error) = arith_operand(mut sh, initial)
+    if sh.flow != F_NONE { return sh.status }
+    if init_error.len > 0 {
+        diag(mut sh, "arithmetic: {init_error}")
+        return 1
+    }
+    var st = 0
+    sh.loops += 1
+    while !sh.opt_n {
+        sh.line = sh.ast.nodes[n].line
+        let (condition, test_error) = arith_operand(mut sh, test)
+        if sh.flow != F_NONE { break }
+        if test_error.len > 0 {
+            diag(mut sh, "arithmetic: {test_error}")
+            st = 1
+            break
+        }
+        if test.len > 0 && condition == 0 { break }
+        st = run(mut sh, body)
+        if loop_flow(mut sh) || sh.opt_n { break }
+        sh.line = sh.ast.nodes[n].line
+        let (_updated, step_error) = arith_operand(mut sh, step)
+        if sh.flow != F_NONE { break }
+        if step_error.len > 0 {
+            diag(mut sh, "arithmetic: {step_error}")
+            st = 1
+            break
+        }
+    }
+    sh.loops -= 1
+    if sh.flow == F_EXIT { return sh.status }
+    st
 }
 
 fn run_if(mut sh: Sh, n: int) -> int {

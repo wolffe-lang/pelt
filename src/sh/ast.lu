@@ -68,6 +68,8 @@ const K_FUNC: int = 14
 
 const K_ARITH: int = 15
 
+const K_ARITH_FOR: int = 16
+
 struct Node {
     kind: int,
     text: str,

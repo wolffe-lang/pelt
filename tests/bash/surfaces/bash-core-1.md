@@ -50,7 +50,7 @@ The manifest holds exactly these entries, once each. A change that adds, removes
 | `printf.shell-quote` | Bash printf percent-q quotes a scalar so that it can be read back as one shell word | implemented |
 | `expand.brace-list` | Expand comma-list braces in ordinary words, including nested lists, while preserving quoted or escaped braces | implemented |
 | `arith.command` | Bash arithmetic commands evaluate a scalar expression and return a truth status | implemented |
-| `arith.for` | Bash C-style arithmetic for loops use scalar init, condition and step expressions | planned |
+| `arith.for` | Bash C-style arithmetic for loops use scalar init, condition and step expressions | implemented |
 | `array.indexed` | Sparse indexed arrays: element and compound assignment, holes, scalar promotion, element zero | planned |
 | `array.associative` | Associative arrays with string keys, no empty key, kind errors, scope | planned |
 | `array.subscript-arith` | Arithmetic inside subscripts and slice offsets: side effects, radix, errors | planned |
