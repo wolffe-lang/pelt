@@ -459,6 +459,47 @@
         "path": "expected/echo-escape-switches.json",
         "sha256": "b62dfa24443fe731326d23aabd26ad6121629e4344c6dfbf0e6c6c4ee2291396"
       }
+    },
+    {
+      "id": "herestring-bytes",
+      "invocation": "script",
+      "role": "feature",
+      "feature": "redir.here-string",
+      "argv": [],
+      "source": {
+        "path": "cases/herestring-bytes.sh",
+        "sha256": "a9fc5a4f7f3c60f3ccde124f35c29307163a4de7007bc1a12dfb817dc1ab7496"
+      },
+      "fixtures": {
+        "visible.txt": {
+          "path": "fixtures/b3-glob-match.txt",
+          "sha256": "71d05ab5f1f7183e5190658e24ecfea45ba36354a0f8b44635e9fb027b339c2a"
+        }
+      },
+      "effects": [],
+      "stderr": "bytes",
+      "expectation": {
+        "path": "expected/herestring-bytes.json",
+        "sha256": "6fa2faa07e504275d7566b4f82ca8ac8a8dc597c6200d2e2ec758cb89233a11b"
+      }
+    },
+    {
+      "id": "herestring-redirections",
+      "invocation": "stream",
+      "role": "feature",
+      "feature": "redir.here-string",
+      "argv": [],
+      "source": {
+        "path": "cases/herestring-redirections.sh",
+        "sha256": "2fffe4d13fc8778b763e799346dee4eb1ef1f0ff8c93e7e41e19a98c5af2f4f0"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "bytes",
+      "expectation": {
+        "path": "expected/herestring-redirections.json",
+        "sha256": "50a68e6d75df787c3e6a3d73d918a19df48eded2c88eeaa27aab830424fb103b"
+      }
     }
   ]
 }
