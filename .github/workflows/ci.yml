@@ -103,8 +103,6 @@ on:
         default: full
 
 # The gauntlet repeats this setting for the generated release workflow.
-env:
-  REGISTRY_AUTH_FILE: ${{ github.workspace }}/.github/anonymous-registry.json
 
 # The plan job reads its commit's check runs and their workflow runs (ci/covered.py); no job writes.
 permissions:
