@@ -240,7 +240,7 @@ fn indexed_fields(sh: Sh, name: str, star: bool, dq: bool, ns: bool, mut o: Buf)
     var i = if has_var(sh, name) then -1 else 0
     let first = i
     let join = ns || dq && star
-    let sep = ifs(sh)
+    let sep = " "
     if dq && i == limit {
         putb(mut o, if star then EQ else AT0)
         return
