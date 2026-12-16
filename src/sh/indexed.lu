@@ -183,6 +183,10 @@ fn indexed_number(mut sh: Sh, name: str, raw: str, writing: bool) -> int {
         expr = expand_one(mut sh, raw, 0)
         if sh.flow != F_NONE { return -1 }
     }
+    if expr.contains("#") {
+        fatal(mut sh, "unsupported radix in subscript", 1)
+        return -1
+    }
     let (index, msg) = arith(mut sh, expr)
     if msg.len > 0 {
         fatal(mut sh, "{name}: {msg}", 1)
