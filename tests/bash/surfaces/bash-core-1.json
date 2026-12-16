@@ -25,7 +25,8 @@
     "array",
     "conditional",
     "procsub",
-    "builtins"
+    "builtins",
+    "assignment"
   ],
   "prerequisites": [
     {
@@ -108,6 +109,17 @@
         "source-path-and-cwd",
         "source-missing"
       ]
+    },
+    {
+      "id": "assign.scalar-append",
+      "family": "assignment",
+      "summary": "Append text to a scalar assignment, preserving assignment-word expansion and scope",
+      "status": "planned",
+      "rows": [
+        "append-scalar-values",
+        "append-scalar-order-prefix"
+      ],
+      "evidence": []
     },
     {
       "id": "array.indexed",

@@ -261,6 +261,42 @@
         "path": "expected/source-missing.json",
         "sha256": "4bcb4724bae269ab6593dbab594a1e6ed5ff70a9a48d212b338112567dacbbd8"
       }
+    },
+    {
+      "id": "append-scalar-values",
+      "invocation": "script",
+      "role": "feature",
+      "feature": "assign.scalar-append",
+      "argv": [],
+      "source": {
+        "path": "cases/append-scalar-values.sh",
+        "sha256": "9e6848ccf4654e70c93e0fceacce78724c428231c492494707d41bb0c1907013"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "bytes",
+      "expectation": {
+        "path": "expected/append-scalar-values.json",
+        "sha256": "5e4fdeea16098f8cebf8d15ff45d355e4b12f5f66b6c8481084bb8d07077fd78"
+      }
+    },
+    {
+      "id": "append-scalar-order-prefix",
+      "invocation": "command",
+      "role": "feature",
+      "feature": "assign.scalar-append",
+      "argv": [],
+      "source": {
+        "path": "cases/append-scalar-order-prefix.sh",
+        "sha256": "f22bea241b1cc9e706e7159c2d72d43244294dc3ed866fd6366aa041d62dd900"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "bytes",
+      "expectation": {
+        "path": "expected/append-scalar-order-prefix.json",
+        "sha256": "94001e06c0d449b8258391c6920dcbb9d775869e1a162ee09b2847c99648527e"
+      }
     }
   ]
 }
