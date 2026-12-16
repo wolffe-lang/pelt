@@ -1,0 +1,158 @@
+{
+  "schema": 1,
+  "id": "indexed-combinations-recording",
+  "surface": "bash-core-1",
+  "cases": [
+    {
+      "id": "smoke-script",
+      "invocation": "script",
+      "role": "harness",
+      "argv": [
+        "",
+        "two words"
+      ],
+      "source": {
+        "path": "cases/harness-smoke.sh",
+        "sha256": "b86c7a2273c6659946b7dd7eaa284d53214d1fa2b5e7b93b768bc526a0378f58"
+      },
+      "fixtures": {
+        "input.txt": {
+          "path": "fixtures/input.txt",
+          "sha256": "3f8dd593e3ec71a271aa5ffac1d6951c2fa3e2e053cee622fe1f717e8e627f09"
+        }
+      },
+      "expectation": {
+        "path": "expected/harness-smoke.json",
+        "sha256": "20fe7eda02b46dd70efd6614cc98b114d36cac48129827725598cba57a8496ea"
+      },
+      "effects": [
+        "result"
+      ],
+      "stderr": "bytes"
+    },
+    {
+      "id": "smoke-command",
+      "invocation": "command",
+      "role": "harness",
+      "argv": [
+        "",
+        "two words"
+      ],
+      "source": {
+        "path": "cases/harness-smoke.sh",
+        "sha256": "b86c7a2273c6659946b7dd7eaa284d53214d1fa2b5e7b93b768bc526a0378f58"
+      },
+      "fixtures": {
+        "input.txt": {
+          "path": "fixtures/input.txt",
+          "sha256": "3f8dd593e3ec71a271aa5ffac1d6951c2fa3e2e053cee622fe1f717e8e627f09"
+        }
+      },
+      "expectation": {
+        "path": "expected/harness-smoke.json",
+        "sha256": "20fe7eda02b46dd70efd6614cc98b114d36cac48129827725598cba57a8496ea"
+      },
+      "effects": [
+        "result"
+      ],
+      "stderr": "bytes"
+    },
+    {
+      "id": "smoke-stream",
+      "invocation": "stream",
+      "role": "harness",
+      "argv": [
+        "",
+        "two words"
+      ],
+      "source": {
+        "path": "cases/harness-smoke.sh",
+        "sha256": "b86c7a2273c6659946b7dd7eaa284d53214d1fa2b5e7b93b768bc526a0378f58"
+      },
+      "fixtures": {
+        "input.txt": {
+          "path": "fixtures/input.txt",
+          "sha256": "3f8dd593e3ec71a271aa5ffac1d6951c2fa3e2e053cee622fe1f717e8e627f09"
+        }
+      },
+      "expectation": {
+        "path": "expected/harness-smoke.json",
+        "sha256": "20fe7eda02b46dd70efd6614cc98b114d36cac48129827725598cba57a8496ea"
+      },
+      "effects": [
+        "result"
+      ],
+      "stderr": "bytes"
+    },
+    {
+      "id": "array-index-updates",
+      "invocation": "script",
+      "role": "feature",
+      "feature": "array.subscript-arith",
+      "argv": [],
+      "source": {
+        "path": "cases/array-index-updates.sh",
+        "sha256": "7dccafae3d7f6bc860ddaf23b2db2a93b917189adbe36183f3b9ddf2d3b4a5f8"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "bytes"
+    },
+    {
+      "id": "array-index-comma",
+      "invocation": "command",
+      "role": "feature",
+      "feature": "array.subscript-arith",
+      "argv": [],
+      "source": {
+        "path": "cases/array-index-comma.sh",
+        "sha256": "71bc89b75a022a2c020e20eab67e1b644f468f5a65342add29c76eea7c5af804"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "bytes"
+    },
+    {
+      "id": "array-index-power",
+      "invocation": "script",
+      "role": "feature",
+      "feature": "array.subscript-arith",
+      "argv": [],
+      "source": {
+        "path": "cases/array-index-power.sh",
+        "sha256": "f75dc2a1743a2d4972b7146e0aff963306e898101f788d84b8585aeccea2cd7c"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "bytes"
+    },
+    {
+      "id": "array-index-bases",
+      "invocation": "stream",
+      "role": "feature",
+      "feature": "array.subscript-arith",
+      "argv": [],
+      "source": {
+        "path": "cases/array-index-bases.sh",
+        "sha256": "dd9b9dfacd09a3e7c4215f0a874bc07c0e3b077cd3a1fa189a718092865be8da"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "bytes"
+    },
+    {
+      "id": "array-conditional-elements",
+      "invocation": "script",
+      "role": "feature",
+      "feature": "conditional.arithmetic-operands",
+      "argv": [],
+      "source": {
+        "path": "cases/array-conditional-elements.sh",
+        "sha256": "15891907e15cb5866b345e18b50a86aec559a7cfdbc12ee6b51e7dd85ef93b48"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "bytes"
+    }
+  ]
+}
