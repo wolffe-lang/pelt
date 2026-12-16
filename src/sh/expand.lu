@@ -1048,119 +1048,6 @@ fn bash_slice(mut sh: Sh, name: str, raw: str, dq: bool, ns: bool, mut o: Buf) {
     }
 }
 
-/// Step past quoting and nested expansions when looking for syntax at
-/// this word level; return `i` if this byte is ordinary.
-fn opaque_word_part(w: str, i: int) -> int {
-    let c = ch(w, i)
-    let next = ch(w, i + 1)
-    if c == '\\' { return if i + 1 < w.len then i + 2 else w.len }
-    if c == '\'' {
-        var k = i + 1
-        while k < w.len && ch(w, k) != '\'' { k += 1 }
-        return if k < w.len then k + 1 else w.len
-    }
-    if c == '"' { return dq_end(w, i) }
-    if c == '`' { return bq_end(w, i) }
-    if c == '$' && next == '\'' { return ds_end(w, i) }
-    if c == '$' && next == '{' { return brace_end(w, i) }
-    if c == '$' && next == '(' { return paren_skip(w, i + 1) }
-    i
-}
-
-fn replacement_separator(raw: str, start: int) -> int {
-    var i = start
-    while i < raw.len {
-        let end = opaque_word_part(raw, i)
-        if end > i {
-            i = end
-        } else if ch(raw, i) == '/' {
-            return i
-        } else {
-            i += 1
-        }
-    }
-    raw.len
-}
-
-/// Find the leftmost start and longest match there. Anchors restrict
-/// that search to one end. Once a nonempty match consumes the tail,
-/// a global substitution does not insert a second empty match there.
-fn replacement_match(value: str, pattern: str, start: int, anchor: char) -> (int, int) {
-    var at = start
-    while at <= value.len {
-        var end = value.len
-        while end >= at {
-            let part = value.get(at..end) else {
-                if anchor == '%' { break }
-                end -= 1
-                continue
-            }
-            if pmatch(pattern, part) { return (at, end) }
-            if anchor == '%' { break }
-            end -= 1
-        }
-        if anchor == '#' { break }
-        at += 1
-    }
-    (-1, -1)
-}
-
-fn put_replacement(mut out: Buf, replacement: str, matched: str) {
-    var i = 0
-    while i < replacement.len {
-        let octet = byte_at(replacement, i)
-        if octet == Q {
-            i += 1
-            putb(mut out, byte_at(replacement, i))
-        } else if octet == 38 {
-            put(mut out, matched)
-        } else {
-            putb(mut out, octet)
-        }
-        i += 1
-    }
-}
-
-fn bash_replace(mut sh: Sh, name: str, raw: str, dq: bool, mut out: Buf) {
-    let prefix = ch(raw, 0)
-    let global = prefix == '/'
-    let anchor = if prefix == '#' || prefix == '%' then prefix else ' '
-    let start = if global || anchor != ' ' then 1 else 0
-    let sep = replacement_separator(raw, start)
-    var pat = buf()
-    xw(mut sh, raw, start, sep, X_TILDE | X_NOSPLIT, mut pat)
-    var repl = buf()
-    if sep < raw.len {
-        xw(mut sh, raw, sep + 1, raw.len, X_TILDE | X_NOSPLIT, mut repl)
-    }
-    if sh.flow != F_NONE { return }
-    let (value, present) = param(mut sh, name)
-    if !present && sh.opt_u {
-        unset_error(mut sh, name)
-        return
-    }
-    let pattern = pattern_of(text(pat))
-    let replacement = pattern_of(text(repl))
-    var result = buf()
-    var cursor = 0
-    loop {
-        let (at, end) = replacement_match(value, pattern, cursor, anchor)
-        if at < 0 { break }
-        put_range(mut result, value, cursor, at)
-        let matched = value.get(at..end) else ""
-        put_replacement(mut result, replacement, matched)
-        cursor = end
-        if !global || cursor >= value.len { break }
-        if at == end {
-            putb(mut result, byte_at(value, cursor))
-            cursor += 1
-        }
-        if cursor >= value.len { break }
-    }
-    put_range(mut result, value, cursor, value.len)
-    emit_val(mut out, text(result), dq)
-}
-
 /// `${…}` with `inner` the text between the braces (XCU 2.6.2).
 fn brace_param(mut sh: Sh, inner: str, dq: bool, ns: bool, mut o: Buf) {
     if inner == "#" {
@@ -1198,10 +1085,6 @@ fn brace_param(mut sh: Sh, inner: str, dq: bool, ns: bool, mut o: Buf) {
             return
         }
         emit_val(mut o, v, dq)
-        return
-    }
-    if bash_core_1(sh.mode) && ch(rest, 0) == '/' && is_name(name) {
-        bash_replace(mut sh, name, rest[1..rest.len], dq, mut o)
         return
     }
     var colon = false
