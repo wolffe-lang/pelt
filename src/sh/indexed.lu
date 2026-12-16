@@ -120,6 +120,7 @@ fn indexed_set(mut sh: Sh, name: str, key: int, value: str) {
         fatal(mut sh, "{name}: is read-only", 1)
         return
     }
+    if indexed_find(sh, name) < 0 && key > 0 { vdel(mut sh, name) }
     let n = indexed_bind(mut sh, name)
     if key == 0 {
         let _ok = set_var(mut sh, name, value)
