@@ -274,6 +274,14 @@ fn lex_one(mut p: P, mut a: Ast) {
     let start = p.pos
     let cb = p.cuts.len
     var quoted = false
+    if bash_core_1(p.mode) && is_alpha(c) {
+        var i = start + 1
+        while is_alnum(at(p, i)) { i += 1 }
+        if at(p, i) == '[' {
+            let end = indexed_close(p.src, i)
+            if end > i && at(p, end + 1) == '=' { p.pos = end + 2 }
+        }
+    }
     scan_word(mut p, mut a, mut quoted)
     if p.err.len > 0 {
         cuts_back(mut p, cb)

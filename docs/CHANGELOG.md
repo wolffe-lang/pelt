@@ -6,6 +6,7 @@ change, in the history at c34932e) and in the README's status.
 
 ## Unreleased
 
+- **Selected Bash mode:** Evaluate arithmetic and negative indexed subscripts.
 - **Selected Bash mode:** Store sparse indexed elements and share zero with scalar reads.
 - **Selected Bash mode adds scalar arithmetic and conditionals.** Arithmetic
   commands, C-style loops, scalar increments, power, comma and radix

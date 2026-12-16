@@ -56,7 +56,7 @@ The manifest holds exactly these entries, once each. A change that adds, removes
 | `conditional.scalar-arithmetic` | Basic Bash conditional numeric comparisons evaluate scalar arithmetic operands | implemented |
 | `array.indexed` | Sparse indexed arrays: element and compound assignment, holes, scalar promotion, element zero | planned |
 | `array.element` | Assign and read sparse indexed elements, using element zero as the scalar value | implemented |
-| `array.index-expression` | Use the shell arithmetic evaluator in indexed subscripts, including negative offsets and side effects | planned |
+| `array.index-expression` | Use the shell arithmetic evaluator in indexed subscripts, including negative offsets and side effects | implemented |
 | `array.associative` | Associative arrays with string keys, no empty key, kind errors, scope | planned |
 | `array.subscript-arith` | Arithmetic inside subscripts and slice offsets: side effects, radix, errors | planned |
 | `array.compound-list` | Compound assignment lists, explicit indices and keys, alternating key and value lists | planned |

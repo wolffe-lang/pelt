@@ -132,22 +132,71 @@ fn indexed_set(mut sh: Sh, name: str, key: int, value: str) {
     indexed_put(mut sh.indexed[n].slots, key, value)
 }
 
-/// Return the position of the closing bracket only on assignment words.
+/// Skip quoted parts and nested expansions before looking for the end of
+/// an assignment subscript. In particular, an arithmetic `+=` is not the
+/// assignment operator outside the brackets.
+fn indexed_close(w: str, start: int) -> int {
+    var i = start + 1
+    while i < w.len {
+        let c = ch(w, i)
+        if c == ']' { return i }
+        if c == ';' || c == '\n' { return -1 }
+        let next = opaque_word_part(w, i)
+        i = if next > i then next else i + 1
+    }
+    -1
+}
+
 fn indexed_target(w: str) -> int {
     let start = w.find("[") else -1
     if start <= 0 || !is_name(w[0..start]) { return -1 }
-    let end = w.find("]") else -1
-    if end <= start || ch(w, end + 1) != '=' { return -1 }
+    let end = indexed_close(w, start)
+    if end < 0 || ch(w, end + 1) != '=' { return -1 }
     end
 }
 
-fn indexed_number(mut sh: Sh, raw: str) -> int {
-    let k = to_int(raw) else {
-        fatal(mut sh, "invalid array index", 1)
+fn indexed_max(sh: Sh, name: str) -> int {
+    let n = indexed_find(sh, name)
+    if n >= 0 && sh.indexed[n].slots.len > 0 {
+        return sh.indexed[n].slots[sh.indexed[n].slots.len - 1].key
+    }
+    if has_var(sh, name) then 0 else -1
+}
+
+fn indexed_number(mut sh: Sh, name: str, raw: str, writing: bool) -> int {
+    if raw.len == 0 {
+        diag(mut sh, "{name}: missing array index")
+        sh.status = 1
+        sh.flow = F_DISCARD
         return -1
     }
-    if k < 0 { fatal(mut sh, "negative array index", 1) }
-    k
+    // Keep literals on the allocation-free path. The arithmetic evaluator
+    // decides octal, hexadecimal, assignments and short-circuit behavior.
+    if is_digits(raw) && (raw.len == 1 || ch(raw, 0) != '0') {
+        let number = to_int(raw) else -1
+        if number >= 0 { return number }
+    }
+    var expr = raw
+    if !arith_plain(raw) || raw.contains("\"") || raw.contains("'") {
+        expr = expand_one(mut sh, raw, 0)
+        if sh.flow != F_NONE { return -1 }
+    }
+    let (index, msg) = arith(mut sh, expr)
+    if msg.len > 0 {
+        fatal(mut sh, "{name}: {msg}", 1)
+        return -1
+    }
+    if index >= 0 { return index }
+    // Add one to the negative offset, not to a possibly maximal key.
+    let key = indexed_max(sh, name) + (index + 1)
+    if key < 0 {
+        if writing {
+            fatal(mut sh, "{name}: index precedes zero", 1)
+        } else {
+            diag(mut sh, "{name}: index precedes zero")
+        }
+    }
+    key
 }
 
 /// A scalar parameter already lives as long as the slot. Reuse its text
@@ -167,7 +216,7 @@ fn indexed_rhs(mut sh: Sh, raw: str) -> str {
 fn indexed_assign(mut sh: Sh, w: str, end: int) {
     let start = w.find("[") else 0
     let name = w[0..start]
-    let key = indexed_number(mut sh, w[start + 1..end])
+    let key = indexed_number(mut sh, name, w[start + 1..end], true)
     if sh.flow != F_NONE { return }
     let value = indexed_rhs(mut sh, w[end + 2..w.len])
     if sh.flow == F_NONE { indexed_set(mut sh, name, key, value) }
@@ -181,7 +230,7 @@ fn indexed_expand(mut sh: Sh, name: str, raw: str, dq: bool, mut o: Buf) {
         sh.flow = F_EXIT
         return
     }
-    let key = indexed_number(mut sh, raw)
+    let key = indexed_number(mut sh, name, raw, false)
     if sh.flow != F_NONE { return }
     let (value, present) = indexed_get(sh, name, key)
     if !present && sh.opt_u {

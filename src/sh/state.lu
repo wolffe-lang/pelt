@@ -57,6 +57,9 @@ const F_RETURN: int = 3
 
 const F_EXIT: int = 4
 
+/// Abandon one command on a recoverable expansion error.
+const F_DISCARD: int = 5
+
 /// `$!` for an asynchronous list pelt ran itself: above any process id
 /// a host hands out (linux's ceiling is 2^22, macOS's 99,998).
 const NO_PID_BASE: int = 1073741824

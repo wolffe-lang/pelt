@@ -361,7 +361,7 @@
       "id": "array.index-expression",
       "family": "array",
       "summary": "Use the shell arithmetic evaluator in indexed subscripts, including negative offsets and side effects",
-      "status": "planned",
+      "status": "implemented",
       "rows": [
         "array-index-arith",
         "array-index-sideeffects",
@@ -371,7 +371,15 @@
         "array-index-bounds",
         "array-index-malformed"
       ],
-      "evidence": []
+      "evidence": [
+        "array-index-arith",
+        "array-index-sideeffects",
+        "array-index-radix",
+        "array-index-negative",
+        "array-index-errors",
+        "array-index-bounds",
+        "array-index-malformed"
+      ]
     },
     {
       "id": "array.associative",
