@@ -68,9 +68,7 @@ fn bi_bindings(mut sh: Sh, args: List[str]) -> int {
 }
 
 fn is_available_builtin(sh: Sh, name: str) -> bool {
-    is_regular_builtin(name) ||
-        name == "source" && bash_core_1(sh.mode) ||
-        (name == "bindings" || name == "abbr") && friendly_active(sh)
+    is_regular_builtin(name) || (name == "bindings" || name == "abbr") && friendly_active(sh)
 }
 
 fn editor_function_names(sh: Sh) -> List[str] {
