@@ -20,6 +20,7 @@
 
 struct Ar {
     s: str,
+    bash: bool,
     i: int,
     err: str,
     skip: int,
@@ -105,6 +106,14 @@ const AT_DIV: int = 26
 
 const AT_MOD: int = 27
 
+const AT_POWER: int = 28
+
+const AT_INC: int = 29
+
+const AT_DEC: int = 30
+
+const AT_COMMA: int = 31
+
 const AT_ASSIGN: int = 40
 
 /// `AT_SET + k` is the assignment that applies binary kind `k`
@@ -136,7 +145,12 @@ fn ar_scan(mut r: Ar, p: int) {
     }
     var k = AT_BAD
     var n = 1
-    if c == '(' {
+    if r.bash && c == c1 && (c == '+' || c == '-' || c == '*') {
+        k = if c == '+' then AT_INC else if c == '-' then AT_DEC else AT_POWER
+        n = 2
+    } else if r.bash && c == ',' {
+        k = AT_COMMA
+    } else if c == '(' {
         k = AT_LP
     } else if c == ')' {
         k = AT_RP
@@ -228,6 +242,7 @@ fn ar_take(mut r: Ar) {
 /// A binary operator's level, loosest first (`||` 0 through `*` `/` `%`
 /// 9), or -1 for any other kind.
 fn ar_level(k: int) -> int {
+    if k == AT_POWER { return 10 }
     if k < AT_OROR || k > AT_MOD {
         return -1
     }
@@ -390,12 +405,21 @@ fn arith_var(mut sh: Sh, mut r: Ar, name: str) -> int {
 
 /// Evaluate `s`. The error, when there is one, is in the second field.
 fn arith(mut sh: Sh, s: str) -> (int, str) {
-    var r = Ar { s: s, i: 0, err: "", skip: 0, pk_at: -1, pk: AT_END, pk_end: 0 }
+    var r = Ar {
+        s: s,
+        bash: bash_core_1(sh.mode),
+        i: 0,
+        err: "",
+        skip: 0,
+        pk_at: -1,
+        pk: AT_END,
+        pk_end: 0,
+    }
     ws(mut r)
     if r.i >= r.s.len {
         return (0, "")
     }
-    let v = assign_expr(mut sh, mut r)
+    let v = arith_expr(mut sh, mut r)
     ws(mut r)
     if r.err.len == 0 && r.i < r.s.len {
         ar_err(mut r, "syntax error in \"{s}\"")
@@ -409,6 +433,15 @@ fn read_name(mut r: Ar) -> str {
         r.i += 1
     }
     r.s[start..r.i]
+}
+
+fn arith_expr(mut sh: Sh, mut r: Ar) -> int {
+    var value = assign_expr(mut sh, mut r)
+    while r.bash && r.err.len == 0 && ar_peek(mut r) == AT_COMMA {
+        ar_take(mut r)
+        value = assign_expr(mut sh, mut r)
+    }
+    value
 }
 
 fn assign_expr(mut sh: Sh, mut r: Ar) -> int {
@@ -451,7 +484,7 @@ fn cond_expr(mut sh: Sh, mut r: Ar) -> int {
     }
     ar_take(mut r)
     if c != 0 {
-        let a = assign_expr(mut sh, mut r)
+        let a = arith_expr(mut sh, mut r)
         if ar_peek(mut r) != AT_COLON {
             ar_err(mut r, "expecting ':' in \"{r.s}\"")
             return 0
@@ -463,7 +496,7 @@ fn cond_expr(mut sh: Sh, mut r: Ar) -> int {
         return a
     }
     r.skip += 1
-    let _a = assign_expr(mut sh, mut r)
+    let _a = arith_expr(mut sh, mut r)
     r.skip -= 1
     if ar_peek(mut r) != AT_COLON {
         ar_err(mut r, "expecting ':' in \"{r.s}\"")
@@ -511,13 +544,29 @@ fn binary(mut sh: Sh, mut r: Ar, least: int) -> int {
             }
             continue
         }
-        let b = binary(mut sh, mut r, level + 1)
+        let right = if k == AT_POWER then level else level + 1
+        let b = binary(mut sh, mut r, right)
         a = binop(mut r, k, a, b)
     }
     a
 }
 
 fn binop(mut r: Ar, k: int, a: int, b: int) -> int {
+    if k == AT_POWER {
+        if b < 0 {
+            if r.skip == 0 { ar_err(mut r, "negative arithmetic exponent") }
+            return 0
+        }
+        var base = a
+        var exponent = b
+        var out = 1
+        while exponent > 0 {
+            if exponent % 2 == 1 { out = wmul(out, base) }
+            exponent /= 2
+            if exponent > 0 { base = wmul(base, base) }
+        }
+        return out
+    }
     if k == AT_ADD {
         return wadd(a, b)
     }
@@ -578,8 +627,26 @@ fn binop(mut r: Ar, k: int, a: int, b: int) -> int {
 /// `!` `~` `-` `+` before an operand. A `-` that another `-` follows, or
 /// a `+` that another `+` follows, is not a sign (`--` and `++` are not
 /// operators here), and neither is `!=`.
+fn arith_update(mut sh: Sh, mut r: Ar, name: str, kind: int, postfix: bool) -> int {
+    if r.skip > 0 { return 0 }
+    let old = arith_var(mut sh, mut r, name)
+    if r.err.len > 0 { return 0 }
+    let value = if kind == AT_INC then wadd(old, 1) else wsub(old, 1)
+    if !set_var(mut sh, name, "{value}") { ar_err(mut r, "{name}: is read-only") }
+    if postfix then old else value
+}
+
 fn unary(mut sh: Sh, mut r: Ar) -> int {
     let k = ar_peek(mut r)
+    if k == AT_INC || k == AT_DEC {
+        ar_take(mut r)
+        if ar_peek(mut r) != AT_NAME {
+            ar_err(mut r, "increment or decrement requires a scalar name")
+            return 0
+        }
+        let name = read_name(mut r)
+        return arith_update(mut sh, mut r, name, k, false)
+    }
     if k == AT_NOT {
         ar_take(mut r)
         let v = unary(mut sh, mut r)
@@ -605,7 +672,7 @@ fn primary(mut sh: Sh, mut r: Ar) -> int {
     }
     if k == AT_LP {
         ar_take(mut r)
-        let v = assign_expr(mut sh, mut r)
+        let v = arith_expr(mut sh, mut r)
         if ar_peek(mut r) != AT_RP {
             ar_err(mut r, "missing ')' in \"{r.s}\"")
             return 0
@@ -624,6 +691,13 @@ fn primary(mut sh: Sh, mut r: Ar) -> int {
     }
     if k == AT_NAME {
         let name = read_name(mut r)
+        if r.bash {
+            let suffix = ar_peek(mut r)
+            if suffix == AT_INC || suffix == AT_DEC {
+                ar_take(mut r)
+                return arith_update(mut sh, mut r, name, suffix, true)
+            }
+        }
         return arith_var(mut sh, mut r, name)
     }
     let c = ch(r.s, r.i)

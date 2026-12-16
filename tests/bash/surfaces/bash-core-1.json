@@ -292,13 +292,17 @@
       "id": "arith.operators",
       "family": "arithmetic",
       "summary": "Bash scalar arithmetic supports increment, decrement, power and comma operators",
-      "status": "planned",
+      "status": "implemented",
       "rows": [
         "arith-operators-incdec",
         "arith-operators-power",
         "arith-operators-comma"
       ],
-      "evidence": []
+      "evidence": [
+        "arith-operators-incdec",
+        "arith-operators-power",
+        "arith-operators-comma"
+      ]
     },
     {
       "id": "array.indexed",
