@@ -297,6 +297,42 @@
         "path": "expected/append-scalar-order-prefix.json",
         "sha256": "94001e06c0d449b8258391c6920dcbb9d775869e1a162ee09b2847c99648527e"
       }
+    },
+    {
+      "id": "seconds-elapsed-reset",
+      "invocation": "script",
+      "role": "feature",
+      "feature": "special.seconds",
+      "argv": [],
+      "source": {
+        "path": "cases/seconds-elapsed-reset.sh",
+        "sha256": "90c33ff4ee006d058dc1cf2da2350d4877b2ec578f69eba3340789769593ae54"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "bytes",
+      "expectation": {
+        "path": "expected/seconds-elapsed-reset.json",
+        "sha256": "f8535e93fa706082f868220199f6af4b1be855a3131fb8c57c5ec1af74403843"
+      }
+    },
+    {
+      "id": "seconds-unset",
+      "invocation": "stream",
+      "role": "feature",
+      "feature": "special.seconds",
+      "argv": [],
+      "source": {
+        "path": "cases/seconds-unset.sh",
+        "sha256": "a7609e9612614d0f6d56bcf5542b4ef2aef46bfb8b5d10b9b727bc9197ff96ad"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "bytes",
+      "expectation": {
+        "path": "expected/seconds-unset.json",
+        "sha256": "accf91802d6679cc66747284351c6a5a6697df6c106c6db7dec1cb8d08d188bd"
+      }
     }
   ]
 }

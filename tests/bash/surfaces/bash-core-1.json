@@ -26,7 +26,8 @@
     "conditional",
     "procsub",
     "builtins",
-    "assignment"
+    "assignment",
+    "special-parameters"
   ],
   "prerequisites": [
     {
@@ -123,6 +124,17 @@
         "append-scalar-values",
         "append-scalar-order-prefix"
       ]
+    },
+    {
+      "id": "special.seconds",
+      "family": "special-parameters",
+      "summary": "Read the elapsed seconds counter, reset it by assignment and remove its special meaning by unsetting it",
+      "status": "planned",
+      "rows": [
+        "seconds-elapsed-reset",
+        "seconds-unset"
+      ],
+      "evidence": []
     },
     {
       "id": "array.indexed",
