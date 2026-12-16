@@ -203,13 +203,17 @@
       "id": "expand.scalar-replacement",
       "family": "expansion",
       "summary": "Replace matched text in a scalar, including first, global, anchored and quoted replacement forms",
-      "status": "planned",
+      "status": "implemented",
       "rows": [
         "replace-scalar-patterns",
         "replace-scalar-ampersand",
         "replace-scalar-pattern-quoting"
       ],
-      "evidence": []
+      "evidence": [
+        "replace-scalar-patterns",
+        "replace-scalar-ampersand",
+        "replace-scalar-pattern-quoting"
+      ]
     },
     {
       "id": "array.indexed",
