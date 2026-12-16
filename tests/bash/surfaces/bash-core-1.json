@@ -322,11 +322,13 @@
       "id": "conditional.scalar-arithmetic",
       "family": "conditional",
       "summary": "Basic Bash conditional numeric comparisons evaluate scalar arithmetic operands",
-      "status": "planned",
+      "status": "implemented",
       "rows": [
         "conditional-scalar-arith"
       ],
-      "evidence": []
+      "evidence": [
+        "conditional-scalar-arith"
+      ]
     },
     {
       "id": "array.indexed",
@@ -668,41 +670,49 @@
       "id": "conditional.basic",
       "family": "conditional",
       "summary": "[[ ]] compound command, test primaries and file tests",
-      "status": "planned",
+      "status": "implemented",
       "rows": [
         "conditional-basic"
       ],
-      "evidence": []
+      "evidence": [
+        "conditional-basic"
+      ]
     },
     {
       "id": "conditional.nosplit",
       "family": "conditional",
       "summary": "No word splitting and no pathname expansion inside [[ ]]",
-      "status": "planned",
+      "status": "implemented",
       "rows": [
         "conditional-nosplit"
       ],
-      "evidence": []
+      "evidence": [
+        "conditional-nosplit"
+      ]
     },
     {
       "id": "conditional.pattern",
       "family": "conditional",
-      "summary": "==, = and != as patterns, quoted parts literal, right side as if extglob",
-      "status": "planned",
+      "summary": "==, = and != as patterns, quoted parts literal, and standalone @(...) alternatives on the right",
+      "status": "implemented",
       "rows": [
         "conditional-pattern"
       ],
-      "evidence": []
+      "evidence": [
+        "conditional-pattern"
+      ]
     },
     {
       "id": "conditional.boolean",
       "family": "conditional",
       "summary": "&&, ||, !, grouping, short circuit and precedence",
-      "status": "planned",
+      "status": "implemented",
       "rows": [
         "conditional-boolean"
       ],
-      "evidence": []
+      "evidence": [
+        "conditional-boolean"
+      ]
     },
     {
       "id": "conditional.arithmetic-operands",

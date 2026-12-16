@@ -1,0 +1,167 @@
+//! Selected Bash conditional expressions. Operands are marked without
+//! field splitting or pathname expansion; skipped branches are parsed
+//! without expanding their operands.
+
+struct Conditional {
+    words: List[str],
+    at: int,
+    problem: str,
+}
+
+fn cc_peek(c: Conditional) -> str {
+    if c.at < c.words.len { return c.words[c.at] }
+    ""
+}
+
+fn cc_take(mut c: Conditional) -> str {
+    let word = cc_peek(c)
+    if word.len == 0 {
+        if c.problem.len == 0 { c.problem = "missing conditional operand" }
+    } else {
+        c.at += 1
+    }
+    word
+}
+
+fn cc_logic(word: str) -> bool {
+    word == "&&" || word == "||" || word == ")" || word == "("
+}
+
+fn cc_or(mut sh: Sh, mut c: Conditional, evaluate: bool) -> bool {
+    var value = cc_and(mut sh, mut c, evaluate)
+    while c.problem.len == 0 && cc_peek(c) == "||" {
+        c.at += 1
+        let right = cc_and(mut sh, mut c, evaluate && !value)
+        value = value || right
+    }
+    value
+}
+
+fn cc_and(mut sh: Sh, mut c: Conditional, evaluate: bool) -> bool {
+    var value = cc_term(mut sh, mut c, evaluate)
+    while c.problem.len == 0 && cc_peek(c) == "&&" {
+        c.at += 1
+        let right = cc_term(mut sh, mut c, evaluate && value)
+        value = value && right
+    }
+    value
+}
+
+fn cc_term(mut sh: Sh, mut c: Conditional, evaluate: bool) -> bool {
+    let left = cc_take(mut c)
+    if left == "!" {
+        return !cc_term(mut sh, mut c, evaluate)
+    }
+    if left == "(" {
+        let value = cc_or(mut sh, mut c, evaluate)
+        if cc_peek(c) != ")" {
+            c.problem = "missing closing conditional parenthesis"
+            return false
+        }
+        c.at += 1
+        return value
+    }
+    if cc_logic(left) || left.len == 0 {
+        c.problem = "expected a conditional operand"
+        return false
+    }
+    let ahead = cc_peek(c)
+    if (is_unary(left) || left == "-v") && ahead.len > 0 && !cc_logic(ahead) {
+        c.at += 1
+        if !evaluate { return false }
+        let operand = expand_one(mut sh, ahead, X_TILDE)
+        if sh.flow != F_NONE { return false }
+        if left == "-v" { return is_name(operand) && has_var(sh, operand) }
+        var test = Tst { args: List[str](), i: 0, err: "" }
+        let value = unary_test(mut sh, mut test, left, operand)
+        c.problem = copy test.err
+        return value
+    }
+    if ahead == "==" || is_binary(ahead) {
+        c.at += 1
+        let right = cc_take(mut c)
+        if cc_logic(right) {
+            c.problem = "expected a right conditional operand"
+            return false
+        }
+        if !evaluate || c.problem.len > 0 { return false }
+        return cc_compare(mut sh, mut c, left, ahead, right)
+    }
+    if !evaluate { return false }
+    expand_one(mut sh, left, X_TILDE).len > 0
+}
+
+fn cc_compare(mut sh: Sh, mut c: Conditional, left: str, op: str, right: str) -> bool {
+    let value = expand_one(mut sh, left, X_TILDE)
+    if sh.flow != F_NONE { return false }
+    if op == "==" || op == "=" || op == "!=" {
+        var marked = buf()
+        xw(mut sh, right, 0, right.len, X_TILDE | X_NOSPLIT, mut marked)
+        if sh.flow != F_NONE { return false }
+        let matched = cc_pattern(pattern_of(text(marked)), value)
+        return if op == "!=" then !matched else matched
+    }
+    let other = expand_one(mut sh, right, X_TILDE)
+    if sh.flow != F_NONE { return false }
+    if op == "-eq" || op == "-ne" || op == "-lt" || op == "-le" || op == "-gt" || op == "-ge" {
+        let (a, a_error) = arith(mut sh, value)
+        if a_error.len > 0 || sh.flow != F_NONE {
+            c.problem = copy a_error
+            return false
+        }
+        let (b, b_error) = arith(mut sh, other)
+        if b_error.len > 0 || sh.flow != F_NONE {
+            c.problem = copy b_error
+            return false
+        }
+        return match op {
+            "-eq" => a == b,
+            "-ne" => a != b,
+            "-lt" => a < b,
+            "-le" => a <= b,
+            "-gt" => a > b,
+            _ => a >= b,
+        }
+    }
+    var test = Tst { args: List[str](), i: 0, err: "" }
+    let result = binary_test(sh, mut test, value, op, other)
+    c.problem = copy test.err
+    result
+}
+
+/// A standalone unquoted `@(a|b)` selects any alternative. Retain the
+/// ordinary matcher and its quoting marks within each alternative.
+fn cc_pattern(pattern: str, value: str) -> bool {
+    if !(pattern.starts_with("@(") && pattern.ends_with(")")) {
+        return pmatch(pattern, value)
+    }
+    var start = 2
+    var i = start
+    let end = pattern.len - 1
+    while i < end {
+        let octet = byte_at(pattern, i)
+        if octet == Q {
+            i += 2
+            continue
+        }
+        if octet == 124 {
+            if pmatch(pattern[start..i], value) { return true }
+            start = i + 1
+        }
+        i += 1
+    }
+    pmatch(pattern[start..end], value)
+}
+
+fn run_conditional(mut sh: Sh, n: int) -> int {
+    sh.line = sh.ast.nodes[n].line
+    var c = Conditional { words: copy sh.ast.nodes[n].words, at: 0, problem: "" }
+    let truth = cc_or(mut sh, mut c, true)
+    if sh.flow != F_NONE { return sh.status }
+    if c.problem.len == 0 && c.at < c.words.len { c.problem = "unexpected conditional operand" }
+    if c.problem.len > 0 {
+        diag(mut sh, "conditional: {c.problem}")
+        return 2
+    }
+    if truth then 0 else 1
+}

@@ -6,6 +6,11 @@ change, in the history at c34932e) and in the README's status.
 
 ## Unreleased
 
+- **Selected Bash mode adds scalar arithmetic and conditionals.** Arithmetic
+  commands, C-style loops, scalar increments, power, comma and radix
+  constants follow the recorded Bash rows. Basic `[[ ]]` keeps operands
+  unsplit and supports quoted patterns and standalone alternatives on the
+  right. Arrays and regular expressions remain separate.
 - **Selected Bash mode adds scalar redirection and expansion forms.**
   `<<<` supplies an unsplit word with one appended newline. Scalar pattern
   replacement, scalar and positional indirection, `printf %q`, and nested

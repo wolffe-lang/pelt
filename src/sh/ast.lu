@@ -70,6 +70,8 @@ const K_ARITH: int = 15
 
 const K_ARITH_FOR: int = 16
 
+const K_CONDITIONAL: int = 17
+
 struct Node {
     kind: int,
     text: str,

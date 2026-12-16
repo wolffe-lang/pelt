@@ -1259,14 +1259,65 @@ fn take_arithmetic(mut p: P) -> str {
     ""
 }
 
+fn conditional_start(p: P) -> bool {
+    bash_core_1(p.mode) && p.tk == T_WORD && !p.tq && p.tx == "[["
+}
+
+fn parse_conditional(mut p: P, mut a: Ast) -> int {
+    let n = add(mut a, K_CONDITIONAL, "", p.tl)
+    advance(mut p)
+    var pattern = false
+    loop {
+        let token = peek(mut p, mut a)
+        if p.err.len > 0 { return n }
+        if token == T_EOF {
+            fail_eof(mut p, "unterminated conditional command")
+            return n
+        }
+        if token == T_NL {
+            advance(mut p)
+            continue
+        }
+        let word = p.tx
+        if token == T_WORD && !p.tq && word == "]]" {
+            advance(mut p)
+            return n
+        }
+        if pattern && token == T_WORD && !p.tq && word == "@" && at(p, p.pos) == '(' {
+            let start = p.pos
+            let after = paren_skip(p.src, start)
+            if at(p, after - 1) != ')' {
+                fail_eof(mut p, "unterminated conditional glob")
+                return n
+            }
+            let tail = p.src[start..after]
+            for b in tail.bytes() {
+                if b as int == 10 { p.line += 1 }
+            }
+            (mut a.nodes[n].words).push(word + tail)
+            p.pos = after
+            pattern = false
+        } else {
+            (mut a.nodes[n].words).push(word)
+            pattern = word == "=" || word == "==" || word == "!="
+        }
+        advance(mut p)
+    }
+}
+
 fn parse_command(mut p: P, mut a: Ast) -> int {
     var k = peek(mut p, mut a)
     // a reserved word in its place is never an alias's name
-    while k == T_WORD && !is_reserved(p.tx) && alias_at(mut p, mut a, true) {
+    while k == T_WORD &&
+        !is_reserved(p.tx) &&
+        !conditional_start(p) &&
+        alias_at(mut p, mut a, true) {
         k = peek(mut p, mut a)
     }
     var n = -1
-    if arithmetic_start(p) {
+    if conditional_start(p) {
+        n = parse_conditional(mut p, mut a)
+    } else if arithmetic_start(p) {
         let line = p.tl
         let expression = take_arithmetic(mut p)
         n = add(mut a, K_ARITH, expression, line)

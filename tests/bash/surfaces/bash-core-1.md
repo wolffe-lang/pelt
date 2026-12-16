@@ -53,7 +53,7 @@ The manifest holds exactly these entries, once each. A change that adds, removes
 | `arith.for` | Bash C-style arithmetic for loops use scalar init, condition and step expressions | implemented |
 | `arith.operators` | Bash scalar arithmetic supports increment, decrement, power and comma operators | implemented |
 | `arith.bases` | Bash base-qualified integer tokens use digits appropriate to bases 2 through 64 | implemented |
-| `conditional.scalar-arithmetic` | Basic Bash conditional numeric comparisons evaluate scalar arithmetic operands | planned |
+| `conditional.scalar-arithmetic` | Basic Bash conditional numeric comparisons evaluate scalar arithmetic operands | implemented |
 | `array.indexed` | Sparse indexed arrays: element and compound assignment, holes, scalar promotion, element zero | planned |
 | `array.associative` | Associative arrays with string keys, no empty key, kind errors, scope | planned |
 | `array.subscript-arith` | Arithmetic inside subscripts and slice offsets: side effects, radix, errors | planned |
@@ -85,10 +85,10 @@ The manifest holds exactly these entries, once each. A change that adds, removes
 | `special.bash-source` | BASH_SOURCE | planned |
 | `special.funcname` | FUNCNAME | planned |
 | `special.bash-rematch` | BASH_REMATCH, filled by =~ | planned |
-| `conditional.basic` | [[ ]] compound command, test primaries and file tests | planned |
-| `conditional.nosplit` | No word splitting and no pathname expansion inside [[ ]] | planned |
-| `conditional.pattern` | ==, = and != as patterns, quoted parts literal, right side as if extglob | planned |
-| `conditional.boolean` | &&, ||, !, grouping, short circuit and precedence | planned |
+| `conditional.basic` | [[ ]] compound command, test primaries and file tests | implemented |
+| `conditional.nosplit` | No word splitting and no pathname expansion inside [[ ]] | implemented |
+| `conditional.pattern` | ==, = and != as patterns, quoted parts literal, and standalone @(...) alternatives on the right | implemented |
+| `conditional.boolean` | &&, ||, !, grouping, short circuit and precedence | implemented |
 | `conditional.arithmetic-operands` | Arithmetic operands of [[ ]] through the array-context evaluator | planned |
 | `conditional.regex` | =~ as ERE search, status 2 for an invalid expression, quoted parts literal | planned |
 | `procsub.input` | <(list) | planned |

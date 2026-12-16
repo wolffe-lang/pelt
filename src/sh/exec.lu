@@ -168,6 +168,9 @@ fn run_node(mut sh: Sh, n: int, k: int) -> int {
             st = if value == 0 then 1 else 0
         }
         check_e(mut sh, st)
+    } else if k == K_CONDITIONAL {
+        st = run_conditional(mut sh, n)
+        check_e(mut sh, st)
     } else if k == K_CASE {
         st = run_case(mut sh, n)
     } else if k == K_FUNC {
