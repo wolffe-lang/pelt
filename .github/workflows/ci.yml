@@ -102,6 +102,10 @@ on:
         options: [full, all, pr]
         default: full
 
+# The gauntlet repeats this setting for the generated release workflow.
+env:
+  REGISTRY_AUTH_FILE: ${{ github.workspace }}/.github/anonymous-registry.json
+
 # The plan job reads its commit's check runs and their workflow runs (ci/covered.py); no job writes.
 permissions:
   contents: read
@@ -215,6 +219,8 @@ jobs:
         run: echo 'Local gauntlet evidence is the gate; request ci or full-matrix for CI.'
   gauntlet:
     needs: plan
+    env:
+      REGISTRY_AUTH_FILE: ${{ github.workspace }}/.github/anonymous-registry.json
     if: ${{ (github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'full-matrix') || contains(github.event.pull_request.labels.*.name, 'ci') || contains(github.event.pull_request.labels.*.name, 'release-matrix')) && (contains(fromJSON(needs.plan.outputs.jobs || '[]'), 'gauntlet')) }}
     strategy:
       fail-fast: false
@@ -505,6 +511,10 @@ jobs:
           path: target/release-diagnostic
           if-no-files-found: error
           retention-days: 14
+      - name: Verify Podman uses anonymous registry auth
+        if: ${{ matrix.os == 'ubuntu-24.04' && matrix.tier == 'native' && !cancelled() }}
+        timeout-minutes: 1
+        run: python3 -I ci/podman-anonymous-test.py
       - name: the default-bash oracle and accounting gate
         if: ${{ matrix.os == 'ubuntu-24.04' && matrix.tier == 'native' && !cancelled() }}
         timeout-minutes: 5

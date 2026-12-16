@@ -1455,5 +1455,48 @@ say(bash_mode_step_ok(blocks["gauntlet"]) and bash_mode_step_ok(_mode_good)
     and not any(bash_mode_step_ok(bad) for bad in _mode_bad),
     "T23 the startup language boundary runs once as a required step after selfcheck on every built tier")
 
+ANONYMOUS_AUTH = "REGISTRY_AUTH_FILE: ${{ github.workspace }}/.github/anonymous-registry.json"
+AUTH_WORKFLOW = f"\nenv:\n  {ANONYMOUS_AUTH}\n"
+AUTH_JOB = f"    env:\n      {ANONYMOUS_AUTH}\n"
+AUTH_PROBE = """      - name: Verify Podman uses anonymous registry auth
+        if: ${{ matrix.os == 'ubuntu-24.04' && matrix.tier == 'native' && !cancelled() }}
+        timeout-minutes: 1
+        run: python3 -I ci/podman-anonymous-test.py
+"""
+
+
+def anonymous_pull_problems(main, release, payload):
+    problems = []
+    if payload != b"{}\n":
+        problems.append("the committed registry auth file is not empty JSON")
+    preamble, _, _ = main.partition("\njobs:\n")
+    if preamble.count(AUTH_WORKFLOW.rstrip("\n")) != 1:
+        problems.append("CI must set REGISTRY_AUTH_FILE at workflow scope")
+    for label, document, scope in (("CI", main, AUTH_WORKFLOW), ("release", release, "")):
+        job = re.search(r"^  gauntlet:\n(.*?)(?=^  [A-Za-z0-9_-]+:\n|\Z)", document, re.M | re.S)
+        if not job or job[1].count(AUTH_JOB) != 1 or job[1].count(AUTH_PROBE + BASH_ORACLE_STEP) != 1:
+            problems.append(f"{label} gauntlet must set empty auth and verify it immediately before the oracle")
+        remainder = document.replace(AUTH_JOB, "", 1)
+        if scope:
+            remainder = remainder.replace(scope, "", 1)
+        if re.search(r"\bREGISTRY_AUTH_FILE\b|--authfile\b|\b(?:podman|docker)\s+login\b", remainder):
+            problems.append(f"{label} changes registry authentication outside the declared setting")
+    return problems
+
+
+_auth_synthetic = "\njobs:\n  gauntlet:\n" + AUTH_JOB + "    steps:\n" + AUTH_PROBE + BASH_ORACLE_STEP
+_auth_main = AUTH_WORKFLOW + _auth_synthetic
+_auth_bad = ((_auth_synthetic, _auth_synthetic, b"{}\n"),
+             (_auth_main, _auth_synthetic.replace(AUTH_JOB, ""), b"{}\n"),
+             (_auth_main, _auth_synthetic.replace(AUTH_PROBE, ""), b"{}\n"),
+             (_auth_main + "          export REGISTRY_AUTH_FILE=elsewhere\n", _auth_synthetic, b"{}\n"),
+             (_auth_main, _auth_synthetic, b'{"auths":{"example.invalid":{}}}\n'))
+_auth_problems = anonymous_pull_problems(
+    wf, open(gate, encoding="utf-8").read(), open(os.path.join(ROOT, ".github", "anonymous-registry.json"), "rb").read())
+say(not _auth_problems and not anonymous_pull_problems(_auth_main, _auth_synthetic, b"{}\n")
+    and all(anonymous_pull_problems(*bad) for bad in _auth_bad),
+    "T24 anonymous Podman auth is pinned for normal CI and the release gate"
+    + (": " + "; ".join(_auth_problems) if _auth_problems else ""))
+
 print("tiers-test: %s" % ("PASS" if fails == 0 else "FAIL (%d)" % fails))
 sys.exit(1 if fails else 0)
