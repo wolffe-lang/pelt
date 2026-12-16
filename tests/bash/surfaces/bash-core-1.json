@@ -24,7 +24,8 @@
     "local",
     "array",
     "conditional",
-    "procsub"
+    "procsub",
+    "builtins"
   ],
   "prerequisites": [
     {
@@ -91,6 +92,18 @@
         "local-nounset-readonly",
         "local-posix-kept"
       ]
+    },
+    {
+      "id": "source.scalar",
+      "family": "builtins",
+      "summary": "Execute a file in the current shell, including its arguments, search and return status",
+      "status": "planned",
+      "rows": [
+        "source-pathname-args",
+        "source-path-and-cwd",
+        "source-missing"
+      ],
+      "evidence": []
     },
     {
       "id": "array.indexed",

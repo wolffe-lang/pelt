@@ -191,6 +191,76 @@
         "path": "expected/local-posix-kept.json",
         "sha256": "38e6a0b317816f134a9e1a2c74db1e0c9a52c4d90cc1a1283534a15566d68d24"
       }
+    },
+    {
+      "id": "source-pathname-args",
+      "invocation": "script",
+      "role": "feature",
+      "feature": "source.scalar",
+      "argv": [
+        "outer"
+      ],
+      "source": {
+        "path": "cases/source-pathname-args.sh",
+        "sha256": "3c998078e941a73cc66cbcfe2e73311473a9adc91a3a8b14a62be2d233084cbc"
+      },
+      "fixtures": {
+        "part.sh": {
+          "path": "fixtures/b1-source-body.sh",
+          "sha256": "5a15f1d9313eefa09d96f24141f06ce11e0f8e56612492102ef0a51b7be43ea3"
+        }
+      },
+      "effects": [],
+      "stderr": "bytes",
+      "expectation": {
+        "path": "expected/source-pathname-args.json",
+        "sha256": "5c049cd82830e8e3859592fdcb7e09c6a1ed0534cda8d6f2f7c9af3d1e81c0ba"
+      }
+    },
+    {
+      "id": "source-path-and-cwd",
+      "invocation": "command",
+      "role": "feature",
+      "feature": "source.scalar",
+      "argv": [],
+      "source": {
+        "path": "cases/source-path-and-cwd.sh",
+        "sha256": "f208cf83cce708adc15f08a6141e25453172975ecd46ed922c63b432341366ec"
+      },
+      "fixtures": {
+        "lib/part.sh": {
+          "path": "fixtures/b1-source-body.sh",
+          "sha256": "5a15f1d9313eefa09d96f24141f06ce11e0f8e56612492102ef0a51b7be43ea3"
+        },
+        "cwd-only.sh": {
+          "path": "fixtures/b1-source-body.sh",
+          "sha256": "5a15f1d9313eefa09d96f24141f06ce11e0f8e56612492102ef0a51b7be43ea3"
+        }
+      },
+      "effects": [],
+      "stderr": "bytes",
+      "expectation": {
+        "path": "expected/source-path-and-cwd.json",
+        "sha256": "308f11c5c68b80ab12fe1a4c8b694560adabfdb25d68e67bda0af1f775bda20d"
+      }
+    },
+    {
+      "id": "source-missing",
+      "invocation": "stream",
+      "role": "feature",
+      "feature": "source.scalar",
+      "argv": [],
+      "source": {
+        "path": "cases/source-missing.sh",
+        "sha256": "3a7e585225f1b0858e49d7c112001d1468b8bf2771202dcf0f62de29b89f3e41"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "presence",
+      "expectation": {
+        "path": "expected/source-missing.json",
+        "sha256": "4bcb4724bae269ab6593dbab594a1e6ed5ff70a9a48d212b338112567dacbbd8"
+      }
     }
   ]
 }

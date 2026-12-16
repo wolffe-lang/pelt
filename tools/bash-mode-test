@@ -15,7 +15,8 @@ import termios
 import time
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from lib_bash_replay import replay
+from lib_bash_oracle import checked_path
+from lib_bash_replay import DATA as REPLAY_DATA, load as load_replay, replay, replay_case
 import lib_session
 
 FLAG = "--bash-subset=bash-core-1"
@@ -274,10 +275,28 @@ def posix_preserved(r):
                 and b"not found" in p.stderr and p.stderr.count(b"\n") == 1)
 
 
+def symlinked_scratch(r):
+    actual = r.root / "actual-scratch"
+    actual.mkdir()
+    alias = r.root / "linked-scratch"
+    alias.symlink_to(actual, target_is_directory=True)
+    stage = load_replay(REPLAY_DATA / "stage.json")
+    case = next((case for case in stage["cases"] if case["id"] == "source-pathname-args"), None)
+    if case is None:
+        r.check("source fixture has a recorded row", False)
+        return
+    expected = load_replay(checked_path(REPLAY_DATA, case["expectation"]))
+    problem = replay_case(r.pelt, case, expected, scratch=alias)
+    if problem:
+        print(f"  linked scratch: {problem}", flush=True)
+    r.check("source fixture under linked scratch", not problem)
+
+
 ROWS = (("mode-explicit", explicit), ("mode-script-stream", script_stream), ("mode-conflict", conflict),
         ("mode-sh-lock", sh_lock), ("mode-no-shebang-switch", no_shebang_switch),
         ("mode-child-context", child_context), ("mode-friendly-independent", friendly_independent),
-        ("mode-unknown-subset", unknown_subset), ("mode-posix-preserved", posix_preserved))
+        ("mode-unknown-subset", unknown_subset), ("mode-posix-preserved", posix_preserved),
+        ("mode-linked-scratch", symlinked_scratch))
 
 
 def main():
@@ -293,7 +312,7 @@ def main():
             print(f"CASE {name}", flush=True)
             try:
                 test(row)
-            except (OSError, termios.error, subprocess.TimeoutExpired) as error:
+            except (OSError, ValueError, termios.error, subprocess.TimeoutExpired) as error:
                 row.errors.append(str(error))
             if row.errors:
                 failed = True

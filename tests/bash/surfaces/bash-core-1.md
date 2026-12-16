@@ -38,6 +38,7 @@ The manifest holds exactly these entries, once each. A change that adds, removes
 |---|---|---|
 | `local.scalar-scope` | Scalar local NAME=VALUE with dynamic scope and restore on return | implemented |
 | `local.bare-default` | Bare local NAME as default bash records it, in the selected surface only | implemented |
+| `source.scalar` | Execute a file in the current shell, including its arguments, search and return status | planned |
 | `array.indexed` | Sparse indexed arrays: element and compound assignment, holes, scalar promotion, element zero | planned |
 | `array.associative` | Associative arrays with string keys, no empty key, kind errors, scope | planned |
 | `array.subscript-arith` | Arithmetic inside subscripts and slice offsets: side effects, radix, errors | planned |

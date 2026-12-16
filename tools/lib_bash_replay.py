@@ -29,8 +29,8 @@ def load(path):
     return json.loads(path.read_text(encoding="utf-8"))
 
 
-def replay_case(binary, case, expected, *, flag=FLAG, as_sh=False, loader=None):
-    with tempfile.TemporaryDirectory(prefix="pelt-bash-replay-") as tmp:
+def replay_case(binary, case, expected, *, flag=FLAG, as_sh=False, loader=None, scratch=None):
+    with tempfile.TemporaryDirectory(prefix="pelt-bash-replay-", dir=scratch) as tmp:
         root = Path(tmp)
         home, work = root / "home", root / "work"
         home.mkdir(mode=0o700)
