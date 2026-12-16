@@ -41,6 +41,7 @@ REQUIRED = [
     "expand.brace-list",
     "arith.command",
     "arith.for",
+    "arith.operators",
 ]
 
 REGEX_FEATURES = ("conditional.regex", "special.bash-rematch")
