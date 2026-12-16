@@ -846,6 +846,106 @@
         "path": "expected/arith-bases-invalid.json",
         "sha256": "40b3365fe12eda490b61c86fb6b51a64ea4578da348b48808fdc7fded8bb0018"
       }
+    },
+    {
+      "id": "conditional-basic",
+      "invocation": "script",
+      "role": "feature",
+      "feature": "conditional.basic",
+      "argv": [],
+      "source": {
+        "path": "cases/conditional-basic.sh",
+        "sha256": "529a233ffcc0de054f96483ad16c6b247a279f37f7001e362e09ef4f62ca1edb"
+      },
+      "fixtures": {
+        "witness.txt": {
+          "path": "fixtures/b4-conditional-file.txt",
+          "sha256": "d9257cbd4cfe1e7298904a8703f84b941e8c9c0cb7cbfb70684a693aef40ab58"
+        }
+      },
+      "effects": [],
+      "stderr": "bytes",
+      "expectation": {
+        "path": "expected/conditional-basic.json",
+        "sha256": "c96623603aed533e87c2b5462fd4a9d919aa39347ae1cd5f0636b14d363e8050"
+      }
+    },
+    {
+      "id": "conditional-nosplit",
+      "invocation": "command",
+      "role": "feature",
+      "feature": "conditional.nosplit",
+      "argv": [],
+      "source": {
+        "path": "cases/conditional-nosplit.sh",
+        "sha256": "5bd8f465b542194cadb63b6f55a4d7090467e0e0592061e7f2dea17cee8f192b"
+      },
+      "fixtures": {
+        "witness.txt": {
+          "path": "fixtures/b4-conditional-file.txt",
+          "sha256": "d9257cbd4cfe1e7298904a8703f84b941e8c9c0cb7cbfb70684a693aef40ab58"
+        }
+      },
+      "effects": [],
+      "stderr": "bytes",
+      "expectation": {
+        "path": "expected/conditional-nosplit.json",
+        "sha256": "849e4c005b24c92250c84f2c1a39d53301d0e2121d98496ecee9c4f8ffce65eb"
+      }
+    },
+    {
+      "id": "conditional-pattern",
+      "invocation": "script",
+      "role": "feature",
+      "feature": "conditional.pattern",
+      "argv": [],
+      "source": {
+        "path": "cases/conditional-pattern.sh",
+        "sha256": "3b8171bcd0f3e8f58a0c7ccd5408f6e6d620e92b37c2d0cddb80ced15a8f6b94"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "bytes",
+      "expectation": {
+        "path": "expected/conditional-pattern.json",
+        "sha256": "266b1be10eb530ec832f871965ceec1d63f559ff69d2ecb6cf655d989e32f18f"
+      }
+    },
+    {
+      "id": "conditional-boolean",
+      "invocation": "stream",
+      "role": "feature",
+      "feature": "conditional.boolean",
+      "argv": [],
+      "source": {
+        "path": "cases/conditional-boolean.sh",
+        "sha256": "9aa5a67d8f85cdf492e24f5b479d16c25f51013d8427744d512e34e5fa285a6a"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "bytes",
+      "expectation": {
+        "path": "expected/conditional-boolean.json",
+        "sha256": "37ca39a66f752a3e233b0c63e24be557106a69eaf6fde6a22fc4da9c8dff952a"
+      }
+    },
+    {
+      "id": "conditional-scalar-arith",
+      "invocation": "command",
+      "role": "feature",
+      "feature": "conditional.scalar-arithmetic",
+      "argv": [],
+      "source": {
+        "path": "cases/conditional-scalar-arith.sh",
+        "sha256": "fe55bff1ebf24ccfc9cc2988125c704f9d755f345fca7e3da7e71592d5811fbb"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "bytes",
+      "expectation": {
+        "path": "expected/conditional-scalar-arith.json",
+        "sha256": "e31f139a236bc591c7d76fb3b61f0ba3607bfe5489bbb1e734c8f93a9c9a0269"
+      }
     }
   ]
 }

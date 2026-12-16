@@ -43,6 +43,7 @@ REQUIRED = [
     "arith.for",
     "arith.operators",
     "arith.bases",
+    "conditional.scalar-arithmetic",
 ]
 
 REGEX_FEATURES = ("conditional.regex", "special.bash-rematch")
