@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "id": "oracle-harness",
+  "id": "b3-scalar-recording",
   "surface": "bash-core-1",
   "cases": [
     {
@@ -82,6 +82,182 @@
       "effects": [
         "result"
       ],
+      "stderr": "bytes"
+    },
+    {
+      "id": "herestring-bytes",
+      "invocation": "script",
+      "role": "feature",
+      "feature": "redir.here-string",
+      "argv": [],
+      "source": {
+        "path": "cases/herestring-bytes.sh",
+        "sha256": "a9fc5a4f7f3c60f3ccde124f35c29307163a4de7007bc1a12dfb817dc1ab7496"
+      },
+      "fixtures": {
+        "visible.txt": {
+          "path": "fixtures/b3-glob-match.txt",
+          "sha256": "71d05ab5f1f7183e5190658e24ecfea45ba36354a0f8b44635e9fb027b339c2a"
+        }
+      },
+      "effects": [],
+      "stderr": "bytes"
+    },
+    {
+      "id": "herestring-redirections",
+      "invocation": "stream",
+      "role": "feature",
+      "feature": "redir.here-string",
+      "argv": [],
+      "source": {
+        "path": "cases/herestring-redirections.sh",
+        "sha256": "2fffe4d13fc8778b763e799346dee4eb1ef1f0ff8c93e7e41e19a98c5af2f4f0"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "bytes"
+    },
+    {
+      "id": "replace-scalar-patterns",
+      "invocation": "script",
+      "role": "feature",
+      "feature": "expand.scalar-replacement",
+      "argv": [],
+      "source": {
+        "path": "cases/replace-scalar-patterns.sh",
+        "sha256": "fa87e26f3f1dfb4f597431632089ccb1966709b36fa8cd80bb5eb660200fe82a"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "bytes"
+    },
+    {
+      "id": "replace-scalar-ampersand",
+      "invocation": "command",
+      "role": "feature",
+      "feature": "expand.scalar-replacement",
+      "argv": [],
+      "source": {
+        "path": "cases/replace-scalar-ampersand.sh",
+        "sha256": "ff9674012e096448d0f576299619291dbf1e7e0ad6d83ac4e32d8dadeb829af9"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "bytes"
+    },
+    {
+      "id": "replace-scalar-pattern-quoting",
+      "invocation": "stream",
+      "role": "feature",
+      "feature": "expand.scalar-replacement",
+      "argv": [],
+      "source": {
+        "path": "cases/replace-scalar-pattern-quoting.sh",
+        "sha256": "57a311e4a184f6f01ed0e2f3f070e69c150fed101f84eb1d1ac83d742907eafd"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "bytes"
+    },
+    {
+      "id": "indirect-scalar",
+      "invocation": "script",
+      "role": "feature",
+      "feature": "expand.scalar-indirection",
+      "argv": [
+        "first",
+        "second"
+      ],
+      "source": {
+        "path": "cases/indirect-scalar.sh",
+        "sha256": "b988a679ad873d1b87484d0adffabea66cb86d892c482361c40cbc903fb4839d"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "bytes"
+    },
+    {
+      "id": "indirect-invalid",
+      "invocation": "command",
+      "role": "feature",
+      "feature": "expand.scalar-indirection",
+      "argv": [],
+      "source": {
+        "path": "cases/indirect-invalid.sh",
+        "sha256": "2f9f295c474f021ef72867556759f27d0fb862922db6e81330e6e2eadb8e15e0"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "presence"
+    },
+    {
+      "id": "printf-q-shell-words",
+      "invocation": "script",
+      "role": "feature",
+      "feature": "printf.shell-quote",
+      "argv": [],
+      "source": {
+        "path": "cases/printf-q-shell-words.sh",
+        "sha256": "308e76066d39ad23d919fc2705ff3665f023739145e99ac09988d5d96ec12f1d"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "bytes"
+    },
+    {
+      "id": "printf-q-control-bytes",
+      "invocation": "stream",
+      "role": "feature",
+      "feature": "printf.shell-quote",
+      "argv": [],
+      "source": {
+        "path": "cases/printf-q-control-bytes.sh",
+        "sha256": "b5a27836b102db058d5671af0df5f06652331a35d156bfc584eeade1fc3f8cf0"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "bytes"
+    },
+    {
+      "id": "braces-list-order",
+      "invocation": "script",
+      "role": "feature",
+      "feature": "expand.brace-list",
+      "argv": [],
+      "source": {
+        "path": "cases/braces-list-order.sh",
+        "sha256": "7218c8031ddc47144332fdc52f2972f8a32c30b17e7624f2c3ba7d0c9e6da1a7"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "bytes"
+    },
+    {
+      "id": "braces-list-quoting",
+      "invocation": "command",
+      "role": "feature",
+      "feature": "expand.brace-list",
+      "argv": [],
+      "source": {
+        "path": "cases/braces-list-quoting.sh",
+        "sha256": "565c61c3e60d5e703ff5f2dafef66cd2d1ebb6ca19f821036e666aad45eec8a9"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "bytes"
+    },
+    {
+      "id": "braces-expansion-order",
+      "invocation": "stream",
+      "role": "feature",
+      "feature": "expand.brace-list",
+      "argv": [],
+      "source": {
+        "path": "cases/braces-expansion-order.sh",
+        "sha256": "675f0d741aaa9b75b752db9241dccddb8fe61b9f43a41d39aabd0f751967c44c"
+      },
+      "fixtures": {},
+      "effects": [],
       "stderr": "bytes"
     }
   ]

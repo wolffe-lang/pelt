@@ -24,7 +24,10 @@
     "local",
     "array",
     "conditional",
-    "procsub"
+    "procsub",
+    "redirection",
+    "expansion",
+    "builtins"
   ],
   "prerequisites": [
     {
@@ -81,6 +84,63 @@
         "local-bare",
         "local-nounset-readonly",
         "local-posix-kept"
+      ],
+      "evidence": []
+    },
+    {
+      "id": "redir.here-string",
+      "family": "redirection",
+      "summary": "Here strings supply one unsplit expansion followed by a newline on the selected descriptor",
+      "status": "planned",
+      "rows": [
+        "herestring-bytes",
+        "herestring-redirections"
+      ],
+      "evidence": []
+    },
+    {
+      "id": "expand.scalar-replacement",
+      "family": "expansion",
+      "summary": "Replace matched text in a scalar, including first, global, anchored and quoted replacement forms",
+      "status": "planned",
+      "rows": [
+        "replace-scalar-patterns",
+        "replace-scalar-ampersand",
+        "replace-scalar-pattern-quoting"
+      ],
+      "evidence": []
+    },
+    {
+      "id": "expand.scalar-indirection",
+      "family": "expansion",
+      "summary": "Use the value of a scalar as the name of a scalar or positional parameter",
+      "status": "planned",
+      "rows": [
+        "indirect-scalar",
+        "indirect-invalid"
+      ],
+      "evidence": []
+    },
+    {
+      "id": "printf.shell-quote",
+      "family": "builtins",
+      "summary": "Bash printf percent-q quotes a scalar so that it can be read back as one shell word",
+      "status": "planned",
+      "rows": [
+        "printf-q-shell-words",
+        "printf-q-control-bytes"
+      ],
+      "evidence": []
+    },
+    {
+      "id": "expand.brace-list",
+      "family": "expansion",
+      "summary": "Expand comma-list braces in ordinary words, including nested lists, while preserving quoted or escaped braces",
+      "status": "planned",
+      "rows": [
+        "braces-list-order",
+        "braces-list-quoting",
+        "braces-expansion-order"
       ],
       "evidence": []
     },
