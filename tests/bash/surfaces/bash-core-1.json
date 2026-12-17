@@ -553,6 +553,23 @@
       ]
     },
     {
+      "id": "array.implicit-declaration",
+      "family": "array",
+      "summary": "Infer indexed bindings from local and declare compound assignments without -a",
+      "status": "planned",
+      "rows": [
+        "array-local-infer",
+        "array-local-mixed",
+        "array-local-infer-outer",
+        "array-declare-infer-global",
+        "array-declare-infer-function",
+        "array-infer-words",
+        "array-infer-restore",
+        "array-infer-errors"
+      ],
+      "evidence": []
+    },
+    {
       "id": "array.associative",
       "family": "array",
       "summary": "Associative arrays with string keys, no empty key, kind errors, scope",

@@ -55,6 +55,7 @@ REQUIRED = [
     "array.indexed-readonly",
     "array.indexed-export",
     "array.indexed-list-guards",
+    "array.implicit-declaration",
     "conditional.scalar-arithmetic",
     "procsub.status",
     "procsub.mapfile",

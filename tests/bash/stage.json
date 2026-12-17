@@ -2386,6 +2386,159 @@
         "path": "expected/array-guard-version.json",
         "sha256": "b7c6ee18a9c18b72095254aac455d715603c1c4a02bfb1e41cc6753700019815"
       }
+    },
+    {
+      "id": "array-local-infer",
+      "role": "feature",
+      "feature": "array.implicit-declaration",
+      "invocation": "script",
+      "argv": [],
+      "source": {
+        "path": "cases/array-local-infer.sh",
+        "sha256": "409698cd8b62a1de2099e58f3fac141a024e94a2b937f5f9cd90730934861e9f"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "bytes",
+      "expectation": {
+        "path": "expected/array-local-infer.json",
+        "sha256": "2edb4c5ee5b0da66bebf1b723c4a8a623387d5b1163a7e03ca818ac2080f2835"
+      }
+    },
+    {
+      "id": "array-local-mixed",
+      "role": "feature",
+      "feature": "array.implicit-declaration",
+      "invocation": "command",
+      "argv": [],
+      "source": {
+        "path": "cases/array-local-mixed.sh",
+        "sha256": "57948abebbbe32cd394db8a5a17753c36605054133d40d0166e7ffb797d462cf"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "bytes",
+      "expectation": {
+        "path": "expected/array-local-mixed.json",
+        "sha256": "44cff085ca338a3866cbb05178277fb3988820ea7bb6beb26c0ecfcebbfae289"
+      }
+    },
+    {
+      "id": "array-local-infer-outer",
+      "role": "feature",
+      "feature": "array.implicit-declaration",
+      "invocation": "script",
+      "argv": [],
+      "source": {
+        "path": "cases/array-local-infer-outer.sh",
+        "sha256": "4c43d9f1d6bbb522ff300ad8950d5d9d3ad1242ba74f51bc290337036729c97c"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "bytes",
+      "expectation": {
+        "path": "expected/array-local-infer-outer.json",
+        "sha256": "abc6bd3dae513a2be94f2174f84ed5c58b184575ee166663389cafb52aad6f18"
+      }
+    },
+    {
+      "id": "array-declare-infer-global",
+      "role": "feature",
+      "feature": "array.implicit-declaration",
+      "invocation": "script",
+      "argv": [],
+      "source": {
+        "path": "cases/array-declare-infer-global.sh",
+        "sha256": "3194b81a6b7a233e408449f82e4c0f55214a016713b9cfab47299eab7f89e37d"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "bytes",
+      "expectation": {
+        "path": "expected/array-declare-infer-global.json",
+        "sha256": "818482ad5e653ab0439ec43246269e1d8db7937dff3b084c0eda5a9d4d269692"
+      }
+    },
+    {
+      "id": "array-declare-infer-function",
+      "role": "feature",
+      "feature": "array.implicit-declaration",
+      "invocation": "script",
+      "argv": [],
+      "source": {
+        "path": "cases/array-declare-infer-function.sh",
+        "sha256": "af16df672f86284979a21ea72a070cb817bfea1cc5af7cf964528d8525b28298"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "bytes",
+      "expectation": {
+        "path": "expected/array-declare-infer-function.json",
+        "sha256": "3e9f1ba9c952a6b0f0f6ae4a47e0095a7bb34742a269ed088702c325dbe822e6"
+      }
+    },
+    {
+      "id": "array-infer-words",
+      "role": "feature",
+      "feature": "array.implicit-declaration",
+      "invocation": "script",
+      "argv": [],
+      "source": {
+        "path": "cases/array-infer-words.sh",
+        "sha256": "b56fea4a57a9f2ba9d90d872535a9d8a4532a97e4fd8184d36d7d3c073bfc154"
+      },
+      "fixtures": {
+        "f1": {
+          "path": "fixtures/b3-glob-match.txt",
+          "sha256": "71d05ab5f1f7183e5190658e24ecfea45ba36354a0f8b44635e9fb027b339c2a"
+        },
+        "f2": {
+          "path": "fixtures/b3-glob-match.txt",
+          "sha256": "71d05ab5f1f7183e5190658e24ecfea45ba36354a0f8b44635e9fb027b339c2a"
+        }
+      },
+      "effects": [],
+      "stderr": "bytes",
+      "expectation": {
+        "path": "expected/array-infer-words.json",
+        "sha256": "94370a5cb2806cb8a42f57572a4aacad4c8516cb686994a9d373af6a64e8f8a1"
+      }
+    },
+    {
+      "id": "array-infer-restore",
+      "role": "feature",
+      "feature": "array.implicit-declaration",
+      "invocation": "stream",
+      "argv": [],
+      "source": {
+        "path": "cases/array-infer-restore.sh",
+        "sha256": "d58bc3ed81b312c75a2c07ef2658e1a25c31216b711aa77637c3f50789c5b005"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "bytes",
+      "expectation": {
+        "path": "expected/array-infer-restore.json",
+        "sha256": "bc3bf6ae93c0f1b84d30bee3c374da331511169b1e0b0fd61e003a1e5a26a023"
+      }
+    },
+    {
+      "id": "array-infer-errors",
+      "role": "feature",
+      "feature": "array.implicit-declaration",
+      "invocation": "script",
+      "argv": [],
+      "source": {
+        "path": "cases/array-infer-errors.sh",
+        "sha256": "ec5bc04e76da91d6a9fd3b016e92ce7d4c2c60a04a3ed268d2c53d5783d3c8fe"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "presence",
+      "expectation": {
+        "path": "expected/array-infer-errors.json",
+        "sha256": "83c72c384b8fd08994fe3474fd701d42341c215c11f27c3db7833a5b5e45251a"
+      }
     }
   ]
 }
