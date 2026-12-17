@@ -1487,6 +1487,7 @@ fn read_indexed(mut sh: Sh, name: str, source: int, delim: int, raw: bool) -> in
         return 1
     }
     indexed_clear(mut sh, name)
+    if how != 0 { return 1 }
     var at = 0
     var key = 0
     while at < enc.len {
