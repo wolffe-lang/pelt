@@ -42,7 +42,7 @@ BASH_PROBE = ('printf "%s\\n" "$BASH_VERSION"; if shopt -oq posix; then echo pos
               'umask; pwd; id -u; id -G')
 WRITE_PROBE = ('for d in / /tmp /var/tmp /run /etc /usr/bin /repo /fixtures /harness /opt/pelt /dev; do '
                'if : 2>/dev/null >"$d/.w"; then echo "writable $d"; rm -f "$d/.w"; else echo "refused $d"; fi; done; '
-               'for d in /sandbox/home /sandbox/tmp /out; do : >"$d/.w" && rm "$d/.w" && echo "scratch $d"; done; '
+               'for d in /sandbox/home /sandbox/tmp /out /repo/target; do : >"$d/.w" && rm "$d/.w" && echo "scratch $d"; done; '
                'cc --version >/dev/null 2>&1; echo "masked status $?"')
 PLANTS = {
     # script: the verdict the planted candidate must get against good.sh
@@ -87,7 +87,10 @@ class Engine:
 
     def argv(self, repo, limits, action, spec):
         size = '%dm' % limits['scratch_mib']
-        tmpfs = 'rw,noexec,nosuid,nodev,size=%s,mode=0755,uid=1000,gid=1000' % size
+        # Podman 4.9's tmpfs options are rw/ro, exec, suid, dev, size, mode,
+        # tmpcopyup, noswap (rootful only) and U: no uid or gid, so the
+        # scratch is sticky and world-writable, as a /tmp is.
+        tmpfs = 'rw,noexec,nosuid,nodev,size=%s,mode=1777' % size
         memory = '%dm' % limits['memory_mib']
         fsize = limits['scratch_mib'] * MIB
         argv = ['taskset', '-c', str(self.cpu), 'podman', 'run', '--rm', '--pull=never', '--init',
@@ -149,7 +152,8 @@ def check_before(record, spec):
 
 def probe_spec(spec, children):
     limits = spec['limits']['default']
-    base = case_spec({'id': 'probe', 'argv': ['/dev/null'], 'env': {}, 'repo': 'probe'}, 'bash', limits)
+    # den's tree, so that all four scratch mounts (its target/ too) are read back
+    base = case_spec({'id': 'probe', 'argv': ['/dev/null'], 'env': {}, 'repo': 'wolffe-lang/den'}, 'bash', limits)
     return dict(base, masked=spec['image']['masked'], packages=sorted(spec['image']['packages']),
                 programs=list(PROGRAMS), children=children)
 
@@ -165,7 +169,7 @@ def probe(engine, spec, with_pelt):
 
     def attempt():
         try:
-            return engine.run('wolf-lang', limits, 'probe', pspec)
+            return engine.run('den', limits, 'probe', pspec)
         except ValueError as error:
             if 'cgroup' not in str(error) or not engine.cgroup_cpu:
                 raise
@@ -173,7 +177,7 @@ def probe(engine, spec, with_pelt):
             # the same one CPU by affinity alone, and say so in the record.
             log('NOTE cpu controller unavailable; one CPU by affinity only:', str(error)[-300:])
             engine.cgroup_cpu = False
-            return engine.run('wolf-lang', limits, 'probe', pspec)
+            return engine.run('den', limits, 'probe', pspec)
     if not engine.masks:
         # Discover what to cover, in the same container shape, before covering it.
         found = attempt()
@@ -182,9 +186,10 @@ def probe(engine, spec, with_pelt):
     report = attempt()
     report['cpu_mode'] = 'cgroup+affinity' if engine.cgroup_cpu else 'affinity'
     report['masks'] = engine.masks
-    failures = []
+    failures, checked = [], []
 
     def check(ok, what):
+        checked.append(what)
         log(('PASS ' if ok else 'FAIL ') + 'probe ' + what)
         if not ok:
             failures.append(what)
@@ -204,11 +209,13 @@ def probe(engine, spec, with_pelt):
     mounts = {m['target']: m for m in report['mounts']}
     for target in ('/', '/repo', '/fixtures', '/harness', '/opt/pelt'):
         check(target in mounts and 'ro' in mounts[target]['options'].split(','), 'read-only ' + target)
-    for target in SCRATCH:
+    for target in SCRATCH + ('/repo/target',):
         m = mounts.get(target, {'options': '', 'fstype': '', 'super': ''})
-        opts = m['options'].split(',')
+        opts, sb = m['options'].split(','), m['super'].split(',')
+        root = report['scratch_roots'].get(target, {})
         check(m['fstype'] == 'tmpfs' and {'rw', 'noexec', 'nosuid', 'nodev'} <= set(opts)
-              and 'size=%dk' % (limits['scratch_mib'] * 1024) in m['super'].split(','), 'bounded scratch ' + target)
+              and 'size=%dk' % (limits['scratch_mib'] * 1024) in sb and 'mode=1777' in sb
+              and root == {'uid': 0, 'gid': 0, 'mode': '1777'}, 'bounded scratch ' + target)
     check(report['packages'] == spec['image']['packages'], 'pinned packages')
     check(report['programs']['bash'] == spec['image']['bash_sha256'], 'pinned bash executable')
     check(all(v['size'] == 0 and not v['executable'] for v in report['masked_present'].values())
@@ -223,7 +230,7 @@ def probe(engine, spec, with_pelt):
     lines = bytes.fromhex(write_child['out']).decode().splitlines()
     want = (['refused ' + d for d in ('/', '/tmp', '/var/tmp', '/run', '/etc', '/usr/bin', '/repo', '/fixtures',
                                       '/harness', '/opt/pelt', '/dev')]
-            + ['scratch ' + d for d in SCRATCH] + ['masked status 126'])
+            + ['scratch ' + d for d in SCRATCH + ('/repo/target',)] + ['masked status 126'])
     check(lines == want, 'read-only tree, writable scratch, covered compiler refused')
     for child in report['child']:
         check(child['error'] is None and child['before'] == {'files': {}, 'dirs': {}} and not child['files'], 'child left no files')
@@ -233,7 +240,7 @@ def probe(engine, spec, with_pelt):
         check(report['pelt'] == hashlib.sha256((engine.pelt / 'pelt').read_bytes()).hexdigest(), 'the built pelt is the one mounted')
     name = 'probe-pelt.json' if with_pelt else 'probe.json'
     (engine.out / name).write_text(json.dumps(report, indent=1, sort_keys=True) + '\n')
-    log('END probe%s checks=%d failed=%d' % ('-pelt' if with_pelt else '', len(failures) + 0, len(failures)))
+    log('END probe%s checks=%d failed=%d' % ('-pelt' if with_pelt else '', len(checked), len(failures)))
     return failures
 
 
@@ -361,6 +368,25 @@ def selftest():
                  '/stage/fixtures:/fixtures:ro', '/pelt:/opt/pelt:ro', '/e:/usr/bin/gcc:ro', '--pull=never', '--init'):
         require(flag in argv, 'missing isolation flag ' + flag)
     require(argv[:3] == ['taskset', '-c', '0'] and argv.count('--tmpfs') == 4, 'affinity and scratch mounts')
+    # Every option is one Podman 4.9 documents (ubuntu-24.04 ships 4.9.3):
+    # its mount-option parser takes no uid= or gid= on a tmpfs.
+    tmpfs_options = {'rw', 'noexec', 'nosuid', 'nodev', 'size=64m', 'mode=1777'}
+    flags = {'--rm', '--pull=never', '--init', '--network=none', '--read-only', '--read-only-tmpfs=false',
+             '--cap-drop=all', '--security-opt=no-new-privileges', '--user=1000:1000', '--hostname=entry-check',
+             '--memory=512m', '--memory-swap=512m', '--pids-limit=64', '--ulimit=fsize=67108864:67108864',
+             '--timeout=50', '--cpus=1', '--workdir=/repo', '--entrypoint=/usr/bin/python3'}
+    require(argv[3:5] == ['podman', 'run'], 'podman run')
+    k = 5
+    while argv[k] != engine.image:
+        if argv[k] in ('--tmpfs', '-v'):
+            target, options = argv[k + 1].split(':', 1)[-1].rsplit(':', 1) if argv[k] == '-v' else argv[k + 1].split(':', 1)
+            allowed = {'ro'} if argv[k] == '-v' else tmpfs_options
+            require(set(options.split(',')) <= allowed and (argv[k] == '-v' or set(options.split(',')) == allowed),
+                    'mount options outside the documented set: ' + argv[k + 1])
+            k += 2
+            continue
+        require(argv[k] in flags, 'undocumented or unexpected flag ' + argv[k])
+        k += 1
     for name in ('/repo', '/fixtures', '/harness', '/opt/pelt'):
         require(sum(a.endswith(':' + name + ':ro') for a in argv) == 1, 'one read-only mount for ' + name)
     require(not any('docker.sock' in a or '.git' in a or 'HOME' in a for a in argv[:-1]), 'no host secrets')
