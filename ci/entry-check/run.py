@@ -348,8 +348,10 @@ def batch(engine, spec, proof):
     summary['observations'] = 2 * len(order) + 2 * len(ready)
     (engine.out / 'summary.json').write_text(json.dumps(summary, indent=1, sort_keys=True) + '\n')
     log('END pelt-stage rows=%d observations=%d' % (len(ready), 2 * len(ready)))
-    log('PREDICTION positive or fixture rows identical: %d (predicted at least 10)' % len(summary['positive_or_fixture_identical']))
-    log('PREDICTION challenge rows different: %d (predicted at least 2, 007 and 012 among them): %s'
+    # At the BASH_SOURCE head: every row batch 1 found identical stays so, the
+    # four help rows and kernel-out match, and 007 alone still differs.
+    log('PREDICTION positive or fixture rows identical: %d (predicted 12, all of them)' % len(summary['positive_or_fixture_identical']))
+    log('PREDICTION challenge rows different: %d (predicted 1, 007 alone): %s'
         % (len(summary['challenge_different']), ' '.join(summary['challenge_different'])))
     return summary
 
