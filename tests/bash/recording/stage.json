@@ -1,0 +1,550 @@
+{
+ "schema": 1,
+ "id": "bash-source-recording",
+ "surface": "bash-core-1",
+ "cases": [
+  {
+   "id": "smoke-script",
+   "invocation": "script",
+   "role": "harness",
+   "argv": [
+    "",
+    "two words"
+   ],
+   "source": {
+    "path": "cases/harness-smoke.sh",
+    "sha256": "b86c7a2273c6659946b7dd7eaa284d53214d1fa2b5e7b93b768bc526a0378f58"
+   },
+   "fixtures": {
+    "input.txt": {
+     "path": "fixtures/input.txt",
+     "sha256": "3f8dd593e3ec71a271aa5ffac1d6951c2fa3e2e053cee622fe1f717e8e627f09"
+    }
+   },
+   "expectation": {
+    "path": "expected/harness-smoke.json",
+    "sha256": "20fe7eda02b46dd70efd6614cc98b114d36cac48129827725598cba57a8496ea"
+   },
+   "effects": [
+    "result"
+   ],
+   "stderr": "bytes"
+  },
+  {
+   "id": "smoke-command",
+   "invocation": "command",
+   "role": "harness",
+   "argv": [
+    "",
+    "two words"
+   ],
+   "source": {
+    "path": "cases/harness-smoke.sh",
+    "sha256": "b86c7a2273c6659946b7dd7eaa284d53214d1fa2b5e7b93b768bc526a0378f58"
+   },
+   "fixtures": {
+    "input.txt": {
+     "path": "fixtures/input.txt",
+     "sha256": "3f8dd593e3ec71a271aa5ffac1d6951c2fa3e2e053cee622fe1f717e8e627f09"
+    }
+   },
+   "expectation": {
+    "path": "expected/harness-smoke.json",
+    "sha256": "20fe7eda02b46dd70efd6614cc98b114d36cac48129827725598cba57a8496ea"
+   },
+   "effects": [
+    "result"
+   ],
+   "stderr": "bytes"
+  },
+  {
+   "id": "smoke-stream",
+   "invocation": "stream",
+   "role": "harness",
+   "argv": [
+    "",
+    "two words"
+   ],
+   "source": {
+    "path": "cases/harness-smoke.sh",
+    "sha256": "b86c7a2273c6659946b7dd7eaa284d53214d1fa2b5e7b93b768bc526a0378f58"
+   },
+   "fixtures": {
+    "input.txt": {
+     "path": "fixtures/input.txt",
+     "sha256": "3f8dd593e3ec71a271aa5ffac1d6951c2fa3e2e053cee622fe1f717e8e627f09"
+    }
+   },
+   "expectation": {
+    "path": "expected/harness-smoke.json",
+    "sha256": "20fe7eda02b46dd70efd6614cc98b114d36cac48129827725598cba57a8496ea"
+   },
+   "effects": [
+    "result"
+   ],
+   "stderr": "bytes"
+  },
+  {
+   "id": "source-stack-command",
+   "invocation": "command",
+   "role": "feature",
+   "feature": "special.bash-source",
+   "argv": [],
+   "source": {
+    "path": "cases/source-stack-command.sh",
+    "sha256": "3a984250ef87c2b80e7f9fdd755a551bc476fe43426a10e36f335576780aeaf5"
+   },
+   "fixtures": {},
+   "effects": [],
+   "stderr": "bytes"
+  },
+  {
+   "id": "source-stack-stream",
+   "invocation": "stream",
+   "role": "feature",
+   "feature": "special.bash-source",
+   "argv": [],
+   "source": {
+    "path": "cases/source-stack-stream.sh",
+    "sha256": "3a984250ef87c2b80e7f9fdd755a551bc476fe43426a10e36f335576780aeaf5"
+   },
+   "fixtures": {},
+   "effects": [],
+   "stderr": "bytes"
+  },
+  {
+   "id": "source-stack-i-pipe",
+   "invocation": "i-pipe",
+   "role": "feature",
+   "feature": "special.bash-source",
+   "argv": [],
+   "source": {
+    "path": "cases/source-stack-i-pipe.sh",
+    "sha256": "b17d7b85b1ef86c49e71c7fad1188fce6c8c049287aa379cc3e333fd0763510c"
+   },
+   "fixtures": {},
+   "effects": [],
+   "stderr": "not-compared"
+  },
+  {
+   "id": "source-stack-script",
+   "invocation": "script",
+   "role": "feature",
+   "feature": "special.bash-source",
+   "argv": [],
+   "source": {
+    "path": "cases/source-stack-script.sh",
+    "sha256": "05fbd3dd73bfca06bbfc9b762816b33fc74d2f88813cb42c54295e3664708b85"
+   },
+   "fixtures": {},
+   "effects": [],
+   "stderr": "bytes"
+  },
+  {
+   "id": "source-stack-eval",
+   "invocation": "script",
+   "role": "feature",
+   "feature": "special.bash-source",
+   "argv": [],
+   "source": {
+    "path": "cases/source-stack-eval.sh",
+    "sha256": "5d8e6f97fc970d8aea21fd265fda7caadcf9cb7114d7aa1bc5f91223c0492ab5"
+   },
+   "fixtures": {},
+   "effects": [],
+   "stderr": "bytes"
+  },
+  {
+   "id": "source-stack-cmdsub",
+   "invocation": "script",
+   "role": "feature",
+   "feature": "special.bash-source",
+   "argv": [],
+   "source": {
+    "path": "cases/source-stack-cmdsub.sh",
+    "sha256": "1c89635b9d26b3aa80d61b586707150e336b38de521550036d5757771da5ac13"
+   },
+   "fixtures": {},
+   "effects": [],
+   "stderr": "bytes"
+  },
+  {
+   "id": "source-stack-pax-root",
+   "invocation": "script",
+   "role": "feature",
+   "feature": "special.bash-source",
+   "argv": [],
+   "source": {
+    "path": "cases/source-stack-pax-root.sh",
+    "sha256": "91eeee3b1e87f1504954ba753d1ab5461594b1c5adc6ee21a8941784ad0964f7"
+   },
+   "fixtures": {},
+   "effects": [],
+   "stderr": "bytes"
+  },
+  {
+   "id": "source-stack-library-function",
+   "invocation": "script",
+   "role": "feature",
+   "feature": "special.bash-source",
+   "argv": [],
+   "source": {
+    "path": "cases/source-stack-library-function.sh",
+    "sha256": "6a5c2d35d0527861741fa9f000773a6c62b12cbb5cac32791d75a9c18adaa893"
+   },
+   "fixtures": {},
+   "effects": [],
+   "stderr": "bytes"
+  },
+  {
+   "id": "source-stack-library-subshell",
+   "invocation": "script",
+   "role": "feature",
+   "feature": "special.bash-source",
+   "argv": [],
+   "source": {
+    "path": "cases/source-stack-library-subshell.sh",
+    "sha256": "d1399766d9b6a7a17d834db895f9dc903bbed949010031ba986acbd22850d236"
+   },
+   "fixtures": {},
+   "effects": [],
+   "stderr": "bytes"
+  },
+  {
+   "id": "source-stack-nested",
+   "invocation": "script",
+   "role": "feature",
+   "feature": "special.bash-source",
+   "argv": [],
+   "source": {
+    "path": "cases/source-stack-nested.sh",
+    "sha256": "7fab62249ad56f28c448edf8aeacad682d16aa757a29689a6a59e9c83b864b2d"
+   },
+   "fixtures": {},
+   "effects": [],
+   "stderr": "bytes"
+  },
+  {
+   "id": "source-stack-path",
+   "invocation": "script",
+   "role": "feature",
+   "feature": "special.bash-source",
+   "argv": [],
+   "source": {
+    "path": "cases/source-stack-path.sh",
+    "sha256": "61158f0c6d4412898efc0f65eaf3372deaefb9111a53d225a9a2ac2043b60d4a"
+   },
+   "fixtures": {},
+   "effects": [],
+   "stderr": "bytes"
+  },
+  {
+   "id": "source-stack-cwd",
+   "invocation": "script",
+   "role": "feature",
+   "feature": "special.bash-source",
+   "argv": [],
+   "source": {
+    "path": "cases/source-stack-cwd.sh",
+    "sha256": "0fbd6b2f298efdac68466cf3d9a7b594adc75505487a3fe8c2acfda1822a443d"
+   },
+   "fixtures": {},
+   "effects": [],
+   "stderr": "bytes"
+  },
+  {
+   "id": "source-stack-after-return",
+   "invocation": "script",
+   "role": "feature",
+   "feature": "special.bash-source",
+   "argv": [],
+   "source": {
+    "path": "cases/source-stack-after-return.sh",
+    "sha256": "4f8b6fd05337868ed50e6d7ec5b51492857791d995bd36e7f3a9652b1898b120"
+   },
+   "fixtures": {},
+   "effects": [],
+   "stderr": "bytes"
+  },
+  {
+   "id": "source-stack-assign-scalar",
+   "invocation": "script",
+   "role": "feature",
+   "feature": "special.bash-source",
+   "argv": [],
+   "source": {
+    "path": "cases/source-stack-assign-scalar.sh",
+    "sha256": "e3efd0e298009f39bb65a7a622b52874b35de7870fbde31033bf91d722521d28"
+   },
+   "fixtures": {},
+   "effects": [],
+   "stderr": "presence"
+  },
+  {
+   "id": "source-stack-assign-element",
+   "invocation": "script",
+   "role": "feature",
+   "feature": "special.bash-source",
+   "argv": [],
+   "source": {
+    "path": "cases/source-stack-assign-element.sh",
+    "sha256": "5d376208e6fd8b6de96bf3c146271bbf57164607d64e4ab96a8b6370261bef85"
+   },
+   "fixtures": {},
+   "effects": [],
+   "stderr": "presence"
+  },
+  {
+   "id": "source-stack-assign-append",
+   "invocation": "script",
+   "role": "feature",
+   "feature": "special.bash-source",
+   "argv": [],
+   "source": {
+    "path": "cases/source-stack-assign-append.sh",
+    "sha256": "ce2becc5aa25bd9eade6687be52218d1ac1998a34ebd9bf8484ba58311b0b1bf"
+   },
+   "fixtures": {},
+   "effects": [],
+   "stderr": "presence"
+  },
+  {
+   "id": "source-stack-assign-declare",
+   "invocation": "script",
+   "role": "feature",
+   "feature": "special.bash-source",
+   "argv": [],
+   "source": {
+    "path": "cases/source-stack-assign-declare.sh",
+    "sha256": "57cd1d6478896c72eb944d1851c48772cb77a34c0639d8b7c56533c95708e4c9"
+   },
+   "fixtures": {},
+   "effects": [],
+   "stderr": "presence"
+  },
+  {
+   "id": "source-stack-assign-local",
+   "invocation": "script",
+   "role": "feature",
+   "feature": "special.bash-source",
+   "argv": [],
+   "source": {
+    "path": "cases/source-stack-assign-local.sh",
+    "sha256": "b1ea4fea4faea6f9a927f43a88f17e223912350dc988fd1a55362163c004c74b"
+   },
+   "fixtures": {},
+   "effects": [],
+   "stderr": "presence"
+  },
+  {
+   "id": "source-stack-unset",
+   "invocation": "script",
+   "role": "feature",
+   "feature": "special.bash-source",
+   "argv": [],
+   "source": {
+    "path": "cases/source-stack-unset.sh",
+    "sha256": "1ce599ac3d373764e17bffccdbd02e7f3b58737713b0a79cfe8411b6471f192f"
+   },
+   "fixtures": {},
+   "effects": [],
+   "stderr": "presence"
+  },
+  {
+   "id": "source-stack-unset-element",
+   "invocation": "script",
+   "role": "feature",
+   "feature": "special.bash-source",
+   "argv": [],
+   "source": {
+    "path": "cases/source-stack-unset-element.sh",
+    "sha256": "5bde738bf3f7f2ebb54e752f27d9438918d7e14c1b7e30e1c940eee91d8c67ec"
+   },
+   "fixtures": {},
+   "effects": [],
+   "stderr": "presence"
+  },
+  {
+   "id": "source-stack-readonly",
+   "invocation": "script",
+   "role": "feature",
+   "feature": "special.bash-source",
+   "argv": [],
+   "source": {
+    "path": "cases/source-stack-readonly.sh",
+    "sha256": "b3f747077b7fd6b841e10d7a7dcb15d2bd90fe235861fc51610277c9b853664f"
+   },
+   "fixtures": {},
+   "effects": [],
+   "stderr": "presence"
+  },
+  {
+   "id": "source-stack-declare-p",
+   "invocation": "script",
+   "role": "feature",
+   "feature": "special.bash-source",
+   "argv": [],
+   "source": {
+    "path": "cases/source-stack-declare-p.sh",
+    "sha256": "d76c1cee55ce579f78c404fbde17eb4e6c5dcc3c0b8c934b1d843ca24a548ecc"
+   },
+   "fixtures": {},
+   "effects": [],
+   "stderr": "presence"
+  },
+  {
+   "id": "source-stack-location-lib-top",
+   "invocation": "script",
+   "role": "feature",
+   "feature": "special.bash-source",
+   "argv": [],
+   "source": {
+    "path": "cases/source-stack-location-lib-top.sh",
+    "sha256": "01cc2fc464c39066b19d4859e545b7b02b5230658f04c9c800995b63eaf7b3ca"
+   },
+   "fixtures": {},
+   "effects": [],
+   "stderr": "location"
+  },
+  {
+   "id": "source-stack-location-lib-function",
+   "invocation": "script",
+   "role": "feature",
+   "feature": "special.bash-source",
+   "argv": [],
+   "source": {
+    "path": "cases/source-stack-location-lib-function.sh",
+    "sha256": "cdf957ddab21adb7335a2fc30f1813fd7ef44b37a37006c917782b40bc825945"
+   },
+   "fixtures": {},
+   "effects": [],
+   "stderr": "location"
+  },
+  {
+   "id": "source-stack-location-nested",
+   "invocation": "script",
+   "role": "feature",
+   "feature": "special.bash-source",
+   "argv": [],
+   "source": {
+    "path": "cases/source-stack-location-nested.sh",
+    "sha256": "b986ed9e967726b05f6b4a628a42ea400e9cf9271c437b551f4166445e92346d"
+   },
+   "fixtures": {},
+   "effects": [],
+   "stderr": "location"
+  },
+  {
+   "id": "source-stack-location-pax",
+   "invocation": "script",
+   "role": "feature",
+   "feature": "special.bash-source",
+   "argv": [],
+   "source": {
+    "path": "cases/source-stack-location-pax.sh",
+    "sha256": "ad3391d107cb8caeed8fcfe5cc0f22483a8500f1eb3d8999a4aed541d163a506"
+   },
+   "fixtures": {},
+   "effects": [],
+   "stderr": "location"
+  },
+  {
+   "id": "source-stack-location-syntax",
+   "invocation": "script",
+   "role": "feature",
+   "feature": "special.bash-source",
+   "argv": [],
+   "source": {
+    "path": "cases/source-stack-location-syntax.sh",
+    "sha256": "67c7e6a2786c46760649caffef9c18627c15abc7647f0eaff46e384a82fba6c3"
+   },
+   "fixtures": {},
+   "effects": [],
+   "stderr": "location"
+  },
+  {
+   "id": "source-stack-location-after-return",
+   "invocation": "script",
+   "role": "feature",
+   "feature": "special.bash-source",
+   "argv": [],
+   "source": {
+    "path": "cases/source-stack-location-after-return.sh",
+    "sha256": "fa4411181a9245dee8b5bb2847afacd8279c0ab7d255ae03a51bda594eb4d861"
+   },
+   "fixtures": {},
+   "effects": [],
+   "stderr": "location"
+  },
+  {
+   "id": "source-stack-nounset-past-end",
+   "invocation": "script",
+   "role": "feature",
+   "feature": "special.bash-source",
+   "argv": [],
+   "source": {
+    "path": "cases/source-stack-nounset-past-end.sh",
+    "sha256": "8c607d03250ab7e7165a2a657c3ed45ffbab550add9ad1e3deb2900646e85939"
+   },
+   "fixtures": {},
+   "effects": [],
+   "stderr": "location"
+  },
+  {
+   "id": "source-stack-nounset-past-end-lib",
+   "invocation": "script",
+   "role": "feature",
+   "feature": "special.bash-source",
+   "argv": [],
+   "source": {
+    "path": "cases/source-stack-nounset-past-end-lib.sh",
+    "sha256": "8fc37c06036eab56940254f0469da4603215cc7be27edf1f7214e0304ba09067"
+   },
+   "fixtures": {},
+   "effects": [],
+   "stderr": "location"
+  },
+  {
+   "id": "source-stack-funcname-library",
+   "invocation": "script",
+   "role": "feature",
+   "feature": "special.funcname",
+   "argv": [],
+   "source": {
+    "path": "cases/source-stack-funcname-library.sh",
+    "sha256": "7b58bb85389602cdd71c74f7a8d502b5f20351143be1141d7f6f3a3a70acaa0b"
+   },
+   "fixtures": {},
+   "effects": [],
+   "stderr": "presence"
+  },
+  {
+   "id": "source-stack-funcname-nested",
+   "invocation": "script",
+   "role": "feature",
+   "feature": "special.funcname",
+   "argv": [],
+   "source": {
+    "path": "cases/source-stack-funcname-nested.sh",
+    "sha256": "546741714daa1fdf88d8e03814fc6e75d5ba1aadab630f035aacdcea6ce24879"
+   },
+   "fixtures": {},
+   "effects": [],
+   "stderr": "presence"
+  },
+  {
+   "id": "source-stack-funcname-after-return",
+   "invocation": "script",
+   "role": "feature",
+   "feature": "special.funcname",
+   "argv": [],
+   "source": {
+    "path": "cases/source-stack-funcname-after-return.sh",
+    "sha256": "aa0d92061f8d5380b5b54acd0452c457d96284ae012f66264bcc726f21c61ebf"
+   },
+   "fixtures": {},
+   "effects": [],
+   "stderr": "presence"
+  }
+ ]
+}
