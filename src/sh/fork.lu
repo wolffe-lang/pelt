@@ -524,8 +524,7 @@ fn child_start(
     sh.jc_hold = false
     sh.jc_child = false
     sh.chld_owed = false
-    if sh.proc_children.len > 0 { (mut sh.proc_children).clear() }
-    sh.proc_pid = 0
+    procsub_forget_all(mut sh)
     sh.proc_node = -1
     sh.exit_warned = false
     sh.exit_warned_prev = false

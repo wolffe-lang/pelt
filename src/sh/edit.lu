@@ -832,7 +832,7 @@ fn ed_line(sh: Sh, shown: str, q: Query, previous: str) -> EdOut {
     // `set -b` (XCU 2.11): a job's change ends the wait too, while a
     // job has a process to change
     e.wait_child = sh.sig_listen & m_child() != 0 &&
-        (sh.proc_children.len > 0 || sh.opt_b && sh.jc_on && jobs_live(sh))
+        (procsub_children(sh.ext) > 0 || sh.opt_b && sh.jc_on && jobs_live(sh))
     e.wait_set = (if e.poll_hup then m_hup() else 0) |
         (if e.poll_int then m_int() else 0) |
         (if rs_heard then m_resize() else 0) |

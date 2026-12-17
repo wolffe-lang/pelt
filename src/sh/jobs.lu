@@ -742,7 +742,7 @@ fn jc_apply(mut sh: Sh) -> bool {
 }
 
 fn jc_record(mut sh: Sh, h: int, st: int) {
-    if sh.proc_children.len > 0 && procsub_record(mut sh, h, st) { return }
+    if procsub_children(sh.ext) > 0 && procsub_record(mut sh, h, st) { return }
     var k = 0
     while k < sh.pr_h.len {
         if sh.pr_h[k] == h && (sh.pr_st[k] == PR_RUN || sh.pr_st[k] >= 256) {

@@ -2270,7 +2270,7 @@ fn wait_ops(mut sh: Sh, args: List[str]) -> int {
             let id = to_int(a) else -1
             j = job_of(sh, id)
             if j < 0 {
-                let part = if sh.proc_children.len > 0 || sh.proc_pid > 0 {
+                let part = if procsub_children(sh.ext) > 0 || procsub_pid(sh.ext) > 0 {
                     procsub_wait(mut sh, id)
                 } else {
                     -1

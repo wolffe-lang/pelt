@@ -952,7 +952,7 @@ fn unary_test(mut sh: Sh, mut t: Tst, op: str, a: str) -> bool {
     }
     let path_end = procsub_index(sh, a)
     if path_end >= 0 {
-        let reading = sh.proc_fds[path_end].input
+        let reading = procsub_endpoint(sh.ext, path_end).input
         return op == "-e" || op == "-p" || op == "-r" && reading || op == "-w" && !reading
     }
     let st = stat_of(a, false)

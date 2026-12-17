@@ -110,13 +110,13 @@ fn run(mut sh: Sh, n: int) -> int {
 }
 
 fn run_procsub_scope(mut sh: Sh, n: int, k: int, redir: bool) -> int {
-    let before = sh.proc_fds.len
+    let before = procsub_fds(sh.ext)
     let parent = sh.proc_node
     sh.proc_node = n
     let st = if redir then run_redir_node(mut sh, n, k) else run_node(mut sh, n, k)
     sh.proc_node = parent
-    if sh.proc_fds.len > before { procsub_drop(mut sh, before) }
-    if sh.proc_children.len > 0 { procsub_reap(mut sh) }
+    if procsub_fds(sh.ext) > before { procsub_drop(mut sh, before) }
+    if procsub_children(sh.ext) > 0 { procsub_reap(mut sh) }
     st
 }
 
@@ -1036,9 +1036,7 @@ fn run_simple(mut sh: Sh, n: int) -> int {
         fast_ok_in(
             sh.opt_x,
             sh.shadow,
-            sh.ast.procsub,
-            sh.proc_fds.len,
-            sh.proc_children.len,
+            !sh.ast.procsub || procsub_quiet(sh.ext),
             sh.caps.len,
             sh.fds,
         ) &&
@@ -1161,30 +1159,16 @@ fn slow() -> Fast {
 }
 
 fn fast_ok(sh: Sh) -> bool {
-    fast_ok_in(
-        sh.opt_x,
-        sh.shadow,
-        sh.ast.procsub,
-        sh.proc_fds.len,
-        sh.proc_children.len,
-        sh.caps.len,
-        sh.fds,
-    )
+    fast_ok_in(sh.opt_x, sh.shadow, !sh.ast.procsub || procsub_quiet(sh.ext), sh.caps.len, sh.fds)
 }
 
 /// `fast_ok` from the fields it reads. A caller that holds the state to
 /// write it passes these: handing it the whole state by reading would
 /// build a copy of every field first, once per command (pelt#295).
-fn fast_ok_in(
-    opt_x: bool,
-    shadow: bool,
-    procsub: bool,
-    nfds: int,
-    nchildren: int,
-    ncaps: int,
-    fds: List[int],
-) -> bool {
-    !opt_x && !shadow && (!procsub || nfds == 0 && nchildren == 0) && caps_fast(ncaps, fds)
+/// `quiet`: no process substitution's endpoint or worker is live (or the
+/// program has none, and the extension is not read at all).
+fn fast_ok_in(opt_x: bool, shadow: bool, quiet: bool, ncaps: int, fds: List[int]) -> bool {
+    !opt_x && !shadow && quiet && caps_fast(ncaps, fds)
 }
 
 /// Whether the fast path can serve the captures that are open: none
@@ -1593,10 +1577,6 @@ fn run_fast(sh: Sh, a: Ast, n: int, nowait: bool, bg: bool) -> Fast {
         rs_open: List[int](),
         rs_frames: List[int](),
         proc_node: -1,
-        proc_fds: List[ProcFd](),
-        proc_children: List[ProcChild](),
-        proc_pid: 0,
-        proc_status: PR_RUN,
         rs_oframes: List[int](),
         opt_m: sh.opt_m,
         opt_b: sh.opt_b,
@@ -3154,7 +3134,7 @@ fn child_map(sh: Sh) -> List[int] {
         }
         k += 1
     }
-    if sh.proc_fds.len > 0 { procsub_map(sh, mut map) }
+    if procsub_fds(sh.ext) > 0 { procsub_map(sh, mut map) }
     map
 }
 
@@ -3279,7 +3259,7 @@ fn start_child(
         }
         k += 1
     }
-    if sh.proc_fds.len > 0 { procsub_map(sh, mut map) }
+    if procsub_fds(sh.ext) > 0 { procsub_map(sh, mut map) }
     var hd = spawn_fds(mut sh, path, args, map) else |e| match e {
         not_found => { -127 },
         denied => { -126 },
@@ -3374,7 +3354,7 @@ fn run_external(
         k += 1
     }
     if in_place &&
-        sh.proc_children.len == 0 &&
+        procsub_children(sh.ext) == 0 &&
         sh.caps.len == 0 &&
         !names_cap(sh.fds) &&
         !traps_act(sh) {

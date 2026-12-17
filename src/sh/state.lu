@@ -93,12 +93,18 @@ fn bash_core_1(mode: ShellMode) -> bool {
     }
 }
 
-/// What only arrays use: built by the first indexed binding and never
-/// by a shadow, so a shell that has none carries one absent word and a
-/// command's shadow builds nothing for it (pelt#295).
+/// What only arrays and process substitution use: built by the first
+/// indexed binding or substitution and never by a shadow, so a shell
+/// that has neither carries one absent word and a command's shadow
+/// builds nothing for it (pelt#295). `proc_node` stays in the state: a
+/// forked child sets it for every node it runs.
 struct ShExt {
     indexed: List[Indexed],
     index_undo: List[IndexedUndo],
+    proc_fds: List[ProcFd],
+    proc_children: List[ProcChild],
+    proc_pid: int,
+    proc_status: int,
 }
 
 /// The extension, absent until first used. A function that changes it
@@ -111,7 +117,14 @@ enum Ext {
 
 fn ext_new() -> List[ShExt] {
     var l = List[ShExt]()
-    (mut l).push(ShExt { indexed: List[Indexed](), index_undo: List[IndexedUndo]() })
+    (mut l).push(ShExt {
+        indexed: List[Indexed](),
+        index_undo: List[IndexedUndo](),
+        proc_fds: List[ProcFd](),
+        proc_children: List[ProcChild](),
+        proc_pid: 0,
+        proc_status: PR_RUN,
+    })
     l
 }
 
@@ -229,10 +242,6 @@ struct Sh {
     rs_open: List[int],
     rs_frames: List[int],
     proc_node: int,
-    proc_fds: List[ProcFd],
-    proc_children: List[ProcChild],
-    proc_pid: int,
-    proc_status: int,
     rs_oframes: List[int],
     /// `set -m` and `set -b` (XCU 2.11): job control, and a job's
     /// notice written as soon as it changes.
@@ -559,10 +568,6 @@ fn new_sh_in(name: str, mode: ShellMode) -> Sh {
         rs_open: List[int](),
         rs_frames: List[int](),
         proc_node: -1,
-        proc_fds: List[ProcFd](),
-        proc_children: List[ProcChild](),
-        proc_pid: 0,
-        proc_status: PR_RUN,
         rs_oframes: List[int](),
         opt_m: false,
         opt_b: false,

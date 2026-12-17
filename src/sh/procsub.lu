@@ -17,6 +17,43 @@ struct ProcFd {
     input: bool,
 }
 
+/// How many pathname endpoints and workers are live, the latest
+/// worker's process id, and endpoint `k`: none while absent.
+fn procsub_fds(e: Ext) -> int {
+    match e {
+        Absent => 0,
+        Present(l) => l[0].proc_fds.len,
+    }
+}
+
+fn procsub_children(e: Ext) -> int {
+    match e {
+        Absent => 0,
+        Present(l) => l[0].proc_children.len,
+    }
+}
+
+fn procsub_pid(e: Ext) -> int {
+    match e {
+        Absent => 0,
+        Present(l) => l[0].proc_pid,
+    }
+}
+
+fn procsub_quiet(e: Ext) -> bool {
+    match e {
+        Absent => true,
+        Present(l) => l[0].proc_fds.len == 0 && l[0].proc_children.len == 0,
+    }
+}
+
+fn procsub_endpoint(e: Ext, k: int) -> ProcFd {
+    match e {
+        Absent => ProcFd { number: -1, resource: -1, input: false },
+        Present(l) => copy l[0].proc_fds[k],
+    }
+}
+
 fn procsub_word(word: str) -> bool {
     word.contains("<(") || word.contains(">(")
 }
@@ -31,33 +68,53 @@ fn procsub_number(sh: Sh) -> int {
                 if sh.ast.nodes[i].ints[0] == fd { free = false }
             }
         }
-        for endp in sh.proc_fds {
-            if endp.number == fd { free = false }
-        }
+        if procsub_names(sh.ext, fd) { free = false }
         if free { return fd }
         fd += 1
     }
     -1
 }
 
-fn procsub_index(sh: Sh, path: str) -> int {
-    if sh.proc_fds.len == 0 || !path.starts_with("/dev/fd/") { return -1 }
-    let suffix = path[8..path.len]
-    let fd = to_int(suffix) else -1
-    if fd < 64 || "{fd}" != suffix { return -1 }
-    var k = sh.proc_fds.len - 1
+/// Whether a live endpoint has descriptor number `fd`.
+fn procsub_names(e: Ext, fd: int) -> bool {
+    match e {
+        Absent => false,
+        Present(l) => procsub_find_in(l[0].proc_fds, fd) >= 0,
+    }
+}
+
+/// The latest live endpoint numbered `fd`, or -1.
+fn procsub_find_in(fds: List[ProcFd], fd: int) -> int {
+    var k = fds.len - 1
     while k >= 0 {
-        if sh.proc_fds[k].number == fd && fd_get(sh, fd) == FD_CLOSED { return k }
+        if fds[k].number == fd { return k }
         k -= 1
     }
     -1
 }
 
+fn procsub_index(sh: Sh, path: str) -> int {
+    if procsub_fds(sh.ext) == 0 || !path.starts_with("/dev/fd/") { return -1 }
+    let suffix = path[8..path.len]
+    let fd = to_int(suffix) else -1
+    if fd < 64 || "{fd}" != suffix { return -1 }
+    if fd_get(sh, fd) != FD_CLOSED { return -1 }
+    match sh.ext {
+        Absent => -1,
+        Present(l) => procsub_find_in(l[0].proc_fds, fd),
+    }
+}
+
 fn procsub_take(mut sh: Sh, at: int, mark: int) -> bool {
     // Exactly the operand expanded for this redirection; an outer
     // command's pathname remains a borrow, valid for its whole scope.
-    if at == mark && sh.proc_fds.len == mark + 1 {
-        let _e = (mut sh.proc_fds).pop() else ProcFd { number: -1, resource: -1, input: false }
+    if at == mark && procsub_fds(sh.ext) == mark + 1 {
+        var l = match sh.ext {
+            Absent => ext_new(),
+            Present(l) => l,
+        }
+        let _e = (mut l[0].proc_fds).pop() else ProcFd { number: -1, resource: -1, input: false }
+        sh.ext = Ext.Present(l)
         return true
     }
     false
@@ -106,54 +163,106 @@ fn procsub_start(mut sh: Sh, node: int, input: bool) -> str {
         return ""
     }
     let pid = os_proc_pid(child) else 0
-    (mut sh.proc_fds).push(ProcFd { number: number, resource: fd, input: input })
-    (mut sh.proc_children).push(ProcChild { proc_handle: child, pid: pid })
-    sh.proc_pid = pid
-    sh.proc_status = PR_RUN
+    var l = match sh.ext {
+        Absent => ext_new(),
+        Present(l) => l,
+    }
+    (mut l[0].proc_fds).push(ProcFd { number: number, resource: fd, input: input })
+    (mut l[0].proc_children).push(ProcChild { proc_handle: child, pid: pid })
+    l[0].proc_pid = pid
+    l[0].proc_status = PR_RUN
+    sh.ext = Ext.Present(l)
     sh.last_bg = pid
     jc_listen(mut sh)
     "/dev/fd/{number}"
 }
 
 fn procsub_drop(mut sh: Sh, mark: int) {
-    while sh.proc_fds.len > mark {
-        let endp = (mut sh.proc_fds).pop() else ProcFd { number: -1, resource: -1, input: false }
+    match sh.ext {
+        Absent => {
+            sh.ext = Ext.Absent
+        },
+        Present(l) => {
+            var m = l
+            procsub_drop_in(mut m[0].proc_fds, mark)
+            sh.ext = Ext.Present(m)
+        },
+    }
+}
+
+fn procsub_drop_in(mut fds: List[ProcFd], mark: int) {
+    while fds.len > mark {
+        let endp = (mut fds).pop() else ProcFd { number: -1, resource: -1, input: false }
         if endp.resource >= 0 { fs_close(endp.resource) else |_| {} }
     }
 }
 
 fn procsub_map(sh: Sh, mut map: List[int]) {
-    for endp in sh.proc_fds {
-        // A descendant's own redirection takes precedence over an outer
-        // command's pathname descriptor.
-        if fd_get(sh, endp.number) == FD_CLOSED {
-            (mut map).push(endp.number)
-            (mut map).push(endp.resource)
-        }
+    procsub_map_in(sh.ext, sh.fds, mut map)
+}
+
+fn procsub_map_in(e: Ext, fds: List[int], mut map: List[int]) {
+    match e {
+        Absent => {},
+        Present(l) => {
+            for endp in l[0].proc_fds {
+                // A descendant's own redirection takes precedence over an outer
+                // command's pathname descriptor.
+                if fd_in(fds, endp.number) == FD_CLOSED {
+                    (mut map).push(endp.number)
+                    (mut map).push(endp.resource)
+                }
+            }
+        },
     }
 }
 
 fn procsub_reap(mut sh: Sh) {
-    if sh.proc_children.len != 0 {
+    if procsub_children(sh.ext) != 0 {
         let _changed = jc_poll(mut sh)
     }
 }
 
-fn procsub_forget(mut sh: Sh, k: int) {
-    let last = (mut sh.proc_children).pop() else ProcChild { proc_handle: -1, pid: -1 }
-    if k < sh.proc_children.len { sh.proc_children[k] = last }
+/// A forked child is not the parent of the parent's workers.
+fn procsub_forget_all(mut sh: Sh) {
+    match sh.ext {
+        Absent => {
+            sh.ext = Ext.Absent
+        },
+        Present(l) => {
+            var m = l
+            if m[0].proc_children.len > 0 { (mut m[0].proc_children).clear() }
+            m[0].proc_pid = 0
+            sh.ext = Ext.Present(m)
+        },
+    }
 }
 
 /// Route the job poll's status for a worker before it can enter the
 /// stashed foreground statuses. Keep only the latest completed PID.
 fn procsub_record(mut sh: Sh, h: int, raw: int) -> bool {
+    match sh.ext {
+        Absent => {
+            sh.ext = Ext.Absent
+            false
+        },
+        Present(l) => {
+            var m = l
+            let found = procsub_record_in(mut m[0], h, raw)
+            sh.ext = Ext.Present(m)
+            found
+        },
+    }
+}
+
+fn procsub_record_in(mut x: ShExt, h: int, raw: int) -> bool {
     var k = 0
-    while k < sh.proc_children.len {
-        let p = copy sh.proc_children[k]
+    while k < x.proc_children.len {
+        let p = copy x.proc_children[k]
         if p.proc_handle == h {
             if raw < 256 {
-                if p.pid == sh.proc_pid { sh.proc_status = raw }
-                procsub_forget(mut sh, k)
+                if p.pid == x.proc_pid { x.proc_status = raw }
+                procsub_forget_in(mut x.proc_children, k)
             }
             return true
         }
@@ -162,21 +271,41 @@ fn procsub_record(mut sh: Sh, h: int, raw: int) -> bool {
     false
 }
 
+fn procsub_forget_in(mut children: List[ProcChild], k: int) {
+    let last = (mut children).pop() else ProcChild { proc_handle: -1, pid: -1 }
+    if k < children.len { children[k] = last }
+}
+
 /// An operand wait for one's own worker, never a job or a foreign PID.
 fn procsub_wait(mut sh: Sh, pid: int) -> int {
     if pid <= 0 { return -1 }
-    if pid == sh.proc_pid && sh.proc_status != PR_RUN {
-        let st = raw_status(sh.proc_status)
-        sh.proc_pid = 0
+    match sh.ext {
+        Absent => {
+            sh.ext = Ext.Absent
+            -1
+        },
+        Present(l) => {
+            var m = l
+            let st = procsub_wait_in(mut m[0], pid)
+            sh.ext = Ext.Present(m)
+            st
+        },
+    }
+}
+
+fn procsub_wait_in(mut x: ShExt, pid: int) -> int {
+    if pid == x.proc_pid && x.proc_status != PR_RUN {
+        let st = raw_status(x.proc_status)
+        x.proc_pid = 0
         return st
     }
     var k = 0
-    while k < sh.proc_children.len {
-        let p = copy sh.proc_children[k]
+    while k < x.proc_children.len {
+        let p = copy x.proc_children[k]
         if p.pid == pid {
             let (st, _) = wait_child(p.proc_handle)
-            procsub_forget(mut sh, k)
-            if pid == sh.proc_pid { sh.proc_pid = 0 }
+            procsub_forget_in(mut x.proc_children, k)
+            if pid == x.proc_pid { x.proc_pid = 0 }
             return st
         }
         k += 1

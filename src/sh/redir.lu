@@ -329,7 +329,7 @@ fn redir_one(mut sh: Sh, rd: Rd, framed: bool) -> bool {
     // a literal or a lone parameter is its own expansion, built
     // nowhere (`sh.exec`'s `plain_word`; a redirection's word is neither
     // split nor globbed); anything else is expanded (pelt#39)
-    let mark = sh.proc_fds.len
+    let mark = procsub_fds(sh.ext)
     let (plain, pv) = plain_word(sh, rd.word)
     let target = if plain then pv else expand_one(mut sh, rd.word, X_TILDE)
     if sh.flow != F_NONE {
@@ -361,7 +361,7 @@ fn redir_one(mut sh: Sh, rd: Rd, framed: bool) -> bool {
     }
     let path_end = procsub_index(sh, target)
     if path_end >= 0 {
-        let endp = copy sh.proc_fds[path_end]
+        let endp = procsub_endpoint(sh.ext, path_end)
         let read = op == "<"
         let write = op == ">" || op == ">|" || op == ">>"
         if !(read && endp.input || write && !endp.input) {
