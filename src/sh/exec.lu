@@ -1697,6 +1697,26 @@ fn run_fast(sh: Sh, a: Ast, n: int, nowait: bool, bg: bool) -> Fast {
     fast_shadow(sh, a, n, nowait, bg, mut t)
 }
 
+/// An indexed read used to send even `[` to the ordinary path, where
+/// its argument slice and `test`'s copy lived until shell exit. Expand
+/// only the words in a read-only view inside the command's region. No
+/// retry runs a builtin. After a successful read, fast_shadow still
+/// checks for functions and applies redirections before dispatching.
+fn viewed_builtin_fields(sh: Sh, a: Ast, n: int, mut t: Sh) -> List[str] {
+    let pre = pre_expand_viewed(sh, a, n, 0)
+    if !pre.ok || pre.count == 0 {
+        t.bail = true
+        return List[str]()
+    }
+    let name = pre.enc[0..nul_at(pre.enc, 0)]
+    if !is_pure_builtin(name) && !is_flow_builtin(name) && name != "shift" {
+        t.bail = true
+        return List[str]()
+    }
+    t.dir_reads += pre.reads
+    enc_fields(pre.enc)
+}
+
 /// The rest of the fast path, run in the shadow `t`. The shadow is a
 /// parameter here, not a local: a whole `Sh` held as a local is moved
 /// about the frame around every call that takes it, and a parameter is
@@ -1715,7 +1735,11 @@ fn fast_shadow(sh: Sh, a: Ast, n: int, nowait: bool, bg: bool, mut t: Sh) -> Fas
         }
         i += 1
     }
-    let fields = expand_command(mut t, rest)
+    let fields = if a.nodes[n].flags & NF_ARRAYS != 0 && na == 0 {
+        viewed_builtin_fields(sh, a, n, mut t)
+    } else {
+        expand_command(mut t, rest)
+    }
     if t.bail || t.flow != F_NONE {
         return slow()
     }
