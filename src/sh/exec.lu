@@ -2226,6 +2226,9 @@ fn run_slow(mut sh: Sh, n: int, nowait: bool) -> int {
     if na == nw {
         return run_assign_only(mut sh, n, na)
     }
+    if na == 0 && bash_core_1(sh.mode) && sh.ast.nodes[n].kids.len > 0 {
+        return indexed_declaration_command(mut sh, n)
+    }
     // The empty jobs query is a hot polling operation. Its literal
     // encoding needs no per-call copy of pre_expand's string (pelt#45).
     if na == 0 && nw == 1 && !sh.opt_x && sh.ast.nodes[n].words[0] == "jobs" {
@@ -2489,7 +2492,7 @@ fn run_assign_only(mut sh: Sh, n: int, na: int) -> int {
             if list >= 0 || close >= 0 {
                 if list >= 0 {
                     let (name, _raw, append) = split_assign(word)
-                    indexed_list(mut sh, name, list, append)
+                    indexed_list(mut sh, name, list, append, false)
                 } else {
                     indexed_assign(mut sh, word, close)
                 }
@@ -2749,6 +2752,7 @@ fn pop_locals(mut sh: Sh) {
         let was = (mut sh.lset).pop() else false
         let exp = (mut sh.lexp).pop() else false
         rdel(mut sh, name)
+        if sh.indexed.len > 0 { indexed_local_pop(mut sh, name, sh.lnames.len + 1) }
         if was {
             vset(mut sh, name, v)
             if exp {
@@ -2758,7 +2762,11 @@ fn pop_locals(mut sh: Sh) {
             }
         } else {
             vdel(mut sh, name)
-            xdel(mut sh, name)
+            if exp && indexed_find(sh, name) >= 0 {
+                xset(mut sh, name, true)
+            } else {
+                xdel(mut sh, name)
+            }
         }
     }
 }

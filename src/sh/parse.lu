@@ -1465,6 +1465,19 @@ fn parse_simple(mut p: P, mut a: Ast) -> int {
             continue
         }
         let w = p.tx
+        if seen_cmd &&
+            nassign == 0 &&
+            bash_core_1(p.mode) &&
+            at(p, p.pos) == '(' &&
+            ch(w, w.len - 1) == '=' &&
+            is_name(w[0..w.len - 1]) &&
+            indexed_declarer(a.nodes[n].words[0]) {
+            let operand = a.nodes[n].words.len
+            (mut a.nodes[n].words).push(w)
+            advance(mut p)
+            parse_indexed(mut p, mut a, n, operand)
+            continue
+        }
         if !seen_cmd && is_assignment_in(w, p.mode) {
             (mut a.nodes[n].words).push(w)
             nassign += 1

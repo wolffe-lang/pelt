@@ -9,6 +9,7 @@ struct IndexedSlot {
 
 struct Indexed {
     name: str,
+    hidden_at: int,
     slots: List[IndexedSlot],
 }
 
@@ -24,7 +25,7 @@ fn indexed_find(sh: Sh, name: str) -> int {
     if name.len == 0 { return -1 }
     var i = sh.indexed.len - 1
     while i >= 0 {
-        if sh.indexed[i].name == name { return i }
+        if sh.indexed[i].hidden_at == 0 && sh.indexed[i].name == name { return i }
         i -= 1
     }
     -1
@@ -97,7 +98,9 @@ fn indexed_restore(mut sh: Sh) {
     while sh.index_undo.len > 0 {
         if sh.index_undo[sh.index_undo.len - 1].frame != sh.fr_top { return }
         let u = (mut sh.index_undo).pop() else { return }
-        if u.key == -2 {
+        if u.key == -3 {
+            sh.indexed[u.binding].hidden_at = 0
+        } else if u.key == -2 {
             sh.indexed[u.binding].name = u.value
         } else if u.key == -1 {
             let _last = (mut sh.indexed).pop() else { return }
@@ -125,7 +128,7 @@ fn indexed_bind(mut sh: Sh, name: str) -> int {
     }
     let next = sh.indexed.len
     indexed_jot(mut sh, next, -1, false, "")
-    (mut sh.indexed).push(Indexed { name: name, slots: List[IndexedSlot]() })
+    (mut sh.indexed).push(Indexed { name: name, hidden_at: 0, slots: List[IndexedSlot]() })
     next
 }
 
@@ -480,7 +483,7 @@ fn indexed_next(key: int) -> int {
 
 /// Keep the old binding visible until all the list's words have expanded.
 /// An explicit subscript is syntax only in the unexpanded word.
-fn indexed_list(mut sh: Sh, name: str, node: int, append: bool) {
+fn indexed_list(mut sh: Sh, name: str, node: int, append: bool, scoped: bool) {
     if is_ronly(sh, name) {
         fatal(mut sh, "{name}: is read-only", 1)
         return
@@ -514,6 +517,7 @@ fn indexed_list(mut sh: Sh, name: str, node: int, append: bool) {
             }
         }
     }
+    if scoped && bash_bare_local(mut sh, name) != 0 { return }
     if !append { indexed_clear(mut sh, name) }
     for slot in pending { indexed_set(mut sh, name, slot.key, slot.value) }
 }
@@ -568,4 +572,89 @@ fn indexed_unset(mut sh: Sh, target: str) -> int {
         }
     }
     0
+}
+
+/// A function's local stack owns the shadow, not the value. Keep the
+/// outer vector in place, inaccessible until this particular local ends.
+fn indexed_local_push(mut sh: Sh, name: str) {
+    let outer = indexed_find(sh, name)
+    if outer < 0 { return }
+    indexed_jot(mut sh, outer, -3, false, "")
+    sh.indexed[outer].hidden_at = sh.lnames.len
+}
+
+fn indexed_local_pop(mut sh: Sh, name: str, depth: int) {
+    if indexed_find(sh, name) >= 0 {
+        let _removed = indexed_unset(mut sh, name)
+    }
+    var i = sh.indexed.len - 1
+    while i >= 0 {
+        if sh.indexed[i].hidden_at == depth && sh.indexed[i].name == name {
+            sh.indexed[i].hidden_at = 0
+            return
+        }
+        i -= 1
+    }
+}
+
+fn indexed_declarer(command: str) -> bool {
+    command == "declare" || command == "local"
+}
+
+/// Compound operands have a parsed list child. Ordinary operands reach
+/// the same declaration logic through builtin_args with no child nodes.
+fn indexed_declaration_command(mut sh: Sh, n: int) -> int {
+    let command = sh.ast.nodes[n].words[0]
+    var args = List[str]()
+    var i = 1
+    while i < sh.ast.nodes[n].words.len {
+        let raw = sh.ast.nodes[n].words[i]
+        let value = expand_one(mut sh, raw, X_TILDE | X_ASSIGN)
+        if sh.flow != F_NONE { return sh.status }
+        (mut args).push(value)
+        i += 1
+    }
+    let redirects = redirs_of(sh.ast, n)
+    if !apply_redirs(mut sh, redirects) {
+        end_redirs(mut sh)
+        return 1
+    }
+    let result = indexed_declaration(mut sh, command, args, n)
+    end_redirs(mut sh)
+    result
+}
+
+fn indexed_declaration(mut sh: Sh, command: str, args: List[str], node: int) -> int {
+    if command == "local" && sh.fdepth == 0 {
+        diag(mut sh, "local: not in a function")
+        return 1
+    }
+    if args.len < 2 || args[0] != "-a" {
+        diag(mut sh, "{command}: expected -a and a name")
+        return 1
+    }
+    let scoped = sh.fdepth > 0
+    var i = 1
+    var status = 0
+    while i < args.len {
+        let arg = args[i]
+        let eq = arg.find("=") else -1
+        let name = if eq >= 0 then arg[0..eq] else arg
+        let list = if node >= 0 then indexed_list_at(sh.ast, node, i + 1) else -1
+        i += 1
+        if !is_name(name) || is_ronly(sh, name) {
+            diag(mut sh, "{command}: cannot declare {name}")
+            status = 1
+            continue
+        }
+        if list >= 0 {
+            indexed_list(mut sh, name, list, false, scoped)
+        } else {
+            if scoped && bash_bare_local(mut sh, name) != 0 { return 1 }
+            let _binding = indexed_bind(mut sh, name)
+            if eq >= 0 { indexed_set(mut sh, name, 0, arg[eq + 1..arg.len]) }
+        }
+        if sh.flow != F_NONE { return sh.status }
+    }
+    status
 }

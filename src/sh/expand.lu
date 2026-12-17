@@ -1625,7 +1625,7 @@ fn expand_word_fields(mut sh: Sh, words: List[str]) -> List[str] {
 /// expand to such a name takes the plain path, so ordinary commands
 /// pay nothing for this.
 fn expand_command(mut sh: Sh, words: List[str]) -> List[str] {
-    if words.len < 2 || !may_declare(words[0]) {
+    if words.len < 2 || !(may_declare(words[0]) || bash_core_1(sh.mode) && words[0] == "declare") {
         return expand_words(mut sh, words)
     }
     var out = List[str]()
@@ -1649,7 +1649,7 @@ fn expand_command(mut sh: Sh, words: List[str]) -> List[str] {
             return out
         }
         if !decl {
-            decl = declares(out)
+            decl = declares(out) || bash_core_1(sh.mode) && out.len == 1 && out[0] == "declare"
         }
     }
     out

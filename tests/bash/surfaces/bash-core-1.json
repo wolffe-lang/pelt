@@ -621,14 +621,19 @@
       "id": "array.declare-a",
       "family": "array",
       "summary": "declare -a and local -a",
-      "status": "planned",
+      "status": "implemented",
       "rows": [
         "array-declare",
         "array-local-declare",
         "array-context",
         "array-declare-errors"
       ],
-      "evidence": []
+      "evidence": [
+        "array-declare",
+        "array-local-declare",
+        "array-context",
+        "array-declare-errors"
+      ]
     },
     {
       "id": "array.declare-A",

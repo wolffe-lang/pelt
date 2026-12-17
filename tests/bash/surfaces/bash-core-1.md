@@ -75,7 +75,7 @@ The manifest holds exactly these entries, once each. A change that adds, removes
 | `array.trim` | Prefix and suffix trimming applied to array elements and whole arrays | planned |
 | `array.slice` | Slices ${a[@]:off:len} and element-string slices; whole associative slices recorded as manual-undefined | planned |
 | `array.unset` | unset a, unset 'a[k]', unset -v on array targets | planned |
-| `array.declare-a` | declare -a and local -a | planned |
+| `array.declare-a` | declare -a and local -a | implemented |
 | `array.declare-A` | declare -A and local -A, with -A taking precedence over -a | planned |
 | `array.declare-p` | declare -p array display and reusable output | planned |
 | `array.readonly` | readonly and declare -r on arrays | planned |
