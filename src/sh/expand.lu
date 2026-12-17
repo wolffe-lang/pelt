@@ -1622,7 +1622,7 @@ fn brace_list(w: str) -> bool {
 /// `braces`: the words may hold a brace list (the node's `NF_BRACES`, or
 /// true where no node says).
 fn expand_words(mut sh: Sh, words: List[str], braces: bool) -> List[str] {
-    if braces && bash_core_1(sh.mode) {
+    if bash_core_1(sh.mode) {
         var has_list = false
         for w in words {
             if w.contains("{{") {
