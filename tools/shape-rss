@@ -170,6 +170,10 @@ SHAPES = [
     ("bash-local-inferred", "bash", "local_inferred"),
     ("bash-local-empty", "bash", "local_empty", 20000),
     ("bash-declare-array", "bash", "declare_array"),
+    # An array count in a comparison made `[` slice its arguments and
+    # `test` copy them. More turns expose even the single copy in `test`.
+    ("bash-array-bracket", "bash", '[ "${#a[@]}" = 4 ] || exit 83', 20000),
+    ("bash-array-test", "bash", 'test "${#a[@]}" = 4 || exit 84', 120000),
 ]
 
 ENV = {"PATH": "/usr/bin:/bin", "HOME": "/", "LC_ALL": "C"}
