@@ -376,6 +376,7 @@ struct Seed {
 /// there would be more than `VIEW_TRIES` seeds. The number of needs
 /// copied.
 fn view_seed(sh: Sh, a: Ast, n: int, from: int, to: int, mut x: ShExt) -> int {
+    if sh.opt_u { return 0 }
     var seeds = List[Seed]()
     var k = from
     while k < to {
