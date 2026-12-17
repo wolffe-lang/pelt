@@ -35,8 +35,8 @@
   "prerequisites": [
     {
       "id": "regex-engine-audit",
-      "status": "planned",
-      "summary": "An owner-written ERE engine and its compatibility audit; until it passes, the regex features cannot complete.",
+      "status": "implemented",
+      "summary": "An owner-written bounded ERE engine with recorded Bash syntax, capture and capacity checks.",
       "blocks": [
         "conditional.regex",
         "special.bash-rematch"
@@ -57,7 +57,7 @@
     {
       "id": "regex-engine",
       "ref": "docs/BASH-DIFFERENCES.md",
-      "summary": "Regex features wait for the engine audit."
+      "summary": "GNU extensions and syntax outside the recorded C-locale ERE subset are not implemented."
     },
     {
       "id": "shell-identity",
@@ -1015,7 +1015,7 @@
       "id": "special.bash-rematch",
       "family": "array",
       "summary": "BASH_REMATCH, filled by =~",
-      "status": "planned",
+      "status": "implemented",
       "rows": [
         "conditional-rematch",
         "conditional-rematch-optional",
@@ -1024,7 +1024,14 @@
         "conditional-rematch-ambiguous",
         "conditional-rematch-many"
       ],
-      "evidence": []
+      "evidence": [
+        "conditional-rematch",
+        "conditional-rematch-optional",
+        "conditional-rematch-replace",
+        "conditional-rematch-scope",
+        "conditional-rematch-ambiguous",
+        "conditional-rematch-many"
+      ]
     },
     {
       "id": "conditional.basic",
@@ -1088,7 +1095,7 @@
       "id": "conditional.regex",
       "family": "conditional",
       "summary": "=~ as ERE search, status 2 for an invalid expression, quoted parts literal",
-      "status": "planned",
+      "status": "implemented",
       "rows": [
         "conditional-regex",
         "conditional-regex-anchors",
@@ -1106,7 +1113,23 @@
         "conditional-regex-numeric-guard",
         "conditional-regex-bounded"
       ],
-      "evidence": []
+      "evidence": [
+        "conditional-regex",
+        "conditional-regex-anchors",
+        "conditional-regex-group-alt",
+        "conditional-regex-brackets",
+        "conditional-regex-interval",
+        "conditional-regex-quote-variable",
+        "conditional-regex-quote-mixed",
+        "conditional-regex-escape",
+        "conditional-regex-empty",
+        "conditional-regex-newline",
+        "conditional-regex-status",
+        "conditional-regex-invalid-logic",
+        "conditional-regex-skip",
+        "conditional-regex-numeric-guard",
+        "conditional-regex-bounded"
+      ]
     },
     {
       "id": "procsub.input",

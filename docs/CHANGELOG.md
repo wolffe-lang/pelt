@@ -6,6 +6,8 @@ change, in the history at c34932e) and in the README's status.
 
 ## Unreleased
 
+- **Selected Bash mode:** Search C-locale extended regular expressions with `[[ value =~ pattern ]]` and read captures from `BASH_REMATCH`.
+
 - **Selected Bash mode:** An empty subscript, a negative slice length, or the count of an unset name under `set -u` ends the rest of the complete command being read, not only the simple command, and sets `$?` to 1. With `set -e` on, the shell exits.
 - **Selected Bash mode:** Under `set -u`, the length of a member of a name with no binding is an error, as reading the member is.
 - **Selected Bash mode:** A command that reads an array no longer keeps its expansion for the shell's life: its words are expanded in a scratch region with a copy of only the members they read.

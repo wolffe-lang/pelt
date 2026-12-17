@@ -9,7 +9,53 @@ Pelt enables its recorded Bash subset only with `--bash-subset=bash-core-1`. The
 - Scalar arithmetic supports prefix and postfix `++` and `--` on names, right-associative `**`, and comma sequencing. Base-qualified integers such as `16#ff` accept bases 2 through 64.
 - Basic `[[ ]]` supports scalar string, file and numeric tests and short-circuit logic. Its operands are not split or pathname-expanded. An unquoted standalone `@(a|b)` works on the right of a pattern comparison; that does not enable general extglob.
 
-Do not rely on incrementing grouped expressions or array elements, or on recursively evaluating expression-valued scalars. `**=`, `let`, and `$[...]` are outside the recorded scope. `=~` and `BASH_REMATCH` remain planned.
+Do not rely on incrementing grouped expressions or array elements, or on recursively evaluating expression-valued scalars. `**=`, `let`, and `$[...]` are outside the recorded scope.
+
+### Regular expressions in `[[ ]]`
+
+In selected Bash mode, `[[ value =~ pattern ]]` searches for the
+leftmost-longest whole match using C-locale extended regular expressions.
+Quote any part of the right operand to match that part literally; an
+unquoted variable expansion can supply a pattern. Use `^` and `$` to
+require a whole-string match. The operands are not split or globbed.
+
+On success, `BASH_REMATCH[0]` holds the whole match, and successive
+indices hold the parenthesized groups. A nonparticipating group has an
+empty value. A valid miss returns 1 and clears the previous captures.
+A bad or unsupported expression reports an error, returns 2 and leaves
+previous captures intact. A skipped operand is neither expanded nor matched.
+Untrapped Ctrl-C interrupts the matcher at an interactive terminal.
+
+Subexpression ties follow the recorded Bash behavior, not the POSIX rule
+that prefers the longest earlier subexpression. On `abcd`, the expression
+`(a|ab)(c|bcd)(d*)` captures `a`, `bcd`, and the empty string; POSIX
+subexpression priority would choose `ab`, `c`, and `d`.
+
+GNU word and space escapes, ERE backreferences, collating and equivalence
+classes, shortest-match repetition, and Perl syntax are not implemented.
+`nocasematch`, non-C locales, and shadowing or protecting `BASH_REMATCH`
+are outside the recorded compatibility claim. A capture that splits a
+UTF-8 character cannot be stored as a shell string and is refused.
+
+The matcher names the exceeded resource limit and returns 2 rather than
+reporting no match. Quoting markers count toward the marked pattern size.
+A capture grid depends on the size of the compiled program and the width
+of the whole match. The Linux boundary witnesses measured each arm below;
+these are observed CPU milliseconds, wall milliseconds, and whole-process
+peak KiB, not timings or memory guarantees for arbitrary subjects.
+
+| Limit | Ceiling | At or below: CPU / wall / peak | Just above: CPU / wall / peak |
+|---|---:|---:|---:|
+| Marked pattern bytes | 65,536 | 22.336 / 22.783 / 26,356 | 14.097 / 15.128 / 15,228 |
+| Bracket classes | 4,096 | 5.075 / 5.515 / 15,228 | 4.718 / 5.548 / 15,228 |
+| Expanded instructions | 65,536 | 3.843 / 4.370 / 15,228 | 3.135 / 3.329 / 15,228 |
+| Compiler tasks | 1,048,576 | 3.845 / 4.463 / 15,228 | 3.509 / 4.464 / 15,228 |
+| Capture grid vertices | 33,554,432 | 8.376 / 8.649 / 24,776 | 4.215 / 4.451 / 15,228 |
+| Active capture path frames | 524,288 | 39.470 / 40.398 / 30,196 | 40.469 / 41.613 / 30,108 |
+
+The 4 KiB `(a|aa)+` witness with a failed anchored search took 1.589 ms CPU;
+the successful search, including its captures, took 2.053 ms CPU. A separate
+terminal take returned to the prompt with status 130 after Ctrl-C.
 
 ## Indexed arrays in `bash-core-1`
 
@@ -66,7 +112,7 @@ An entry stays on this page until it is fixed, and a known difference never turn
 |---|---|---|
 | `assoc-order` | bash-core-1 | The manual does not specify the order in which an associative array enumerates its keys. Pelt will record bash's observed orders and say plainly which inputs they cover. |
 | `locale-limits` | bash-core-1 | The first gates run in the C locale. UTF-8 and invalid-byte behaviour is separate. |
-| `regex-engine` | bash-core-1 | `=~` and `BASH_REMATCH` wait for a regular-expression engine audit. |
+| `regex-engine` | bash-core-1 | C-locale ERE search and captures are recorded; GNU extensions and other excluded regular-expression syntax are not implemented. |
 | `shell-identity` | bash-core-1 | `bash --version` identifies GNU bash; `pelt --version` identifies pelt. This is deliberate. |
 
 The surface itself is described in `tests/bash/surfaces/bash-core-1.md`.

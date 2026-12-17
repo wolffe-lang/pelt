@@ -15,7 +15,7 @@ This is the first of a series of named, finite surfaces that move pelt toward th
 - **No mode switch.** There is no command that turns the surface on or off in the middle of a script.
 - **Oracle.** The reference is bash 5.3.20-1 in its default mode, not `--posix`. The older differential corpus, recorded against dash and `bash --posix`, is unchanged and still decides the behaviour of pelt when the surface is off.
 - **Locale.** The first gates run in the C locale. UTF-8, locale and invalid-byte behaviour is covered separately, and no claim about arbitrary bytes follows from this surface.
-- **Regular expressions.** `=~` and `BASH_REMATCH` are part of the surface, but they complete only after a separate audit of a regular-expression engine. Until that audit passes they stay planned.
+- **Regular expressions.** `=~` searches C-locale extended regular expressions and writes captures to `BASH_REMATCH`. The [regex limits](../../../docs/BASH-DIFFERENCES.md) spell out the supported syntax and bounded matcher.
 
 ## Limits beyond the first surface
 
@@ -97,13 +97,13 @@ The manifest holds exactly these entries, once each. A change that adds, removes
 | `special.pipestatus` | PIPESTATUS | planned |
 | `special.bash-source` | BASH_SOURCE | planned |
 | `special.funcname` | FUNCNAME | planned |
-| `special.bash-rematch` | BASH_REMATCH, filled by =~ | planned |
+| `special.bash-rematch` | BASH_REMATCH, filled by =~ | implemented |
 | `conditional.basic` | [[ ]] compound command, test primaries and file tests | implemented |
 | `conditional.nosplit` | No word splitting and no pathname expansion inside [[ ]] | implemented |
 | `conditional.pattern` | ==, = and != as patterns, quoted parts literal, and standalone @(...) alternatives on the right | implemented |
 | `conditional.boolean` | &&, ||, !, grouping, short circuit and precedence | implemented |
 | `conditional.arithmetic-operands` | Arithmetic operands of [[ ]] through the array-context evaluator | planned |
-| `conditional.regex` | =~ as ERE search, status 2 for an invalid expression, quoted parts literal | planned |
+| `conditional.regex` | =~ as ERE search, status 2 for an invalid expression, quoted parts literal | implemented |
 | `procsub.input` | <(list) | implemented |
 | `procsub.output` | >(list) | implemented |
 | `procsub.redirect` | < <(list) and the other redirect forms of the two | implemented |
