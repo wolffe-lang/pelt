@@ -131,6 +131,11 @@ jobs:
         if: matrix.tier == 'native'
         run: tools/check-fmt
 
+      - name: the per-command path's static WIR budgets
+        if: matrix.tier == 'native'
+        timeout-minutes: 5
+        run: tools/wir-budget
+
       - name: the clause table agrees with the corpus
         if: matrix.tier == 'native'
         run: tools/clause-census

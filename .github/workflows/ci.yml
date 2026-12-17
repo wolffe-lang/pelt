@@ -259,6 +259,15 @@ jobs:
         if: matrix.tier == 'native'
         run: tools/check-fmt
 
+      # pelt#295: the per-command path may build no more runtime containers
+      # in the fast path's shadow, and no more whole-state aggregates, than
+      # tools/wir-budget.json allows (d9b3eaf2's counts, lowered as the
+      # counts fall). The compiler's static WIR alone: nothing is built.
+      - name: the per-command path's static WIR budgets
+        if: matrix.tier == 'native'
+        timeout-minutes: 5
+        run: tools/wir-budget
+
       # #8: tests/census/clauses.tsv lists POSIX.1-2024's testable
       # statements and the cases that show each. The table must agree
       # with the tree (every case it names exists, every census case is
