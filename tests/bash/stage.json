@@ -3133,6 +3133,96 @@
         "path": "expected/brace-alias-i-pipe.json",
         "sha256": "12c7eb50d68eaaab4c54809f167d7c1f0062395f254b65012227788da5806d5b"
       }
+    },
+    {
+      "id": "array-view-twice",
+      "invocation": "script",
+      "role": "feature",
+      "feature": "array.element",
+      "argv": [],
+      "source": {
+        "path": "cases/array-view-twice.sh",
+        "sha256": "791730c13997e1b961c455d39d7120aa66b09afc4e76da45ec49f56a32102320"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "bytes",
+      "expectation": {
+        "path": "expected/array-view-twice.json",
+        "sha256": "5c4fe53e52ff68e87307aae446b441c4d7320f8d708fb159915aac5173d5eb24"
+      }
+    },
+    {
+      "id": "array-view-write",
+      "invocation": "script",
+      "role": "feature",
+      "feature": "array.element",
+      "argv": [],
+      "source": {
+        "path": "cases/array-view-write.sh",
+        "sha256": "b65bee5ef954a6bfb0e666b90c798a44a5a4a89ba0aad75b2e708a7c7d1d1c19"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "bytes",
+      "expectation": {
+        "path": "expected/array-view-write.json",
+        "sha256": "1f6ab87ba6b03171df454381c18d74e69b94648f36290bbfcc07df7decc962b3"
+      }
+    },
+    {
+      "id": "array-view-local",
+      "invocation": "script",
+      "role": "feature",
+      "feature": "array.element",
+      "argv": [],
+      "source": {
+        "path": "cases/array-view-local.sh",
+        "sha256": "aa021c73aac1ec449a533fb50076c2d67497f7d21e09308af168ee2e80035e59"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "bytes",
+      "expectation": {
+        "path": "expected/array-view-local.json",
+        "sha256": "4e1e333b41bcc3c31fe684882e7450cc2196cb26316cf3f810d8bf69fe877988"
+      }
+    },
+    {
+      "id": "array-view-sparse",
+      "invocation": "script",
+      "role": "feature",
+      "feature": "array.indexed-slice",
+      "argv": [],
+      "source": {
+        "path": "cases/array-view-sparse.sh",
+        "sha256": "376aee21d954679c2678443c7f92903d585ef18665e2696b2395a7281f77f59d"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "bytes",
+      "expectation": {
+        "path": "expected/array-view-sparse.json",
+        "sha256": "64599159d197fe1e81acd15e662c6d42ffb44924d3e8963f1197e826dee7417e"
+      }
+    },
+    {
+      "id": "array-view-index",
+      "invocation": "script",
+      "role": "feature",
+      "feature": "array.index-expression",
+      "argv": [],
+      "source": {
+        "path": "cases/array-view-index.sh",
+        "sha256": "a86bbe71dd569ac9f16b3325c36a7eaaa749914f7be4722d680c5ddcb662fbcc"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "bytes",
+      "expectation": {
+        "path": "expected/array-view-index.json",
+        "sha256": "e8566c0b0ed0685c464af03fafe9a44d0f0e3b6f1dfcabcbc87e71a11b2ee06b"
+      }
     }
   ]
 }

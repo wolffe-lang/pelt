@@ -361,13 +361,19 @@
         "array-kind-indexed",
         "array-element-set",
         "array-sparse",
-        "assign-node-states"
+        "assign-node-states",
+        "array-view-twice",
+        "array-view-write",
+        "array-view-local"
       ],
       "evidence": [
         "array-kind-indexed",
         "array-element-set",
         "array-sparse",
-        "assign-node-states"
+        "assign-node-states",
+        "array-view-twice",
+        "array-view-write",
+        "array-view-local"
       ]
     },
     {
@@ -382,7 +388,8 @@
         "array-index-negative",
         "array-index-errors",
         "array-index-bounds",
-        "array-index-malformed"
+        "array-index-malformed",
+        "array-view-index"
       ],
       "evidence": [
         "array-index-arith",
@@ -391,7 +398,8 @@
         "array-index-negative",
         "array-index-errors",
         "array-index-bounds",
-        "array-index-malformed"
+        "array-index-malformed",
+        "array-view-index"
       ]
     },
     {
@@ -458,12 +466,14 @@
       "rows": [
         "array-sparse-slice",
         "array-element-slice",
-        "array-slice-error"
+        "array-slice-error",
+        "array-view-sparse"
       ],
       "evidence": [
         "array-sparse-slice",
         "array-element-slice",
-        "array-slice-error"
+        "array-slice-error",
+        "array-view-sparse"
       ]
     },
     {
