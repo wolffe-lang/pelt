@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "id": "oracle-harness",
+  "id": "process-substitution-recording",
   "surface": "bash-core-1",
   "cases": [
     {
@@ -85,867 +85,162 @@
       "stderr": "bytes"
     },
     {
-      "id": "local-value",
+      "id": "procsub-input",
       "invocation": "script",
       "role": "feature",
-      "feature": "local.scalar-scope",
+      "feature": "procsub.input",
       "argv": [],
       "source": {
-        "path": "cases/local-value.sh",
-        "sha256": "5d543a396a544fc409f120949f654475d77f0b966b6bed437a43d42c6240f319"
+        "path": "cases/procsub-input.sh",
+        "sha256": "30da9c630d6be637afe4f153e2f9e6dff40756c447ff3aee67a4d6969e439515"
       },
       "fixtures": {},
       "effects": [],
-      "stderr": "bytes",
-      "expectation": {
-        "path": "expected/local-value.json",
-        "sha256": "3d69541e2d58e5324478d40795b350bf4588e767a146d7d60752450b8292dc54"
-      }
+      "stderr": "bytes"
     },
     {
-      "id": "local-dynamic",
+      "id": "procsub-input-multiple",
       "invocation": "command",
       "role": "feature",
-      "feature": "local.scalar-scope",
+      "feature": "procsub.input",
       "argv": [],
       "source": {
-        "path": "cases/local-dynamic.sh",
-        "sha256": "82fa7d29cc0617603f3a50fda739888531491dd5a3eef5a71ae1fcffe01bd734"
+        "path": "cases/procsub-input-multiple.sh",
+        "sha256": "f6fe216b2b4815a6a2abf1fc980b1dd0104b337194d14d47e02cd9dbaa0b9a1d"
       },
       "fixtures": {},
       "effects": [],
-      "stderr": "bytes",
-      "expectation": {
-        "path": "expected/local-dynamic.json",
-        "sha256": "e94b90b1319774a4375e90336874a581e84326914ecba209904b34ddc93b825a"
-      }
+      "stderr": "bytes"
     },
     {
-      "id": "local-restore",
+      "id": "procsub-input-volume",
       "invocation": "stream",
       "role": "feature",
-      "feature": "local.scalar-scope",
+      "feature": "procsub.input",
       "argv": [],
       "source": {
-        "path": "cases/local-restore.sh",
-        "sha256": "036d8c3a7d621fe9ef03dff663d18d4278bba86898973df4d7e2885c903c94b3"
+        "path": "cases/procsub-input-volume.sh",
+        "sha256": "202d039b1c960ce4a57e4fae6199b78bac54d21bf992ab28333b7fe48d9f5080"
       },
       "fixtures": {},
       "effects": [],
-      "stderr": "bytes",
-      "expectation": {
-        "path": "expected/local-restore.json",
-        "sha256": "21205f5f5341b150265f996a5bbaf42a7a66c240769e1ad680eaaa1a682c935d"
-      }
+      "stderr": "bytes"
     },
     {
-      "id": "local-bare",
+      "id": "procsub-lifetime",
       "invocation": "script",
       "role": "feature",
-      "feature": "local.bare-default",
+      "feature": "procsub.input",
       "argv": [],
       "source": {
-        "path": "cases/local-bare.sh",
-        "sha256": "9d534e8b07e6e00a8b28a5d783d94f7be1b698b88072f223b9c300a14672935c"
+        "path": "cases/procsub-lifetime.sh",
+        "sha256": "f6c631d098dc71b4c21f4202d96485e8db5dcad0ee65470f9c8eb7ff89e2e6f3"
       },
       "fixtures": {},
       "effects": [],
-      "stderr": "bytes",
-      "expectation": {
-        "path": "expected/local-bare.json",
-        "sha256": "3b41208c74e8662dbc70bd06b43395a2135bf55a8595e19e01779fda99db49a6"
-      }
+      "stderr": "bytes"
     },
     {
-      "id": "local-nounset-readonly",
+      "id": "procsub-output",
+      "invocation": "script",
+      "role": "feature",
+      "feature": "procsub.output",
+      "argv": [],
+      "source": {
+        "path": "cases/procsub-output.sh",
+        "sha256": "2ebdc4b0294de1248ad81f7b79f5caa7a41b025ab6d97987c316e02a99a6811a"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "bytes"
+    },
+    {
+      "id": "procsub-redir",
+      "invocation": "stream",
+      "role": "feature",
+      "feature": "procsub.redirect",
+      "argv": [],
+      "source": {
+        "path": "cases/procsub-redir.sh",
+        "sha256": "ceed5cc8f5d3e7d2b8a31535272da0856ce9a5fc59c1ba2ec399fd73cf2e063c"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "bytes"
+    },
+    {
+      "id": "procsub-output-redir",
       "invocation": "command",
       "role": "feature",
-      "feature": "local.bare-default",
+      "feature": "procsub.redirect",
       "argv": [],
       "source": {
-        "path": "cases/local-nounset-readonly.sh",
-        "sha256": "106ea330fbadc8c75dc0d0c635088f589c5b172b0c9b95091e87a06e24d80de3"
+        "path": "cases/procsub-output-redir.sh",
+        "sha256": "572eb754a8060980e5fef301e0b1a7c4692f3d77431eed98ec016cbd725988ba"
       },
       "fixtures": {},
       "effects": [],
-      "stderr": "presence",
-      "expectation": {
-        "path": "expected/local-nounset-readonly.json",
-        "sha256": "e08781721381bc13abe086a9cfedd14e340f75f0b6c8b6caf2d3cee4c0687f75"
-      }
+      "stderr": "bytes"
     },
     {
-      "id": "local-posix-kept",
-      "invocation": "stream",
-      "role": "feature",
-      "feature": "local.bare-default",
-      "argv": [],
-      "source": {
-        "path": "cases/local-posix-kept.sh",
-        "sha256": "270ac600486fd7ae2a419bed12c7771a028d85a68b29c75a99badeb5a5d8301d"
-      },
-      "fixtures": {},
-      "effects": [],
-      "stderr": "bytes",
-      "expectation": {
-        "path": "expected/local-posix-kept.json",
-        "sha256": "38e6a0b317816f134a9e1a2c74db1e0c9a52c4d90cc1a1283534a15566d68d24"
-      }
-    },
-    {
-      "id": "source-pathname-args",
-      "invocation": "script",
-      "role": "feature",
-      "feature": "source.scalar",
-      "argv": [
-        "outer"
-      ],
-      "source": {
-        "path": "cases/source-pathname-args.sh",
-        "sha256": "3c998078e941a73cc66cbcfe2e73311473a9adc91a3a8b14a62be2d233084cbc"
-      },
-      "fixtures": {
-        "part.sh": {
-          "path": "fixtures/b1-source-body.sh",
-          "sha256": "5a15f1d9313eefa09d96f24141f06ce11e0f8e56612492102ef0a51b7be43ea3"
-        }
-      },
-      "effects": [],
-      "stderr": "bytes",
-      "expectation": {
-        "path": "expected/source-pathname-args.json",
-        "sha256": "5c049cd82830e8e3859592fdcb7e09c6a1ed0534cda8d6f2f7c9af3d1e81c0ba"
-      }
-    },
-    {
-      "id": "source-path-and-cwd",
+      "id": "procsub-status",
       "invocation": "command",
       "role": "feature",
-      "feature": "source.scalar",
+      "feature": "procsub.status",
       "argv": [],
       "source": {
-        "path": "cases/source-path-and-cwd.sh",
-        "sha256": "f208cf83cce708adc15f08a6141e25453172975ecd46ed922c63b432341366ec"
+        "path": "cases/procsub-status.sh",
+        "sha256": "be5cc7d804132c9bfe819cfac25979bfa661591b7b7c7c4aadc30346bc642559"
       },
-      "fixtures": {
-        "lib/part.sh": {
-          "path": "fixtures/b1-source-body.sh",
-          "sha256": "5a15f1d9313eefa09d96f24141f06ce11e0f8e56612492102ef0a51b7be43ea3"
-        },
-        "cwd-only.sh": {
-          "path": "fixtures/b1-source-body.sh",
-          "sha256": "5a15f1d9313eefa09d96f24141f06ce11e0f8e56612492102ef0a51b7be43ea3"
-        }
-      },
+      "fixtures": {},
       "effects": [],
-      "stderr": "bytes",
-      "expectation": {
-        "path": "expected/source-path-and-cwd.json",
-        "sha256": "308f11c5c68b80ab12fe1a4c8b694560adabfdb25d68e67bda0af1f775bda20d"
-      }
+      "stderr": "presence"
     },
     {
-      "id": "source-missing",
+      "id": "procsub-unused",
       "invocation": "stream",
       "role": "feature",
-      "feature": "source.scalar",
+      "feature": "procsub.status",
       "argv": [],
       "source": {
-        "path": "cases/source-missing.sh",
-        "sha256": "3a7e585225f1b0858e49d7c112001d1468b8bf2771202dcf0f62de29b89f3e41"
+        "path": "cases/procsub-unused.sh",
+        "sha256": "3616b71236aabaca5d2e429102baba0d834de10bca39dc31465fda2882a2481c"
       },
       "fixtures": {},
       "effects": [],
-      "stderr": "presence",
-      "expectation": {
-        "path": "expected/source-missing.json",
-        "sha256": "4bcb4724bae269ab6593dbab594a1e6ed5ff70a9a48d212b338112567dacbbd8"
-      }
+      "stderr": "presence"
     },
     {
-      "id": "append-scalar-values",
+      "id": "procsub-sigpipe",
       "invocation": "script",
       "role": "feature",
-      "feature": "assign.scalar-append",
+      "feature": "procsub.status",
       "argv": [],
       "source": {
-        "path": "cases/append-scalar-values.sh",
-        "sha256": "9e6848ccf4654e70c93e0fceacce78724c428231c492494707d41bb0c1907013"
+        "path": "cases/procsub-sigpipe.sh",
+        "sha256": "f04b243a16dc319c6ff87356fa42113f3756e8954134be50d47f33778d94c0c8"
       },
       "fixtures": {},
       "effects": [],
-      "stderr": "bytes",
-      "expectation": {
-        "path": "expected/append-scalar-values.json",
-        "sha256": "5e4fdeea16098f8cebf8d15ff45d355e4b12f5f66b6c8481084bb8d07077fd78"
-      }
+      "stderr": "presence"
     },
     {
-      "id": "append-scalar-order-prefix",
-      "invocation": "command",
-      "role": "feature",
-      "feature": "assign.scalar-append",
-      "argv": [],
-      "source": {
-        "path": "cases/append-scalar-order-prefix.sh",
-        "sha256": "f22bea241b1cc9e706e7159c2d72d43244294dc3ed866fd6366aa041d62dd900"
-      },
-      "fixtures": {},
-      "effects": [],
-      "stderr": "bytes",
-      "expectation": {
-        "path": "expected/append-scalar-order-prefix.json",
-        "sha256": "94001e06c0d449b8258391c6920dcbb9d775869e1a162ee09b2847c99648527e"
-      }
-    },
-    {
-      "id": "seconds-elapsed-reset",
+      "id": "procsub-mapfile",
       "invocation": "script",
       "role": "feature",
-      "feature": "special.seconds",
+      "feature": "procsub.mapfile",
       "argv": [],
       "source": {
-        "path": "cases/seconds-elapsed-reset.sh",
-        "sha256": "90c33ff4ee006d058dc1cf2da2350d4877b2ec578f69eba3340789769593ae54"
+        "path": "cases/procsub-mapfile.sh",
+        "sha256": "fbfcbe9c5fa096789805cc0a8d9e2ce3440e3b427cf2fbbcce65bcae967e887f"
       },
       "fixtures": {},
       "effects": [],
       "stderr": "bytes",
-      "expectation": {
-        "path": "expected/seconds-elapsed-reset.json",
-        "sha256": "f8535e93fa706082f868220199f6af4b1be855a3131fb8c57c5ec1af74403843"
-      }
-    },
-    {
-      "id": "seconds-unset",
-      "invocation": "stream",
-      "role": "feature",
-      "feature": "special.seconds",
-      "argv": [],
-      "source": {
-        "path": "cases/seconds-unset.sh",
-        "sha256": "a7609e9612614d0f6d56bcf5542b4ef2aef46bfb8b5d10b9b727bc9197ff96ad"
-      },
-      "fixtures": {},
-      "effects": [],
-      "stderr": "bytes",
-      "expectation": {
-        "path": "expected/seconds-unset.json",
-        "sha256": "accf91802d6679cc66747284351c6a5a6697df6c106c6db7dec1cb8d08d188bd"
-      }
-    },
-    {
-      "id": "random-range-repeat",
-      "invocation": "script",
-      "role": "feature",
-      "feature": "special.random",
-      "argv": [],
-      "source": {
-        "path": "cases/random-range-repeat.sh",
-        "sha256": "e3bbf92a9f2f0888351683112e95ed401754e38fc2d717243ce4141913c1c11f"
-      },
-      "fixtures": {},
-      "effects": [],
-      "stderr": "bytes",
-      "expectation": {
-        "path": "expected/random-range-repeat.json",
-        "sha256": "5a958fde9d6f84830fa262f4115cee1e3a27dd9f2246b5393533d885cff48d08"
-      }
-    },
-    {
-      "id": "random-unset",
-      "invocation": "stream",
-      "role": "feature",
-      "feature": "special.random",
-      "argv": [],
-      "source": {
-        "path": "cases/random-unset.sh",
-        "sha256": "3e8de0c48d4ce3a43d138980e0bda73b8aa3ab572649ad7d7a720a85bfab2931"
-      },
-      "fixtures": {},
-      "effects": [],
-      "stderr": "bytes",
-      "expectation": {
-        "path": "expected/random-unset.json",
-        "sha256": "accf91802d6679cc66747284351c6a5a6697df6c106c6db7dec1cb8d08d188bd"
-      }
-    },
-    {
-      "id": "substring-scalar",
-      "invocation": "script",
-      "role": "feature",
-      "feature": "expand.scalar-substring",
-      "argv": [],
-      "source": {
-        "path": "cases/substring-scalar.sh",
-        "sha256": "ba0ce6bc24beb2ea364d706825b06c6c6e904e98d4a47559a374edcf20fbfd03"
-      },
-      "fixtures": {},
-      "effects": [],
-      "stderr": "bytes",
-      "expectation": {
-        "path": "expected/substring-scalar.json",
-        "sha256": "2e044741b6709b2fa24909856d4ecb80bebb3081fe79a72cb3013f99a0e3118d"
-      }
-    },
-    {
-      "id": "substring-positional",
-      "invocation": "command",
-      "role": "feature",
-      "feature": "expand.scalar-substring",
-      "argv": [],
-      "source": {
-        "path": "cases/substring-positional.sh",
-        "sha256": "284472ce9e70d450157cb6d1cf3693cfd76bc69a216c05ba1c64e40bcc3d4623"
-      },
-      "fixtures": {},
-      "effects": [],
-      "stderr": "bytes",
-      "expectation": {
-        "path": "expected/substring-positional.json",
-        "sha256": "d0835aedd5c7e83fd19e4e5e51b96ca513d6510aba3a1d6dde5610e97620086c"
-      }
-    },
-    {
-      "id": "substring-length-error",
-      "invocation": "script",
-      "role": "feature",
-      "feature": "expand.scalar-substring",
-      "argv": [],
-      "source": {
-        "path": "cases/substring-length-error.sh",
-        "sha256": "66eb03fcb6131db3331299d15b2f2d95592cc7a9fadea5d390a3902ab64600e4"
-      },
-      "fixtures": {},
-      "effects": [],
-      "stderr": "presence",
-      "expectation": {
-        "path": "expected/substring-length-error.json",
-        "sha256": "2b04da9d9370aa3301d7a9d0948989b121f9b9ba5f3a77093b6e59077e673043"
-      }
-    },
-    {
-      "id": "echo-literal-backslashes",
-      "invocation": "script",
-      "role": "feature",
-      "feature": "builtin.echo",
-      "argv": [],
-      "source": {
-        "path": "cases/echo-literal-backslashes.sh",
-        "sha256": "ee51cb92b119267058a7df03f460e9bb211b334690762d8495b15012c26b07c3"
-      },
-      "fixtures": {},
-      "effects": [],
-      "stderr": "bytes",
-      "expectation": {
-        "path": "expected/echo-literal-backslashes.json",
-        "sha256": "493103f81641e3fe45e1842b7d28b6329fcf3fde72a911978db5f728f9342e9f"
-      }
-    },
-    {
-      "id": "echo-escape-switches",
-      "invocation": "stream",
-      "role": "feature",
-      "feature": "builtin.echo",
-      "argv": [],
-      "source": {
-        "path": "cases/echo-escape-switches.sh",
-        "sha256": "bef63e702f64934df84ba754cd06f6654040cfa9c5b59f680be4ca7f8f56c791"
-      },
-      "fixtures": {},
-      "effects": [],
-      "stderr": "bytes",
-      "expectation": {
-        "path": "expected/echo-escape-switches.json",
-        "sha256": "b62dfa24443fe731326d23aabd26ad6121629e4344c6dfbf0e6c6c4ee2291396"
-      }
-    },
-    {
-      "id": "herestring-bytes",
-      "invocation": "script",
-      "role": "feature",
-      "feature": "redir.here-string",
-      "argv": [],
-      "source": {
-        "path": "cases/herestring-bytes.sh",
-        "sha256": "a9fc5a4f7f3c60f3ccde124f35c29307163a4de7007bc1a12dfb817dc1ab7496"
-      },
-      "fixtures": {
-        "visible.txt": {
-          "path": "fixtures/b3-glob-match.txt",
-          "sha256": "71d05ab5f1f7183e5190658e24ecfea45ba36354a0f8b44635e9fb027b339c2a"
-        }
-      },
-      "effects": [],
-      "stderr": "bytes",
-      "expectation": {
-        "path": "expected/herestring-bytes.json",
-        "sha256": "6fa2faa07e504275d7566b4f82ca8ac8a8dc597c6200d2e2ec758cb89233a11b"
-      }
-    },
-    {
-      "id": "herestring-redirections",
-      "invocation": "stream",
-      "role": "feature",
-      "feature": "redir.here-string",
-      "argv": [],
-      "source": {
-        "path": "cases/herestring-redirections.sh",
-        "sha256": "2fffe4d13fc8778b763e799346dee4eb1ef1f0ff8c93e7e41e19a98c5af2f4f0"
-      },
-      "fixtures": {},
-      "effects": [],
-      "stderr": "bytes",
-      "expectation": {
-        "path": "expected/herestring-redirections.json",
-        "sha256": "50a68e6d75df787c3e6a3d73d918a19df48eded2c88eeaa27aab830424fb103b"
-      }
-    },
-    {
-      "id": "replace-scalar-patterns",
-      "invocation": "script",
-      "role": "feature",
-      "feature": "expand.scalar-replacement",
-      "argv": [],
-      "source": {
-        "path": "cases/replace-scalar-patterns.sh",
-        "sha256": "fa87e26f3f1dfb4f597431632089ccb1966709b36fa8cd80bb5eb660200fe82a"
-      },
-      "fixtures": {},
-      "effects": [],
-      "stderr": "bytes",
-      "expectation": {
-        "path": "expected/replace-scalar-patterns.json",
-        "sha256": "d0f919d4e3dcf7b017121924347cb599278f55b12c1cde6ce9fed3f5dc9e5718"
-      }
-    },
-    {
-      "id": "replace-scalar-ampersand",
-      "invocation": "command",
-      "role": "feature",
-      "feature": "expand.scalar-replacement",
-      "argv": [],
-      "source": {
-        "path": "cases/replace-scalar-ampersand.sh",
-        "sha256": "ff9674012e096448d0f576299619291dbf1e7e0ad6d83ac4e32d8dadeb829af9"
-      },
-      "fixtures": {},
-      "effects": [],
-      "stderr": "bytes",
-      "expectation": {
-        "path": "expected/replace-scalar-ampersand.json",
-        "sha256": "6842e68162a8469d63cd847ed13ccdf52b2969cfa84575597d6fe60ef61babc2"
-      }
-    },
-    {
-      "id": "replace-scalar-pattern-quoting",
-      "invocation": "stream",
-      "role": "feature",
-      "feature": "expand.scalar-replacement",
-      "argv": [],
-      "source": {
-        "path": "cases/replace-scalar-pattern-quoting.sh",
-        "sha256": "57a311e4a184f6f01ed0e2f3f070e69c150fed101f84eb1d1ac83d742907eafd"
-      },
-      "fixtures": {},
-      "effects": [],
-      "stderr": "bytes",
-      "expectation": {
-        "path": "expected/replace-scalar-pattern-quoting.json",
-        "sha256": "cedee4900067b91f4b45fb418caf5edda730ddd7136ccdf3038d4265eef0b8fd"
-      }
-    },
-    {
-      "id": "indirect-scalar",
-      "invocation": "script",
-      "role": "feature",
-      "feature": "expand.scalar-indirection",
-      "argv": [
-        "first",
-        "second"
-      ],
-      "source": {
-        "path": "cases/indirect-scalar.sh",
-        "sha256": "b988a679ad873d1b87484d0adffabea66cb86d892c482361c40cbc903fb4839d"
-      },
-      "fixtures": {},
-      "effects": [],
-      "stderr": "bytes",
-      "expectation": {
-        "path": "expected/indirect-scalar.json",
-        "sha256": "403463beb1a3b5e9b5a50e6d44b02db69742e7cb5085533c892cb34255ce0c1d"
-      }
-    },
-    {
-      "id": "indirect-invalid",
-      "invocation": "command",
-      "role": "feature",
-      "feature": "expand.scalar-indirection",
-      "argv": [],
-      "source": {
-        "path": "cases/indirect-invalid.sh",
-        "sha256": "2f9f295c474f021ef72867556759f27d0fb862922db6e81330e6e2eadb8e15e0"
-      },
-      "fixtures": {},
-      "effects": [],
-      "stderr": "presence",
-      "expectation": {
-        "path": "expected/indirect-invalid.json",
-        "sha256": "0c11a0fe9dfd9bc2251dba67168e8c45c79e382992107a1e88b383c230820f72"
-      }
-    },
-    {
-      "id": "printf-q-shell-words",
-      "invocation": "script",
-      "role": "feature",
-      "feature": "printf.shell-quote",
-      "argv": [],
-      "source": {
-        "path": "cases/printf-q-shell-words.sh",
-        "sha256": "308e76066d39ad23d919fc2705ff3665f023739145e99ac09988d5d96ec12f1d"
-      },
-      "fixtures": {},
-      "effects": [],
-      "stderr": "bytes",
-      "expectation": {
-        "path": "expected/printf-q-shell-words.json",
-        "sha256": "b62af92b36448ea3207f713b8881c182d0a040259de7fe52e5a46e1835d0ab7c"
-      }
-    },
-    {
-      "id": "printf-q-control-bytes",
-      "invocation": "stream",
-      "role": "feature",
-      "feature": "printf.shell-quote",
-      "argv": [],
-      "source": {
-        "path": "cases/printf-q-control-bytes.sh",
-        "sha256": "b5a27836b102db058d5671af0df5f06652331a35d156bfc584eeade1fc3f8cf0"
-      },
-      "fixtures": {},
-      "effects": [],
-      "stderr": "bytes",
-      "expectation": {
-        "path": "expected/printf-q-control-bytes.json",
-        "sha256": "ca3d4a223cfc9d0d7dfb48a0d14eb9aa9ae0573dbe24e5acff14acc68136e51e"
-      }
-    },
-    {
-      "id": "braces-list-order",
-      "invocation": "script",
-      "role": "feature",
-      "feature": "expand.brace-list",
-      "argv": [],
-      "source": {
-        "path": "cases/braces-list-order.sh",
-        "sha256": "7218c8031ddc47144332fdc52f2972f8a32c30b17e7624f2c3ba7d0c9e6da1a7"
-      },
-      "fixtures": {},
-      "effects": [],
-      "stderr": "bytes",
-      "expectation": {
-        "path": "expected/braces-list-order.json",
-        "sha256": "590162fb4d485ba003d17bb493da939cf4b4a3d9308a35ed1251d100d9e70e4e"
-      }
-    },
-    {
-      "id": "braces-list-quoting",
-      "invocation": "command",
-      "role": "feature",
-      "feature": "expand.brace-list",
-      "argv": [],
-      "source": {
-        "path": "cases/braces-list-quoting.sh",
-        "sha256": "565c61c3e60d5e703ff5f2dafef66cd2d1ebb6ca19f821036e666aad45eec8a9"
-      },
-      "fixtures": {},
-      "effects": [],
-      "stderr": "bytes",
-      "expectation": {
-        "path": "expected/braces-list-quoting.json",
-        "sha256": "e2d2c1f172734daefb5d908af28da274931e02a3651a8e488ec959e6395bf510"
-      }
-    },
-    {
-      "id": "braces-expansion-order",
-      "invocation": "stream",
-      "role": "feature",
-      "feature": "expand.brace-list",
-      "argv": [],
-      "source": {
-        "path": "cases/braces-expansion-order.sh",
-        "sha256": "675f0d741aaa9b75b752db9241dccddb8fe61b9f43a41d39aabd0f751967c44c"
-      },
-      "fixtures": {},
-      "effects": [],
-      "stderr": "bytes",
-      "stdout_scratch_home": "/scratch/case.lcqmaj3e/home",
-      "expectation": {
-        "path": "expected/braces-expansion-order.json",
-        "sha256": "982f2eb45cb713bc39c5c726b7cf185028e646c7a1797e87818b1660f6a2eb62"
-      }
-    },
-    {
-      "id": "arith-command-status",
-      "invocation": "script",
-      "role": "feature",
-      "feature": "arith.command",
-      "argv": [],
-      "source": {
-        "path": "cases/arith-command-status.sh",
-        "sha256": "518fb879f266cb4a5ad6e198d1d924ad33cb90bb9cef23f044d3c07b375a27f3"
-      },
-      "fixtures": {},
-      "effects": [],
-      "stderr": "bytes",
-      "expectation": {
-        "path": "expected/arith-command-status.json",
-        "sha256": "fb3bb465119487d9c984c7a8895c7c6da264793b8703738e73a48b45a292148c"
-      }
-    },
-    {
-      "id": "arith-command-expansion",
-      "invocation": "command",
-      "role": "feature",
-      "feature": "arith.command",
-      "argv": [],
-      "source": {
-        "path": "cases/arith-command-expansion.sh",
-        "sha256": "50f0a1decc75e9274328f484d087aad41f596f79f56225093f1b93da9be8efca"
-      },
-      "fixtures": {},
-      "effects": [],
-      "stderr": "bytes",
-      "expectation": {
-        "path": "expected/arith-command-expansion.json",
-        "sha256": "ba4d0137439aedd9bd15e7ab6a418d3eb3f2733f57e6383535c11e9ba24051e7"
-      }
-    },
-    {
-      "id": "arith-for-sequence",
-      "invocation": "script",
-      "role": "feature",
-      "feature": "arith.for",
-      "argv": [],
-      "source": {
-        "path": "cases/arith-for-sequence.sh",
-        "sha256": "ab1e77097449be0add2170a17ad550b7c998589f618faec0fc092beccba1eedf"
-      },
-      "fixtures": {},
-      "effects": [],
-      "stderr": "bytes",
-      "expectation": {
-        "path": "expected/arith-for-sequence.json",
-        "sha256": "0bfd348e9ab984ff15b839cee8b1363935cec921f2c452b9e143710a6c7eaf95"
-      }
-    },
-    {
-      "id": "arith-for-empty-clauses",
-      "invocation": "stream",
-      "role": "feature",
-      "feature": "arith.for",
-      "argv": [],
-      "source": {
-        "path": "cases/arith-for-empty-clauses.sh",
-        "sha256": "a112bbcc8d8d4fae154fb501c4b29f37162f194b268931f1c7f01fc5168d7aff"
-      },
-      "fixtures": {},
-      "effects": [],
-      "stderr": "bytes",
-      "expectation": {
-        "path": "expected/arith-for-empty-clauses.json",
-        "sha256": "0f967bc72e88b7704e20c7444bdd1b7800e5e53d798367dd448fc945d81e4ab1"
-      }
-    },
-    {
-      "id": "arith-operators-incdec",
-      "invocation": "script",
-      "role": "feature",
-      "feature": "arith.operators",
-      "argv": [],
-      "source": {
-        "path": "cases/arith-operators-incdec.sh",
-        "sha256": "c556ab2dfe32cab43855b01f242e72dc75f255dc2e88924e13c470ea48d0b351"
-      },
-      "fixtures": {},
-      "effects": [],
-      "stderr": "bytes",
-      "expectation": {
-        "path": "expected/arith-operators-incdec.json",
-        "sha256": "738b9ba9f61429f647638707c66435c21755c3f7af8b77b7f5db39c195b265cb"
-      }
-    },
-    {
-      "id": "arith-operators-power",
-      "invocation": "command",
-      "role": "feature",
-      "feature": "arith.operators",
-      "argv": [],
-      "source": {
-        "path": "cases/arith-operators-power.sh",
-        "sha256": "9688b41fafa2f8ac18a548b41ce0486ad2e5da60c720bf6018c9e7ee8d5a4fab"
-      },
-      "fixtures": {},
-      "effects": [],
-      "stderr": "bytes",
-      "expectation": {
-        "path": "expected/arith-operators-power.json",
-        "sha256": "8e704361e00d29b60050d48d7394be7f591bb31b7d5aae9aa26d54bf3835b473"
-      }
-    },
-    {
-      "id": "arith-operators-comma",
-      "invocation": "stream",
-      "role": "feature",
-      "feature": "arith.operators",
-      "argv": [],
-      "source": {
-        "path": "cases/arith-operators-comma.sh",
-        "sha256": "870a67a32c058002f800dde38dfba88fe893fa990cb784135b693faa370e64d6"
-      },
-      "fixtures": {},
-      "effects": [],
-      "stderr": "bytes",
-      "expectation": {
-        "path": "expected/arith-operators-comma.json",
-        "sha256": "4f0fffe2714db1167ce56231032615cba0373f4b9710432558735e9ab25809fd"
-      }
-    },
-    {
-      "id": "arith-bases-values",
-      "invocation": "script",
-      "role": "feature",
-      "feature": "arith.bases",
-      "argv": [],
-      "source": {
-        "path": "cases/arith-bases-values.sh",
-        "sha256": "63f195a9cc5760c58d13ed1a1eef77ac2987fc60e2dba13ca8fb7b7bd89b8e0c"
-      },
-      "fixtures": {},
-      "effects": [],
-      "stderr": "bytes",
-      "expectation": {
-        "path": "expected/arith-bases-values.json",
-        "sha256": "aa133131c2b636bd58551813e23b111c2e7b0129e2d1b28bc8f115caf433e422"
-      }
-    },
-    {
-      "id": "arith-bases-invalid",
-      "invocation": "stream",
-      "role": "feature",
-      "feature": "arith.bases",
-      "argv": [],
-      "source": {
-        "path": "cases/arith-bases-invalid.sh",
-        "sha256": "3cf4a8c993255d66e0147063d72f536a2f196ea5161081f4b3a36af3e99189d1"
-      },
-      "fixtures": {},
-      "effects": [],
-      "stderr": "presence",
-      "expectation": {
-        "path": "expected/arith-bases-invalid.json",
-        "sha256": "40b3365fe12eda490b61c86fb6b51a64ea4578da348b48808fdc7fded8bb0018"
-      }
-    },
-    {
-      "id": "conditional-basic",
-      "invocation": "script",
-      "role": "feature",
-      "feature": "conditional.basic",
-      "argv": [],
-      "source": {
-        "path": "cases/conditional-basic.sh",
-        "sha256": "529a233ffcc0de054f96483ad16c6b247a279f37f7001e362e09ef4f62ca1edb"
-      },
-      "fixtures": {
-        "witness.txt": {
-          "path": "fixtures/b4-conditional-file.txt",
-          "sha256": "d9257cbd4cfe1e7298904a8703f84b941e8c9c0cb7cbfb70684a693aef40ab58"
-        }
-      },
-      "effects": [],
-      "stderr": "bytes",
-      "expectation": {
-        "path": "expected/conditional-basic.json",
-        "sha256": "c96623603aed533e87c2b5462fd4a9d919aa39347ae1cd5f0636b14d363e8050"
-      }
-    },
-    {
-      "id": "conditional-nosplit",
-      "invocation": "command",
-      "role": "feature",
-      "feature": "conditional.nosplit",
-      "argv": [],
-      "source": {
-        "path": "cases/conditional-nosplit.sh",
-        "sha256": "5bd8f465b542194cadb63b6f55a4d7090467e0e0592061e7f2dea17cee8f192b"
-      },
-      "fixtures": {
-        "witness.txt": {
-          "path": "fixtures/b4-conditional-file.txt",
-          "sha256": "d9257cbd4cfe1e7298904a8703f84b941e8c9c0cb7cbfb70684a693aef40ab58"
-        }
-      },
-      "effects": [],
-      "stderr": "bytes",
-      "expectation": {
-        "path": "expected/conditional-nosplit.json",
-        "sha256": "849e4c005b24c92250c84f2c1a39d53301d0e2121d98496ecee9c4f8ffce65eb"
-      }
-    },
-    {
-      "id": "conditional-pattern",
-      "invocation": "script",
-      "role": "feature",
-      "feature": "conditional.pattern",
-      "argv": [],
-      "source": {
-        "path": "cases/conditional-pattern.sh",
-        "sha256": "3b8171bcd0f3e8f58a0c7ccd5408f6e6d620e92b37c2d0cddb80ced15a8f6b94"
-      },
-      "fixtures": {},
-      "effects": [],
-      "stderr": "bytes",
-      "expectation": {
-        "path": "expected/conditional-pattern.json",
-        "sha256": "266b1be10eb530ec832f871965ceec1d63f559ff69d2ecb6cf655d989e32f18f"
-      }
-    },
-    {
-      "id": "conditional-boolean",
-      "invocation": "stream",
-      "role": "feature",
-      "feature": "conditional.boolean",
-      "argv": [],
-      "source": {
-        "path": "cases/conditional-boolean.sh",
-        "sha256": "9aa5a67d8f85cdf492e24f5b479d16c25f51013d8427744d512e34e5fa285a6a"
-      },
-      "fixtures": {},
-      "effects": [],
-      "stderr": "bytes",
-      "expectation": {
-        "path": "expected/conditional-boolean.json",
-        "sha256": "37ca39a66f752a3e233b0c63e24be557106a69eaf6fde6a22fc4da9c8dff952a"
-      }
-    },
-    {
-      "id": "conditional-scalar-arith",
-      "invocation": "command",
-      "role": "feature",
-      "feature": "conditional.scalar-arithmetic",
-      "argv": [],
-      "source": {
-        "path": "cases/conditional-scalar-arith.sh",
-        "sha256": "fe55bff1ebf24ccfc9cc2988125c704f9d755f345fca7e3da7e71592d5811fbb"
-      },
-      "fixtures": {},
-      "effects": [],
-      "stderr": "bytes",
-      "expectation": {
-        "path": "expected/conditional-scalar-arith.json",
-        "sha256": "e31f139a236bc591c7d76fb3b61f0ba3607bfe5489bbb1e734c8f93a9c9a0269"
-      }
+      "requires": [
+        "indexed-arrays",
+        "mapfile-t"
+      ]
     }
   ]
 }
