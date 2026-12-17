@@ -1,0 +1,130 @@
+{
+ "schema": 1,
+ "id": "bash-s5-guards",
+ "surface": "bash-core-1",
+ "cases": [
+  {
+   "id": "smoke-script",
+   "invocation": "script",
+   "role": "harness",
+   "argv": [
+    "",
+    "two words"
+   ],
+   "source": {
+    "path": "cases/harness-smoke.sh",
+    "sha256": "b86c7a2273c6659946b7dd7eaa284d53214d1fa2b5e7b93b768bc526a0378f58"
+   },
+   "fixtures": {
+    "input.txt": {
+     "path": "fixtures/input.txt",
+     "sha256": "3f8dd593e3ec71a271aa5ffac1d6951c2fa3e2e053cee622fe1f717e8e627f09"
+    }
+   },
+   "expectation": {
+    "path": "expected/harness-smoke.json",
+    "sha256": "20fe7eda02b46dd70efd6614cc98b114d36cac48129827725598cba57a8496ea"
+   },
+   "effects": [
+    "result"
+   ],
+   "stderr": "bytes"
+  },
+  {
+   "id": "smoke-command",
+   "invocation": "command",
+   "role": "harness",
+   "argv": [
+    "",
+    "two words"
+   ],
+   "source": {
+    "path": "cases/harness-smoke.sh",
+    "sha256": "b86c7a2273c6659946b7dd7eaa284d53214d1fa2b5e7b93b768bc526a0378f58"
+   },
+   "fixtures": {
+    "input.txt": {
+     "path": "fixtures/input.txt",
+     "sha256": "3f8dd593e3ec71a271aa5ffac1d6951c2fa3e2e053cee622fe1f717e8e627f09"
+    }
+   },
+   "expectation": {
+    "path": "expected/harness-smoke.json",
+    "sha256": "20fe7eda02b46dd70efd6614cc98b114d36cac48129827725598cba57a8496ea"
+   },
+   "effects": [
+    "result"
+   ],
+   "stderr": "bytes"
+  },
+  {
+   "id": "smoke-stream",
+   "invocation": "stream",
+   "role": "harness",
+   "argv": [
+    "",
+    "two words"
+   ],
+   "source": {
+    "path": "cases/harness-smoke.sh",
+    "sha256": "b86c7a2273c6659946b7dd7eaa284d53214d1fa2b5e7b93b768bc526a0378f58"
+   },
+   "fixtures": {
+    "input.txt": {
+     "path": "fixtures/input.txt",
+     "sha256": "3f8dd593e3ec71a271aa5ffac1d6951c2fa3e2e053cee622fe1f717e8e627f09"
+    }
+   },
+   "expectation": {
+    "path": "expected/harness-smoke.json",
+    "sha256": "20fe7eda02b46dd70efd6614cc98b114d36cac48129827725598cba57a8496ea"
+   },
+   "effects": [
+    "result"
+   ],
+   "stderr": "bytes"
+  },
+  {
+   "id": "assign-node-states",
+   "invocation": "script",
+   "role": "feature",
+   "feature": "array.element",
+   "argv": [],
+   "source": {
+    "path": "cases/assign-node-states.sh",
+    "sha256": "086a8e3bce826bb307340551a64950d767344889f9ca5e9e97b699054d5efe5a"
+   },
+   "fixtures": {},
+   "effects": [],
+   "stderr": "presence"
+  },
+  {
+   "id": "brace-node-states",
+   "invocation": "script",
+   "role": "feature",
+   "feature": "expand.brace-list",
+   "argv": [],
+   "source": {
+    "path": "cases/brace-node-states.sh",
+    "sha256": "637d0ac5bfa9ab70824a55888151d2dd3d403cedf0012cb934d01813361b481d"
+   },
+   "fixtures": {},
+   "effects": [],
+   "stderr": "bytes"
+  },
+  {
+   "id": "brace-alias-i-pipe",
+   "invocation": "i-pipe",
+   "role": "feature",
+   "feature": "expand.brace-list",
+   "argv": [],
+   "source": {
+    "path": "cases/brace-alias-i-pipe.sh",
+    "sha256": "d085f77089f6f73346a5eca2d86d15be72e221f6310f3597694b78685a4e7bf0"
+   },
+   "fixtures": {},
+   "effects": [],
+   "stderr": "not-compared"
+  }
+ ]
+}

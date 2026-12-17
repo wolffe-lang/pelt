@@ -128,12 +128,62 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  record-bash-s5-guards:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/bash-s5-guards-recording'
+    env:
+      REGISTRY_AUTH_FILE: ${{ github.workspace }}/.github/anonymous-registry.json
+    permissions:
+      contents: read
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Verify Podman uses anonymous registry auth
+        run: python3 -I ci/podman-anonymous-test.py
+      - name: Record the pinned default-bash oracle
+        id: record
+        timeout-minutes: 5
+        run: |
+          # The recorder requires an unscored inventory. Leave normal replay untouched.
+          cp tests/bash/recording/stage.json tests/bash/stage.json
+          cp tests/bash/recording/bash-core-1.json tests/bash/surfaces/bash-core-1.json
+          rc=0
+          tools/bash-oracle-ci --record "$RUNNER_TEMP/record" || rc=$?
+          printf 'END default-bash-record exit=%s\n' "$rc"
+          cd "$RUNNER_TEMP/record"
+          if [ -s verify.json ] && [ -s record.json ] && [ -s timeout.json ]; then
+            sha256sum verify.json record.json timeout.json > SHA256SUMS
+            cat SHA256SUMS
+            echo 'complete=true' >> "$GITHUB_OUTPUT"
+          elif [ "$rc" -eq 0 ]; then
+            echo 'Recorder succeeded without all three reports' >&2
+            exit 1
+          fi
+          exit "$rc"
+      - name: Upload oracle evidence
+        if: ${{ !cancelled() && steps.record.outputs.complete == 'true' }}
+        timeout-minutes: 1
+        uses: actions/upload-artifact@v4
+        with:
+          name: bash-s5-guards
+          path: |
+            ${{ runner.temp }}/record/verify.json
+            ${{ runner.temp }}/record/record.json
+            ${{ runner.temp }}/record/timeout.json
+            ${{ runner.temp }}/record/SHA256SUMS
+          if-no-files-found: error
+          retention-days: 14
+
   # Which jobs this run runs, and on which hosts (THE TIERS, above), decided
   # once by `ci/tiers.py plan` from the event, the label and (for a pull
   # request) the paths its merge commit changes, and printed path by path,
   # so a run's log says why it has the jobs it has. The planner's own proof
   # runs first: a planner that cannot say no plans nothing.
   plan:
+    if: github.ref != 'refs/heads/bash-s5-guards-recording'
     name: plan
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -589,7 +639,7 @@ jobs:
   # verdict). The merge audit reads this job's name and conclusion.
   tier:
     name: tier ${{ needs.plan.outputs.tier || 'unplanned' }}
-    if: ${{ (github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'full-matrix') || contains(github.event.pull_request.labels.*.name, 'ci') || contains(github.event.pull_request.labels.*.name, 'release-matrix')) && (!cancelled()) }}
+    if: ${{ github.ref != 'refs/heads/bash-s5-guards-recording' && (github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'full-matrix') || contains(github.event.pull_request.labels.*.name, 'ci') || contains(github.event.pull_request.labels.*.name, 'release-matrix')) && (!cancelled()) }}
     needs:
       - plan
       - gauntlet
