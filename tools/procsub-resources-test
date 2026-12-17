@@ -1,9 +1,13 @@
 #!/usr/bin/env python3
 """Linux live witness: active children retire without user wait or fd growth."""
 import argparse
+import contextlib
+import io
 import os
 from pathlib import Path
 import select
+import re
+import shlex
 import subprocess
 import sys
 import tempfile
@@ -57,12 +61,12 @@ def absent(pid):
         os.sched_yield()
 
 
-def quiescent(pid, slots):
+def quiescent(pid, slots, owners=None):
     end = time.monotonic() + 5
     while True:
         left = children(pid)
         opened = fd_targets(pid)
-        adopted = children(os.getpid()) - {pid}
+        adopted = children(os.getpid()) - (owners if owners is not None else {pid})
         if not left and not adopted and opened == slots:
             return len(opened)
         require(time.monotonic() < end, f'quiescent fd set {opened} != {slots}, children {sorted(left)}, adopted {sorted(adopted)}')
@@ -157,32 +161,166 @@ def initialize(p):
     return pid, fd_targets(pid)
 
 
-def idle(binpath, root):
+def poll_copy(pid, baseline):
+    """Allow only the parent's own temporary CLOEXEC read-end duplicate."""
+    stop = time.monotonic() + 5
+    while True:
+        current = fd_targets(pid)
+        added = {k: v for k, v in current.items() if k not in baseline}
+        require(all(current.get(key) == value for key, value in baseline.items()),
+                f'idle changed original descriptors: baseline={baseline}, held={current}')
+        require(len(added) <= 1 and all(v == baseline['0'] for v in added.values()),
+                f'idle gained descriptors other than its stdin poll copy: {added}')
+        if added:
+            fd = next(iter(added))
+            info = Path(f'/proc/{pid}/fdinfo/{fd}').read_text()
+            m = re.search(r'^flags:\s+([0-7]+)$', info, re.M)
+            require(m and int(m[1], 8) & os.O_CLOEXEC, f'idle poll copy {fd} was not CLOEXEC: {info}')
+            return fd
+        require(time.monotonic() < stop, 'idle poll copy was never observed')
+        os.sched_yield()
+
+
+def verify_idle_trace(prefix, pid, child, fd, target):
+    path = prefix.with_name(f'{prefix.name}.{pid}')
+    lines = path.read_text().splitlines()
+    # Match the actual descriptor number AND inode recorded in fdinfo.
+    dup = re.compile(rf'^fcntl\(0<{re.escape(target)}>, F_DUPFD_CLOEXEC, [0-9]+\) += {fd}<{re.escape(target)}>')
+    fork = re.compile(rf'^(clone3?|fork|vfork)\(.*\) += {child}(?:\s|$)')
+    poll = re.compile(rf'^(poll|ppoll)\(.*fd={fd}(?![0-9])')
+    close = re.compile(rf'^close\({fd}<{re.escape(target)}>\) += 0$')
+    # The kernel can reuse the number later, but this poll copy must be
+    # in the observed parent's trace after the exact worker fork.
+    a = next((i for i, line in enumerate(lines) if fork.search(line)), -1)
+    b = next((i for i in range(a + 1, len(lines)) if dup.search(lines[i])), -1)
+    c = next((i for i in range(b + 1, len(lines)) if poll.search(lines[i])), -1)
+    d = next((i for i in range(c + 1, len(lines)) if close.search(lines[i])), -1)
+    require(0 <= a < b < c < d, f'cannot prove fd poll/close ordering in {path}: indexes={a,b,c,d}')
+    for i in (a, b, c, d):
+        print(f'TRACE idle parent={pid} {lines[i]}', flush=True)
+    print('PASS idle stdin duplicate was made after fork, CLOEXEC, polled and closed', flush=True)
+
+
+def trace_controls(root):
+    prefix = root / 'sample'
+    file = root / 'sample.21'
+    lines = ['clone(child_stack=NULL, flags=SIGCHLD) = 22',
+             'fcntl(0<pipe:[42]>, F_DUPFD_CLOEXEC, 0) = 9<pipe:[42]>',
+             'poll([{fd=9<pipe:[42]>, events=POLLIN}], 1, -1) = 1',
+             'close(9<pipe:[42]>) = 0']
+    file.write_text('\n'.join(lines) + '\n')
+    with contextlib.redirect_stdout(io.StringIO()) as accepted:
+        verify_idle_trace(prefix, 21, 22, '9', 'pipe:[42]')
+    require('was made after fork, CLOEXEC, polled and closed' in accepted.getvalue(), 'trace control not run')
+    for bad in (lines[1:2] + lines[:1] + lines[2:], [*lines[:3], 'close(10<pipe:[42]>) = 0']):
+        file.write_text('\n'.join(bad) + '\n')
+        try:
+            verify_idle_trace(prefix, 21, 22, '9', 'pipe:[42]')
+        except AssertionError as exc:
+            require('cannot prove fd poll/close ordering' in str(exc), f'unexpected planted result: {exc}')
+        else:
+            raise AssertionError('invalid idle trace accepted')
+    print('PASS idle trace controls reject pre-fork duplicate and wrong close')
+
+
+def idle(binpath, root, trace=None):
     root.mkdir()
     os.mkfifo(root / 'release', 0o600)
-    with Session([str(binpath), FLAG, '-s'], root) as p:
-        pid, slots = initialize(p)
+    argv = [str(binpath), FLAG, '-s']
+    if trace:
+        argv = ['strace', '-q', '-ff', '-yy', '-e', 'trace=fcntl,close,poll,ppoll,clone,clone3,fork,vfork,wait4,execve',
+                '-o', str(trace), *argv]
+    with Session(argv, root) as p:
+        # strace, if present, is not the shell. Read the shell's exact PID.
+        p.send("trap ':' CHLD; printf 'ready=%s\\n' \"$$\"")
+        start = p.line()
+        require(start.startswith('ready='), f'ready marker: {start!r}')
+        pid = int(start[6:])
+        if trace:
+            require(pid in children(p.proc.pid), 'traced shell is not owned by its tracer')
+        else:
+            require(pid == p.proc.pid, 'ready PID is not the foreground shell')
+        slots = fd_targets(pid)
+        require(not children(pid), 'initial shell has children')
         p.send(": <(IFS= read -r ack < release; [ \"$ack\" = go ] || exit 71; printf 'discarded\\n'); printf 'held=%s\\n' \"$!\"")
         key = p.line()
         child = int(key.removeprefix('held=')) if key.startswith('held=') else 0
         require(child > 0 and child in children(pid), 'unopened-path worker not owned by shell')
-        opened = fd_targets(pid)
-        # Release even if a parent endpoint was retained, so that the
-        # independent idle-reap report can still be collected.
         event = os.pidfd_open(child)
         fifo = os.open(root / 'release', os.O_RDWR | os.O_NONBLOCK)
         try:
-            os.write(fifo, b'go\n')
+            try:
+                duplicate = poll_copy(pid, slots)
+            finally:
+                os.write(fifo, b'go\n')
             ready(event, time.monotonic() + 5)
             absent(child)  # No input, wait builtin or new shell command.
         finally:
             os.close(fifo)
             os.close(event)
-        quiescent(pid, slots)
+        quiescent(pid, slots, owners={p.proc.pid, pid})
         p.end()
         require(not children(os.getpid()), 'processes orphaned by idle witness shell')
-        require(opened == slots, f'unopened-path parent fd targets changed: baseline={slots}, held={opened}')
+    if trace:
+        verify_idle_trace(trace, pid, child, duplicate, slots['0'])
     print('PASS procsub idle owner reaps an unopened-path worker without wait', flush=True)
+
+
+OUTLIVING_HELPER = r"""
+from pathlib import Path
+import os
+root = Path.cwd()
+with (root / 'ready').open('w') as fifo:
+    fifo.write(f'{os.getpid()}\n')
+with (root / 'release').open() as fifo:
+    assert fifo.readline() == 'go\n'
+"""
+
+
+def outlives(binpath, root):
+    root.mkdir()
+    (root / 'worker.py').write_text(OUTLIVING_HELPER)
+    os.mkfifo(root / 'ready', 0o600)
+    os.mkfifo(root / 'release', 0o600)
+    held = os.open(root / 'ready', os.O_RDWR | os.O_NONBLOCK)
+    release = os.open(root / 'release', os.O_RDWR | os.O_NONBLOCK)
+    event = -1
+    worker = 0
+    try:
+        with Session([str(binpath), FLAG, '-s'], root) as p:
+            pid, slots = initialize(p)
+            p.send(f": >(exec {shlex.quote(sys.executable)} -I -B ./worker.py); printf 'leaving=%s\\n' \"$!\"; exit")
+            line = p.line()
+            require(line.startswith('leaving='), f'foreground exit marker {line!r}')
+            worker = int(line[len('leaving='):])
+            require(worker > 0 and worker != pid, 'bad worker PID')
+            ready(held, time.monotonic() + 5)
+            require(os.read(held, 64) == f'{worker}\n'.encode(), 'exec worker PID did not match $!')
+            event = os.pidfd_open(worker)
+            require(p.proc.wait(timeout=5) == 0, 'foreground pelt did not exit before releasing worker')
+            require(worker in children(os.getpid()) and not select.select([event], [], [], 0)[0], 'exec worker did not outlive shell')
+            leftovers = fd_targets(worker)
+            require(slots['0'] not in leftovers.values(),
+                    f'outliving worker inherited original stdin: {slots["0"]}, worker={leftovers}')
+            try:
+                os.write(p.proc.stdin.fileno(), b'probe\n')
+            except BrokenPipeError:
+                pass
+            else:
+                raise AssertionError('parent stdin still has a reader after parent exit')
+            print('PASS procsub exec worker outlives shell without original stdin or poll copy', flush=True)
+    finally:
+        try:
+            os.write(release, b'go\n')
+            if event >= 0:
+                ready(event, time.monotonic() + 5)
+                _, status = os.waitpid(worker, 0)
+                require(os.waitstatus_to_exitcode(status) == 0, 'released exec worker did not exit zero')
+        finally:
+            if event >= 0:
+                os.close(event)
+            os.close(held)
+            os.close(release)
 
 
 def measure(binpath, root, name, command, report):
@@ -244,6 +382,10 @@ def run(binpath, root):
         nested(binpath, root / 'nested')
     except (OSError, ValueError, AssertionError, subprocess.TimeoutExpired) as exc:
         report.append(('nested', 100, str(exc)))
+    try:
+        outlives(binpath, root / 'outlives')
+    except (OSError, ValueError, AssertionError, subprocess.TimeoutExpired) as exc:
+        report.append(('outlives', 1, str(exc)))
     for group, point, detail in report:
         print(f'FAIL procsub resource {group} checkpoint={point}: {detail}', flush=True)
     require(not report, 'resource checkpoints failed; see all rows above')
@@ -255,9 +397,12 @@ if __name__ == '__main__':
     parser.add_argument('pelt', type=Path, nargs='?')
     parser.add_argument('--self-test', action='store_true')
     parser.add_argument('--io-test', action='store_true')
+    parser.add_argument('--idle-trace', type=Path)
     args = parser.parse_args()
     if sum((args.self_test, args.io_test, bool(args.pelt))) != 1:
         parser.error('give one of a compiled pelt, --self-test or --io-test')
+    if args.idle_trace and not args.pelt:
+        parser.error('--idle-trace requires a compiled pelt')
     with tempfile.TemporaryDirectory(prefix='pelt-procsub-') as tmp:
         root = Path(tmp).resolve()
         if args.io_test:
@@ -266,9 +411,12 @@ if __name__ == '__main__':
                 session.say('portable', 'portable')
                 session.end()
             print('PASS procsub handshake driver positive control')
+            trace_controls(root)
         else:
             require(subreaper(), 'Linux descendant subreaper required')
             if args.self_test:
                 control(root)
+            elif args.idle_trace:
+                idle(args.pelt.resolve(strict=True), root / 'idle', args.idle_trace.resolve())
             else:
                 run(args.pelt.resolve(strict=True), root)
