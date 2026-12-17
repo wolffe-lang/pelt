@@ -1945,6 +1945,186 @@
         "path": "expected/array-readarray.json",
         "sha256": "0fa430c5cadc247c6a46f01c2f2b9eb1f9cab223d44e06af3f5cef531dcb958f"
       }
+    },
+    {
+      "id": "procsub-input",
+      "invocation": "script",
+      "role": "feature",
+      "feature": "procsub.input",
+      "argv": [],
+      "source": {
+        "path": "cases/procsub-input.sh",
+        "sha256": "f03da56a4bee13b9570a48a9d72408f1042ae217109e501883b2df4344f8ecae"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "bytes",
+      "expectation": {
+        "path": "expected/procsub-input.json",
+        "sha256": "c849326a61f87dd5077edafcec2570df06c9bc021f06caf56c20d11bcba5db55"
+      }
+    },
+    {
+      "id": "procsub-input-multiple",
+      "invocation": "command",
+      "role": "feature",
+      "feature": "procsub.input",
+      "argv": [],
+      "source": {
+        "path": "cases/procsub-input-multiple.sh",
+        "sha256": "d53674e8ba1b56c9826a98bc2d046b63e3603d892397864a8d79a931742946c2"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "bytes",
+      "expectation": {
+        "path": "expected/procsub-input-multiple.json",
+        "sha256": "c40415413b32b3a2e8d651561008cca513da31457d04e9b14b816a816ed9d0b8"
+      }
+    },
+    {
+      "id": "procsub-input-volume",
+      "invocation": "stream",
+      "role": "feature",
+      "feature": "procsub.input",
+      "argv": [],
+      "source": {
+        "path": "cases/procsub-input-volume.sh",
+        "sha256": "1b1a0478276b8578976de03c5c7bb64483faa0211265dd24b08931db25156cbb"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "bytes",
+      "expectation": {
+        "path": "expected/procsub-input-volume.json",
+        "sha256": "6ed6ee3585147344f1650fd77c6330f9a0d2d3f454236c83280b77a1cccf39a8"
+      }
+    },
+    {
+      "id": "procsub-lifetime",
+      "invocation": "script",
+      "role": "feature",
+      "feature": "procsub.input",
+      "argv": [],
+      "source": {
+        "path": "cases/procsub-lifetime.sh",
+        "sha256": "947c9497db52f2dcd5c8a7957ca4c877135dea7e9f77f7cad66affda198651e7"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "bytes",
+      "expectation": {
+        "path": "expected/procsub-lifetime.json",
+        "sha256": "87bf0d176a0471c40e515dfb5cab620bc8daa21e933121ad2fbe917a86f82d32"
+      }
+    },
+    {
+      "id": "procsub-output",
+      "invocation": "script",
+      "role": "feature",
+      "feature": "procsub.output",
+      "argv": [],
+      "source": {
+        "path": "cases/procsub-output.sh",
+        "sha256": "2ebdc4b0294de1248ad81f7b79f5caa7a41b025ab6d97987c316e02a99a6811a"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "bytes",
+      "expectation": {
+        "path": "expected/procsub-output.json",
+        "sha256": "1b9f51cade1871e264a27a204517eb103eceb9bab1966cc6a2a98357715b8099"
+      }
+    },
+    {
+      "id": "procsub-redir",
+      "invocation": "stream",
+      "role": "feature",
+      "feature": "procsub.redirect",
+      "argv": [],
+      "source": {
+        "path": "cases/procsub-redir.sh",
+        "sha256": "f87a7fe2681c36584647f758df2caca80d4e0351d983e8f07a75c82147681254"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "bytes",
+      "expectation": {
+        "path": "expected/procsub-redir.json",
+        "sha256": "7e452962aabe81c50f0167c4ee33bc1ee52a01d2c063c7b3eb51e2ff05f19344"
+      }
+    },
+    {
+      "id": "procsub-output-redir",
+      "invocation": "command",
+      "role": "feature",
+      "feature": "procsub.redirect",
+      "argv": [],
+      "source": {
+        "path": "cases/procsub-output-redir.sh",
+        "sha256": "572eb754a8060980e5fef301e0b1a7c4692f3d77431eed98ec016cbd725988ba"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "bytes",
+      "expectation": {
+        "path": "expected/procsub-output-redir.json",
+        "sha256": "a14ed5c84d947bcd8897b1b3eebeec2e31427b9350c50430ce36e0f3e622463a"
+      }
+    },
+    {
+      "id": "procsub-status",
+      "invocation": "command",
+      "role": "feature",
+      "feature": "procsub.status",
+      "argv": [],
+      "source": {
+        "path": "cases/procsub-status.sh",
+        "sha256": "be5cc7d804132c9bfe819cfac25979bfa661591b7b7c7c4aadc30346bc642559"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "presence",
+      "expectation": {
+        "path": "expected/procsub-status.json",
+        "sha256": "26b6fce07420b8dde19b50915c97cbd8269531be5b27f618575a1bad61d865ff"
+      }
+    },
+    {
+      "id": "procsub-unused",
+      "invocation": "stream",
+      "role": "feature",
+      "feature": "procsub.status",
+      "argv": [],
+      "source": {
+        "path": "cases/procsub-unused.sh",
+        "sha256": "3616b71236aabaca5d2e429102baba0d834de10bca39dc31465fda2882a2481c"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "presence",
+      "expectation": {
+        "path": "expected/procsub-unused.json",
+        "sha256": "caec5fcd933c1852288a095355a9c4f7d574950070b4b8db71aa9b4d2144ad3d"
+      }
+    },
+    {
+      "id": "procsub-sigpipe",
+      "invocation": "script",
+      "role": "feature",
+      "feature": "procsub.status",
+      "argv": [],
+      "source": {
+        "path": "cases/procsub-sigpipe.sh",
+        "sha256": "f04b243a16dc319c6ff87356fa42113f3756e8954134be50d47f33778d94c0c8"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "presence",
+      "expectation": {
+        "path": "expected/procsub-sigpipe.json",
+        "sha256": "674594b8a3ce7e42779cd7636f9afcadd4bfe97210cdd5bc1f973b87a73cc1a8"
+      }
     }
   ]
 }

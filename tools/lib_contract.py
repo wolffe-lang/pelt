@@ -55,6 +55,8 @@ REQUIRED = [
     "array.indexed-readonly",
     "array.indexed-export",
     "conditional.scalar-arithmetic",
+    "procsub.status",
+    "procsub.mapfile",
 ]
 
 REGEX_FEATURES = ("conditional.regex", "special.bash-rematch")

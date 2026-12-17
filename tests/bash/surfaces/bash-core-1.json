@@ -937,7 +937,10 @@
       "summary": "<(list)",
       "status": "planned",
       "rows": [
-        "procsub-input"
+        "procsub-input",
+        "procsub-input-multiple",
+        "procsub-input-volume",
+        "procsub-lifetime"
       ],
       "evidence": []
     },
@@ -957,7 +960,30 @@
       "summary": "< <(list) and the other redirect forms of the two",
       "status": "planned",
       "rows": [
-        "procsub-redir"
+        "procsub-redir",
+        "procsub-output-redir"
+      ],
+      "evidence": []
+    },
+    {
+      "id": "procsub.status",
+      "family": "procsub",
+      "summary": "Async process substitution identity, explicit wait, and early exit",
+      "status": "planned",
+      "rows": [
+        "procsub-status",
+        "procsub-unused",
+        "procsub-sigpipe"
+      ],
+      "evidence": []
+    },
+    {
+      "id": "procsub.mapfile",
+      "family": "procsub",
+      "summary": "Process substitution feeding indexed mapfile; waits for arrays and mapfile",
+      "status": "planned",
+      "rows": [
+        "procsub-mapfile"
       ],
       "evidence": []
     }
