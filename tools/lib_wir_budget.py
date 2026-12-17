@@ -12,6 +12,11 @@ The budgets start at d9b3eaf2's counts and may only go down: a change that lower
 in the same commit. A listed function the dump does not have is refused, so a rename cannot drop out of the
 count unseen.
 
+One check reads the source instead (src/sh/): the array and process-substitution state lives in one optional
+extension, the shell state's `ext: Ext` field, and the functions that build a shadow (sh.run_fast,
+sh.shadow_of, sh.shadow_read and the constructor they start from, sh.new_sh_in) never read it and set it
+only to `Ext.Absent`. A shadow then costs nothing for features the command does not use.
+
 usage: python3 -I -B tools/lib_wir_budget.py --selftest
        python3 -I -B tools/lib_wir_budget.py --wolf WOLF --std STD [--wir FILE]   (tools/wir-budget fills these)
 """
@@ -32,6 +37,11 @@ CONSTRUCTION = re.compile(r"call @__wolf_rt_(?:list[0-9]*|map[0-9]*)_new\(")
 AGGREGATE = " = agg.make "
 OPERAND = re.compile(r"%[0-9]+")
 WIDEST_FLOOR = 150
+EXT_FIELD = "    ext: Ext,"
+EXT_ABSENT = "ext: Ext.Absent,"
+SHADOW_BUILDERS = ("run_fast", "shadow_of", "shadow_read", "new_sh_in")
+EXT_READ = re.compile(r"\.ext\b")
+EXT_NAMED = re.compile(r"\bext\s*:")
 
 
 class Refused(ValueError):
@@ -88,7 +98,44 @@ def count(lines, budget):
     return cons, per, widest
 
 
-def verdict(cons, per, widest, budget):
+def body_of(sources, name):
+    """-> the lines of `fn name(` from a column-0 header to its column-0 closing brace."""
+    found = []
+    for path, text in sorted(sources.items()):
+        lines = text.split("\n")
+        for i, line in enumerate(lines):
+            if line.startswith(f"fn {name}(") or line.startswith(f"pub fn {name}("):
+                end = next((j for j in range(i + 1, len(lines)) if lines[j] == "}"), None)
+                if end is None:
+                    raise Refused(f"fn {name} in {path} has no closing brace at column 0")
+                found.append(lines[i:end + 1])
+    if len(found) != 1:
+        raise Refused(f"src/sh has {len(found)} definitions of fn {name}, not one")
+    return found[0]
+
+
+def extension(sources):
+    """-> problems: the state has no extension field, or a shadow builder reads it or sets it to anything but absent."""
+    state = "\n" + sources.get("state.lu", "")
+    if "\nstruct Sh {\n" not in state:
+        raise Refused("src/sh/state.lu has no struct Sh")
+    fields = state.split("\nstruct Sh {\n", 1)[1].split("\n}\n", 1)[0].split("\n")
+    problems = [] if fields.count(EXT_FIELD) == 1 else ["Sh has no extension field (`ext: Ext`)"]
+    for name in SHADOW_BUILDERS:
+        for line in body_of(sources, name):
+            text = line.split("//", 1)[0].strip()
+            if EXT_READ.search(text):
+                problems.append(f"sh.{name} reads the extension: {text}")
+            elif EXT_NAMED.search(text) and text != EXT_ABSENT:
+                problems.append(f"sh.{name} sets the extension to other than Ext.Absent: {text}")
+    return problems
+
+
+def read_sources(root=ROOT):
+    return {p.name: p.read_text(encoding="utf-8") for p in sorted((root / "src/sh").glob("*.lu"))}
+
+
+def verdict(cons, per, widest, budget, problems):
     """-> (report lines, failed check names)."""
     lines = [f"WIR-BUDGET widest aggregate {widest} values (the shell state)"]
     failed = []
@@ -107,6 +154,12 @@ def verdict(cons, per, widest, budget):
     lines.append(f"WIR-BUDGET aggregates total {total} budget {limit} " + ("PASS" if ok else "FAIL"))
     if not ok:
         failed.append("aggregates")
+    for problem in problems:
+        lines.append(f"WIR-BUDGET extension {problem}")
+    lines.append(f"WIR-BUDGET extension shadow builders {len(SHADOW_BUILDERS)} problems {len(problems)} "
+                 + ("FAIL" if problems else "PASS"))
+    if problems:
+        failed.append("extension")
     lines.append("WIR-BUDGET-FAILURES " + (" ".join(failed) if failed else "none"))
     return lines, failed
 
@@ -147,11 +200,47 @@ def selftest():
               "aggregates": {"path": ["sh.run_simple", "sh.param"], "budget": 1}}
     cons, per, widest = count(program(), budget)
     assert (cons, per, widest) == (2, {"sh.run_simple": 1, "sh.param": 0}, 189), (cons, per, widest)
-    lines, failed = verdict(cons, per, widest, budget)
+    lines, failed = verdict(cons, per, widest, budget, [])
     assert not failed and lines[-1] == "WIR-BUDGET-FAILURES none", lines
     for calls, wides, want in ((3, 1, ["constructions"]), (2, 2, ["aggregates"]), (3, 2, ["constructions", "aggregates"])):
-        lines, failed = verdict(*count(program(calls, wides), budget), budget)
+        lines, failed = verdict(*count(program(calls, wides), budget), budget, [])
         assert failed == want and lines[-1] == "WIR-BUDGET-FAILURES " + " ".join(want), (calls, wides, lines)
+    lines, failed = verdict(cons, per, widest, budget, ["sh.run_fast reads the extension: x"])
+    assert failed == ["extension"] and lines[-1] == "WIR-BUDGET-FAILURES extension", lines
+
+    def sources(field="    ext: Ext,", fast="        ext: Ext.Absent,", extra=None):
+        state = ("struct Sh {\n    mode: ShellMode,\n" + field + "\n    fds: List[int],\n}\n\n"
+                 "fn new_sh_in(name: str, mode: ShellMode) -> Sh {\n    Sh {\n        mode: mode,\n"
+                 "        ext: Ext.Absent,\n        fds: List[int](),\n    }\n}\n")
+        exec_ = ("fn run_fast(sh: Sh) -> Fast {\n    var t = Sh {\n" + fast
+                 + "\n        // ext: a comment\n    }\n}\n\n"
+                 "fn shadow_of(sh: Sh) -> Sh {\n    var t = new_sh_in(sh.name, sh.mode)\n    t\n}\n\n"
+                 "fn shadow_read(sh: Sh) -> Sh {\n    var t = new_sh_in(sh.name, sh.mode)\n    t\n}\n\n"
+                 "fn uses(mut sh: Sh) {\n    let e = sh.ext\n}\n")
+        files = {"state.lu": state, "exec.lu": exec_}
+        if extra:
+            files["more.lu"] = extra
+        return files
+
+    assert extension(sources()) == [], extension(sources())
+    for args, phrase in (({"field": "    other: int,"}, "no extension field"),
+                         ({"fast": "        ext: sh.ext,"}, "sh.run_fast reads the extension"),
+                         ({"fast": "        ext: Ext.Present(xs),"}, "sh.run_fast sets the extension"),
+                         ({"fast": "        ext: Ext.Absent,\n        ok: ext_live(sh.ext),"}, "sh.run_fast reads")):
+        found = extension(sources(**args))
+        assert len(found) == 1 and phrase in found[0], (args, found)
+    for broken, phrase in ((dict(sources(), **{"state.lu": "struct Other {\n}\n"}), "no struct Sh"),
+                           ({k: v for k, v in sources().items() if k != "exec.lu"}, "0 definitions of fn run_fast"),
+                           (sources(extra="fn shadow_read(sh: Sh) -> Sh {\n    sh\n}\n"),
+                            "2 definitions of fn shadow_read"),
+                           (dict(sources(), **{"exec.lu": "fn run_fast(sh: Sh) -> Fast {\n    sh\n"}),
+                            "no closing brace")):
+        try:
+            extension(broken)
+        except Refused as error:
+            assert phrase in str(error), (phrase, str(error))
+        else:
+            raise AssertionError("accepted sources: " + phrase)
     refusals = (
         (lambda: count(program(), dict(budget, aggregates={"path": ["sh.run_simple", "sh.renamed"], "budget": 1})),
          "sh.renamed"),
@@ -206,7 +295,7 @@ def main():
         else:
             with args.wir.open(errors="replace") as lines:
                 result = count(lines, budget)
-        lines, failed = verdict(*result, budget)
+        lines, failed = verdict(*result, budget, extension(read_sources()))
         print("\n".join(lines), flush=True)
         return 1 if failed else 0
     except (Refused, OSError, ValueError, subprocess.TimeoutExpired) as error:
