@@ -88,7 +88,15 @@ struct Node {
     /// For a function's body in Bash mode, the file its definition was
     /// read from (`BASH_SOURCE`); empty when no file was being read.
     src: str,
+    /// Bash mode's syntax fact about the words (`NF_ARRAYS`), decided
+    /// once by the parser; 0 in every other mode. A wrong bit changes
+    /// only the route a command takes, never what it does (pelt#296).
+    flags: int,
 }
+
+/// A word may read an indexed binding (`${name[`, `${#name[` or
+/// `${!name[`): the read-only shadow then gives it a view (pelt#296).
+const NF_ARRAYS: int = 1
 
 struct Ast {
     nodes: List[Node],
@@ -129,6 +137,7 @@ fn add(mut a: Ast, kind: int, text: str, line: int) -> int {
         a.nodes[i].job_text = ""
         a.nodes[i].line = line
         a.nodes[i].src = ""
+        a.nodes[i].flags = 0
         (mut a.nodes[i].words).clear()
         (mut a.nodes[i].kids).clear()
         (mut a.nodes[i].ints).clear()
@@ -145,6 +154,7 @@ fn add(mut a: Ast, kind: int, text: str, line: int) -> int {
         redirs: List[int](),
         line: line,
         src: "",
+        flags: 0,
     })
     i
 }

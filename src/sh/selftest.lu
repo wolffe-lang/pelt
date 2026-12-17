@@ -766,6 +766,28 @@ fn want_job_slots(mut bad: List[str]) {
     if tree.nodes[m].job_text.len != 0 {
         (mut bad).push("recycled AST slot kept stale job text")
     }
+    // Bash mode's node fact (`NF_ARRAYS`) belongs to the words parsed
+    // into a slot, never to the slot's last tenant
+    var facts = new_ast()
+    let reads = simple_in(mut facts, "x=${{#a[@]}} echo \"${{a[1]}}\"", 1, ShellMode.BashCore1)
+    if reads < 0 || facts.nodes[reads].flags != NF_ARRAYS {
+        (mut bad).push("the parser did not record a node's facts")
+    }
+    facts.top = 0
+    let plain = simple_in(mut facts, "x=$a echo '${{a[1]}}' \\${{a[1]}}", 1, ShellMode.BashCore1)
+    if plain != reads || facts.nodes[plain].flags != 0 {
+        (mut bad).push("recycled AST slot kept stale node facts")
+    }
+    facts.top = 0
+    let again = simple_in(mut facts, "echo ${{!a[@]}}", 1, ShellMode.BashCore1)
+    if again != reads || facts.nodes[again].flags != NF_ARRAYS {
+        (mut bad).push("recycled AST slot lost its node facts")
+    }
+    facts.top = 0
+    let posix = simple_in(mut facts, "echo ${{a[1]}}", 1, ShellMode.Posix)
+    if posix < 0 || facts.nodes[posix].flags != 0 {
+        (mut bad).push("node facts recorded outside Bash mode")
+    }
 }
 
 /// The route's result is the counter: no timing or production instrumentation.

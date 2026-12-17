@@ -1513,10 +1513,21 @@ fn parse_simple(mut p: P, mut a: Ast) -> int {
         advance(mut p)
     }
     (mut a.nodes[n].ints).push(nassign)
+    if bash_core_1(p.mode) && words_read_arrays(a.nodes[n].words) {
+        a.nodes[n].flags = NF_ARRAYS
+    }
     if a.nodes[n].words.len == 0 && a.nodes[n].redirs.len == 0 {
         unexpected(mut p)
     }
     n
+}
+
+/// Whether any of `words` may read an indexed binding (`array_read`).
+fn words_read_arrays(words: List[str]) -> bool {
+    for w in words {
+        if array_read(w) { return true }
+    }
+    false
 }
 
 fn parse_func(mut p: P, mut a: Ast, name: str, line: int) -> int {

@@ -349,6 +349,36 @@ fn indexed_close(w: str, start: int) -> int {
     -1
 }
 
+/// Whether `w` may read an indexed binding: a `${`, then `#` or `!` or
+/// neither, a name and `[`, outside single quotes and backslashes. It
+/// may say yes for a word that reads none (the view is then unused); a
+/// word it says no for takes the ordinary route, which is always right.
+fn array_read(w: str) -> bool {
+    var i = 0
+    var dq = false
+    while i + 3 < w.len {
+        let c = ch(w, i)
+        if c == '\\' {
+            i += 2
+            continue
+        }
+        if c == '"' {
+            dq = !dq
+        } else if c == '\'' && !dq {
+            i += 1
+            while i < w.len && ch(w, i) != '\'' { i += 1 }
+        } else if c == '$' && ch(w, i + 1) == '{' {
+            var j = i + 2
+            if ch(w, j) == '#' || ch(w, j) == '!' { j += 1 }
+            let start = j
+            while j < w.len && is_alnum(ch(w, j)) { j += 1 }
+            if j > start && ch(w, j) == '[' && is_alpha(ch(w, start)) { return true }
+        }
+        i += 1
+    }
+    false
+}
+
 fn indexed_target(w: str) -> int {
     let start = w.find("[") else -1
     if start <= 0 || !is_name(w[0..start]) { return -1 }
