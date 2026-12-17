@@ -12,8 +12,12 @@ class Refused(ValueError):
     """The prerequisites or recording contract were not satisfied."""
 
 
-INVOCATIONS = ("script", "command", "stream")
-STDERR_POLICIES = ("bytes", "presence", "location")
+# How a case reaches the shell. "i-pipe" is -i with the case on a pipe: the
+# shell's interactive mode with no terminal, not a terminal session. Bash
+# writes job-control notices and prompts to standard error there, so its
+# standard error is not compared ("not-compared"), and only there.
+INVOCATIONS = ("script", "command", "stream", "i-pipe")
+STDERR_POLICIES = ("bytes", "presence", "location", "not-compared")
 LOCATION = re.compile(rb"(?:pelt: )?([^:\n]+): line ([0-9]+): ")
 
 
@@ -30,6 +34,8 @@ def shell_arguments(case, source):
         return ["-c", source.decode("utf-8"), "case.sh"], b"", {}
     if kind == "stream":
         return ["-s", "--"], source, {}
+    if kind == "i-pipe":
+        return ["-i", "-s", "--"], source, {"PS1": "", "PS2": ""}
     raise Refused(f"unknown invocation: {kind}")
 
 
@@ -203,7 +209,7 @@ def compare(expected, actual, stderr):
             raise Refused("expected standard error names no file and line")
         if location(actual["stderr_hex"]) != where:
             changes.append("stderr")
-    else:
+    elif stderr != "not-compared":
         transform = bool if stderr == "presence" else str
         if transform(expected["stderr_hex"]) != transform(actual["stderr_hex"]):
             changes.append("stderr")
@@ -223,6 +229,8 @@ def check_stage(root, stage, executed, surface, *, recording=False):
         cases[cid] = case
         if case["invocation"] not in INVOCATIONS or case["stderr"] not in STDERR_POLICIES:
             raise Refused(f"unknown invocation or stderr policy: {cid}")
+        if (case["invocation"] == "i-pipe") != (case["stderr"] == "not-compared"):
+            raise Refused(f"standard error is left uncompared for -i on a pipe, and only there: {cid}")
         if case["role"] == "feature":
             if case["feature"] not in features or cid not in features[case["feature"]]["rows"]:
                 raise Refused(f"unknown feature or row mapping: {cid} ({case['feature']})")

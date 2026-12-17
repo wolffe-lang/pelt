@@ -223,9 +223,15 @@ class Checks:
                 (root / path).write_bytes(b"stale")
                 refuses(lambda: check(root, stage, execution, surface), path)
                 (root / path).write_bytes(files[path])
+            # -i on a pipe leaves standard error uncompared, and is the only
+            # invocation that may; a location row is any other invocation.
             def staged(**fields):
                 return dict(stage, cases=[dict(case, **fields)])
+            check(root, staged(invocation="i-pipe", stderr="not-compared"), execution, surface)
             check(root, staged(stderr="location"), execution, surface)
+            for fields in (dict(invocation="i-pipe", stderr="bytes"), dict(invocation="i-pipe", stderr="presence"),
+                           dict(stderr="not-compared"), dict(invocation="command", stderr="not-compared")):
+                refuses(lambda: check(root, staged(**fields), execution, surface), "only there")
             refuses(lambda: check(root, staged(invocation="terminal"), execution, surface), "invocation")
             refuses(lambda: check(root, staged(stderr="ignored"), execution, surface), "stderr policy")
         # The arguments each invocation passes, from the one helper the
@@ -235,6 +241,7 @@ class Checks:
         assert arguments(dict(invocation="script"), source) == (["../case.sh"], b"", {})
         assert arguments(dict(invocation="command"), source) == (["-c", "printf ok\n", "case.sh"], b"", {})
         assert arguments(dict(invocation="stream"), source) == (["-s", "--"], source, {})
+        assert arguments(dict(invocation="i-pipe"), source) == (["-i", "-s", "--"], source, {"PS1": "", "PS2": ""})
         refuses(lambda: arguments(dict(invocation="terminal"), source), "unknown invocation")
         for name in ("bash-oracle-inner", "lib_bash_replay.py"):
             text = (TOOLS / name).read_text()
@@ -327,6 +334,9 @@ class Checks:
         assert compare(bash_said, outcome(b"other\n", stderr=named), "location") == ["stdout"]
         for unnamed in (b"bash: nope: unbound variable\n", b""):
             refuses(lambda: compare(outcome(stderr=unnamed), bash_said, "location"), "no file and line")
+        # not-compared: standard error is left out, and nothing else is.
+        assert not compare(outcome(stderr=b"notice\n"), outcome(), "not-compared")
+        assert compare(outcome(stderr=b"notice\n"), outcome(b"other\n"), "not-compared") == ["stdout"]
         refuses(lambda: compare(outcome(), outcome(), "terminal"), "unknown stderr comparison")
 
     def census(self):
