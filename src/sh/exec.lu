@@ -2511,8 +2511,9 @@ fn run_assign_only(mut sh: Sh, n: int, na: int) -> int {
             return sh.status
         }
         if !set_var(mut sh, name, v) {
-            fatal(mut sh, "{name}: is read-only", 2)
-            return 2
+            let code = if bash_core_1(sh.mode) && indexed_find(sh, name) >= 0 then 1 else 2
+            fatal(mut sh, "{name}: is read-only", code)
+            return code
         }
         if sh.opt_x {
             traced = if traced.len == 0 then "{name}={v}" else "{traced} {name}={v}"

@@ -496,12 +496,15 @@
       "id": "array.indexed-readonly",
       "family": "array",
       "summary": "Protect all members of indexed arrays with readonly -a or declare -ar",
-      "status": "planned",
+      "status": "implemented",
       "rows": [
         "array-readonly",
         "array-readonly-unset"
       ],
-      "evidence": []
+      "evidence": [
+        "array-readonly",
+        "array-readonly-unset"
+      ]
     },
     {
       "id": "array.associative",

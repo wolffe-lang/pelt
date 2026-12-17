@@ -619,7 +619,7 @@ fn indexed_local_pop(mut sh: Sh, name: str, depth: int) {
 }
 
 fn indexed_declarer(command: str) -> bool {
-    command == "declare" || command == "local"
+    command == "declare" || command == "local" || command == "readonly"
 }
 
 /// Compound operands have a parsed list child. Ordinary operands reach
@@ -653,12 +653,28 @@ fn indexed_declaration(mut sh: Sh, command: str, args: List[str], node: int) -> 
     if command == "declare" && args.len >= 2 && args[0] == "-p" {
         return indexed_display(mut sh, args)
     }
-    if args.len < 2 || args[0] != "-a" {
+    var i = 0
+    var array = false
+    var protect = command == "readonly"
+    while i < args.len && ch(args[i], 0) == '-' {
+        let option = args[i]
+        i += 1
+        if option == "--" { break }
+        if option == "-a" {
+            array = true
+        } else if command == "declare" && (option == "-ar" || option == "-ra" || option == "-r") {
+            if option != "-r" { array = true }
+            protect = true
+        } else {
+            diag(mut sh, "{command}: unsupported indexed option {option}")
+            return 1
+        }
+    }
+    if !array || i >= args.len {
         diag(mut sh, "{command}: expected -a and a name")
         return 1
     }
-    let scoped = sh.fdepth > 0
-    var i = 1
+    let scoped = sh.fdepth > 0 && command != "readonly"
     var status = 0
     while i < args.len {
         let arg = args[i]
@@ -679,6 +695,8 @@ fn indexed_declaration(mut sh: Sh, command: str, args: List[str], node: int) -> 
             if eq >= 0 { indexed_set(mut sh, name, 0, arg[eq + 1..arg.len]) }
         }
         if sh.flow != F_NONE { return sh.status }
+        // The initializer belongs to the declaration, not to a later write.
+        if protect { rset(mut sh, name) }
     }
     status
 }
@@ -713,7 +731,8 @@ fn indexed_display(mut sh: Sh, args: List[str]) -> int {
             continue
         }
         var out = buf()
-        put(mut out, "declare -a {name}")
+        let attrs = if is_ronly(sh, name) then "ar" else "a"
+        put(mut out, "declare -{attrs} {name}")
         let zero = has_var(sh, name)
         if sh.indexed[n].assigned || zero {
             put(mut out, "=(")
