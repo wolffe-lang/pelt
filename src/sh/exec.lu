@@ -161,6 +161,7 @@ fn run_node(mut sh: Sh, n: int, k: int) -> int {
         st = run_pipe(mut sh, n)
     } else if k == K_SIMPLE {
         st = run_simple(mut sh, n)
+        if sh.flow == F_ABANDON { sh.flow = F_NONE }
         check_e(mut sh, st)
     } else if k == K_SUBSHELL {
         st = run_paren(mut sh, n)
