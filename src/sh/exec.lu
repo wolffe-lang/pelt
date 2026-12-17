@@ -1031,15 +1031,7 @@ fn run_simple(mut sh: Sh, n: int) -> int {
     let fk_keep = sh.fk_keep
     sh.fk_keep = false
     if n != sh.exec_last &&
-        fast_ok_in(
-            sh.opt_x,
-            sh.shadow,
-            sh.ast.procsub,
-            sh.proc_fds.len,
-            sh.proc_children.len,
-            sh.caps.len,
-            sh.fds,
-        ) &&
+        fast_ok(sh) &&
         (!nowait || stage_fast(sh.stage_w, sh.stage_cap, sh.caps.len) || last || bg) {
         flush(mut sh)
         let r = copy region turn {
