@@ -1,0 +1,176 @@
+{
+ "schema": 1,
+ "id": "bash-array-builtins",
+ "surface": "bash-core-1",
+ "cases": [
+  {
+   "id": "smoke-script",
+   "invocation": "script",
+   "role": "harness",
+   "argv": [
+    "",
+    "two words"
+   ],
+   "source": {
+    "path": "cases/harness-smoke.sh",
+    "sha256": "b86c7a2273c6659946b7dd7eaa284d53214d1fa2b5e7b93b768bc526a0378f58"
+   },
+   "fixtures": {
+    "input.txt": {
+     "path": "fixtures/input.txt",
+     "sha256": "3f8dd593e3ec71a271aa5ffac1d6951c2fa3e2e053cee622fe1f717e8e627f09"
+    }
+   },
+   "expectation": {
+    "path": "expected/harness-smoke.json",
+    "sha256": "20fe7eda02b46dd70efd6614cc98b114d36cac48129827725598cba57a8496ea"
+   },
+   "effects": [
+    "result"
+   ],
+   "stderr": "bytes"
+  },
+  {
+   "id": "smoke-command",
+   "invocation": "command",
+   "role": "harness",
+   "argv": [
+    "",
+    "two words"
+   ],
+   "source": {
+    "path": "cases/harness-smoke.sh",
+    "sha256": "b86c7a2273c6659946b7dd7eaa284d53214d1fa2b5e7b93b768bc526a0378f58"
+   },
+   "fixtures": {
+    "input.txt": {
+     "path": "fixtures/input.txt",
+     "sha256": "3f8dd593e3ec71a271aa5ffac1d6951c2fa3e2e053cee622fe1f717e8e627f09"
+    }
+   },
+   "expectation": {
+    "path": "expected/harness-smoke.json",
+    "sha256": "20fe7eda02b46dd70efd6614cc98b114d36cac48129827725598cba57a8496ea"
+   },
+   "effects": [
+    "result"
+   ],
+   "stderr": "bytes"
+  },
+  {
+   "id": "smoke-stream",
+   "invocation": "stream",
+   "role": "harness",
+   "argv": [
+    "",
+    "two words"
+   ],
+   "source": {
+    "path": "cases/harness-smoke.sh",
+    "sha256": "b86c7a2273c6659946b7dd7eaa284d53214d1fa2b5e7b93b768bc526a0378f58"
+   },
+   "fixtures": {
+    "input.txt": {
+     "path": "fixtures/input.txt",
+     "sha256": "3f8dd593e3ec71a271aa5ffac1d6951c2fa3e2e053cee622fe1f717e8e627f09"
+    }
+   },
+   "expectation": {
+    "path": "expected/harness-smoke.json",
+    "sha256": "20fe7eda02b46dd70efd6614cc98b114d36cac48129827725598cba57a8496ea"
+   },
+   "effects": [
+    "result"
+   ],
+   "stderr": "bytes"
+  },
+  {
+   "id": "array-builtin-output",
+   "invocation": "script",
+   "role": "feature",
+   "feature": "array.element",
+   "argv": [],
+   "source": {
+    "path": "cases/array-builtin-output.sh",
+    "sha256": "aaa5be844509c863a1df8c68edbd86e8cbb3d83fb714603bf4c42992bfde0ff1"
+   },
+   "fixtures": {},
+   "effects": [],
+   "stderr": "presence"
+  },
+  {
+   "id": "array-builtin-shift",
+   "invocation": "script",
+   "role": "feature",
+   "feature": "array.element",
+   "argv": [],
+   "source": {
+    "path": "cases/array-builtin-shift.sh",
+    "sha256": "409ae987891f3acc659a8a810e4e1934eca39525cdd10f2f86d11fc7dd6a37e0"
+   },
+   "fixtures": {},
+   "effects": [],
+   "stderr": "presence"
+  },
+  {
+   "id": "array-builtin-flow",
+   "invocation": "script",
+   "role": "feature",
+   "feature": "array.element",
+   "argv": [],
+   "source": {
+    "path": "cases/array-builtin-flow.sh",
+    "sha256": "9359ed58c3f065fd2b1ca5b9f9d66c5eb25d48ce6d32dd2330a9aa3c0236c5b0"
+   },
+   "fixtures": {},
+   "effects": [],
+   "stderr": "presence"
+  },
+  {
+   "id": "array-builtin-lookup",
+   "invocation": "script",
+   "role": "feature",
+   "feature": "array.element",
+   "argv": [],
+   "source": {
+    "path": "cases/array-builtin-lookup.sh",
+    "sha256": "8d07222546770c4248d251c07bfef032030702befaed3456190c045761eb7052"
+   },
+   "fixtures": {},
+   "effects": [],
+   "stderr": "presence"
+  },
+  {
+   "id": "array-builtin-redir",
+   "invocation": "script",
+   "role": "feature",
+   "feature": "array.element",
+   "argv": [],
+   "source": {
+    "path": "cases/array-builtin-redir.sh",
+    "sha256": "2023975c0e16563f2e501af5989947e2ebc38de70fc06a95546d557187eb3053"
+   },
+   "fixtures": {},
+   "effects": [
+    "word",
+    "dest",
+    "other"
+   ],
+   "stderr": "presence"
+  },
+  {
+   "id": "array-builtin-bypass",
+   "invocation": "script",
+   "role": "feature",
+   "feature": "array.element",
+   "argv": [],
+   "source": {
+    "path": "cases/array-builtin-bypass.sh",
+    "sha256": "08497aeb5fb0d9d17ee923150eeb59009791c396e515d903e4c5836b356dffe0"
+   },
+   "fixtures": {},
+   "effects": [],
+   "stderr": "presence"
+  }
+ ]
+}
