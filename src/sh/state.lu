@@ -839,6 +839,8 @@ fn frame_open(mut sh: Sh) {
         (mut sh.istk).push(sh.seconds_value)
         (mut sh.istk).push(if sh.random_on then 1 else 0)
         (mut sh.istk).push(sh.random_state)
+        // the source frames' link: the frame's own are gone with it
+        (mut sh.istk).push(sh.src_top)
     }
     (mut sh.sstk).push(sh.arg0)
     (mut sh.sstk).push(sh.phys)
@@ -888,6 +890,7 @@ fn frame_close(mut sh: Sh) {
         sh.seconds_value = sh.istk[extra + 2]
         sh.random_on = sh.istk[extra + 3] == 1
         sh.random_state = sh.istk[extra + 4]
+        sh.src_top = sh.istk[extra + 5]
     }
     restore_fds(mut sh, b + FR_FDS, nfds)
     let phys = sh.sstk[sb + 1]
