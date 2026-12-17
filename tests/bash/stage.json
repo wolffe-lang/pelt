@@ -1853,6 +1853,98 @@
         "path": "expected/array-read-errors.json",
         "sha256": "4b5163d9f6b4622ffc35d2686eab61f715ad83f1e37d9fd371abd20331da0fcd"
       }
+    },
+    {
+      "id": "array-mapfile",
+      "invocation": "script",
+      "role": "feature",
+      "feature": "mapfile.basic",
+      "argv": [],
+      "source": {
+        "path": "cases/array-mapfile.sh",
+        "sha256": "e4dfea2f98a13f11aaba82d9b9caa5054b8da0b679d91bff432554bda9c509ec"
+      },
+      "fixtures": {
+        "lines": {
+          "path": "fixtures/array-lines.txt",
+          "sha256": "791e69c123b3798bae540e145705fc194036c9ebc43e27a012cb8234f97d7fc8"
+        }
+      },
+      "effects": [],
+      "stderr": "bytes",
+      "expectation": {
+        "path": "expected/array-mapfile.json",
+        "sha256": "aba073350825f9ce176889003b35d4e170447ef932a0a3d46ac82c2e309b1fcd"
+      }
+    },
+    {
+      "id": "mapfile-default",
+      "invocation": "script",
+      "role": "feature",
+      "feature": "mapfile.basic",
+      "argv": [],
+      "source": {
+        "path": "cases/mapfile-default.sh",
+        "sha256": "89f3caad4f8879fab0835b2205b7738d3506b2b0a9e283e7f48f2c81fcaad8e2"
+      },
+      "fixtures": {
+        "lines": {
+          "path": "fixtures/array-lines.txt",
+          "sha256": "791e69c123b3798bae540e145705fc194036c9ebc43e27a012cb8234f97d7fc8"
+        }
+      },
+      "effects": [],
+      "stderr": "bytes",
+      "expectation": {
+        "path": "expected/mapfile-default.json",
+        "sha256": "d277256633ddeb524a9235e7fec05909d75271ec3fca0db50203358a7915b0d8"
+      }
+    },
+    {
+      "id": "mapfile-errors",
+      "invocation": "script",
+      "role": "feature",
+      "feature": "mapfile.basic",
+      "argv": [],
+      "source": {
+        "path": "cases/mapfile-errors.sh",
+        "sha256": "36000c7148fe39106310c156be01e5627d30d731adc62a9dcd3c18aab5c3e429"
+      },
+      "fixtures": {
+        "lines": {
+          "path": "fixtures/array-lines.txt",
+          "sha256": "791e69c123b3798bae540e145705fc194036c9ebc43e27a012cb8234f97d7fc8"
+        }
+      },
+      "effects": [],
+      "stderr": "presence",
+      "expectation": {
+        "path": "expected/mapfile-errors.json",
+        "sha256": "4b5163d9f6b4622ffc35d2686eab61f715ad83f1e37d9fd371abd20331da0fcd"
+      }
+    },
+    {
+      "id": "array-readarray",
+      "invocation": "script",
+      "role": "feature",
+      "feature": "mapfile.opt-t",
+      "argv": [],
+      "source": {
+        "path": "cases/array-readarray.sh",
+        "sha256": "de0fd5a7f0b827992f64aaf977a230e45f3646e3bcc350657f1eae6830f5a864"
+      },
+      "fixtures": {
+        "lines": {
+          "path": "fixtures/array-lines.txt",
+          "sha256": "791e69c123b3798bae540e145705fc194036c9ebc43e27a012cb8234f97d7fc8"
+        }
+      },
+      "effects": [],
+      "stderr": "bytes",
+      "expectation": {
+        "path": "expected/array-readarray.json",
+        "sha256": "0fa430c5cadc247c6a46f01c2f2b9eb1f9cab223d44e06af3f5cef531dcb958f"
+      }
     }
   ]
 }
