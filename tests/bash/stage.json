@@ -1599,6 +1599,78 @@
         "path": "expected/array-guard.json",
         "sha256": "7e5d94930b3254b10cf91291642d21655354c7830d838123ffec9fdbddd657f3"
       }
+    },
+    {
+      "id": "array-declare",
+      "invocation": "script",
+      "role": "feature",
+      "feature": "array.declare-a",
+      "argv": [],
+      "source": {
+        "path": "cases/array-declare.sh",
+        "sha256": "4709d9697f115cb92141ee6ddf492ac256b0c278ec56c453f77acc8725afb886"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "bytes",
+      "expectation": {
+        "path": "expected/array-declare.json",
+        "sha256": "e9552e15915184b905c2016ac70240ea40571aef221f584036a0eb4931e69396"
+      }
+    },
+    {
+      "id": "array-local-declare",
+      "invocation": "script",
+      "role": "feature",
+      "feature": "array.declare-a",
+      "argv": [],
+      "source": {
+        "path": "cases/array-local-declare.sh",
+        "sha256": "23270b78e6a5896b7a630fe6c837b110c1124f0413b2813b5ec08d9a6870641e"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "bytes",
+      "expectation": {
+        "path": "expected/array-local-declare.json",
+        "sha256": "7fbb298bac86a9b65c467cfb7b42c4d06824252a1fb5e6d53f309f286d42524b"
+      }
+    },
+    {
+      "id": "array-context",
+      "invocation": "command",
+      "role": "feature",
+      "feature": "array.declare-a",
+      "argv": [],
+      "source": {
+        "path": "cases/array-context.sh",
+        "sha256": "bfd2e9f114b204102809a665d91b2eafd0836732bafdcaeee14f16eaa344b468"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "bytes",
+      "expectation": {
+        "path": "expected/array-context.json",
+        "sha256": "96a68211a44e25d983bd3138e9c83ca8fec9c4c9ea9f697107e824988622ec59"
+      }
+    },
+    {
+      "id": "array-declare-errors",
+      "invocation": "script",
+      "role": "feature",
+      "feature": "array.declare-a",
+      "argv": [],
+      "source": {
+        "path": "cases/array-declare-errors.sh",
+        "sha256": "b4eb001a6f5c4c9a577f0982618eb0a29baf8fbf7907821173c1bed881552faa"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "presence",
+      "expectation": {
+        "path": "expected/array-declare-errors.json",
+        "sha256": "b46660d5e98a01a1c9fa94b2250302d5db7eddaf253859f6c0b4f177bff1490c"
+      }
     }
   ]
 }

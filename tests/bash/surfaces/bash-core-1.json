@@ -623,8 +623,10 @@
       "summary": "declare -a and local -a",
       "status": "planned",
       "rows": [
-        "array-declare-aA",
-        "array-local-aA"
+        "array-declare",
+        "array-local-declare",
+        "array-context",
+        "array-declare-errors"
       ],
       "evidence": []
     },
@@ -656,8 +658,7 @@
       "summary": "readonly and declare -r on arrays",
       "status": "planned",
       "rows": [
-        "array-readonly-aA",
-        "array-declare-errors"
+        "array-readonly-aA"
       ],
       "evidence": []
     },
