@@ -1501,7 +1501,11 @@ fn bi_mapfile(mut sh: Sh, command: str, args: List[str]) -> int {
     loop {
         let (line, how) = read_raw_line(mut sh)
         if how == 2 { break }
-        let end = if strip && how == 0 then line.len - 1 else line.len
+        let end = if strip && how == 0 && ch(line, line.len - 1) == '\r' {
+            line.len - 1
+        } else {
+            line.len
+        }
         indexed_set(mut sh, name, key, line[0..end])
         if sh.flow != F_NONE { return sh.status }
         if how != 0 { break }
