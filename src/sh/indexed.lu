@@ -633,7 +633,7 @@ fn indexed_declaration(mut sh: Sh, command: str, args: List[str], node: int) -> 
         diag(mut sh, "{command}: expected -a and a name")
         return 1
     }
-    let scoped = sh.fdepth > 0
+    let scoped = sh.fdepth > 0 && command != "declare"
     var i = 1
     var status = 0
     while i < args.len {
