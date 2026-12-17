@@ -13,7 +13,8 @@ class Refused(ValueError):
 
 
 INVOCATIONS = ("script", "command", "stream")
-STDERR_POLICIES = ("bytes", "presence")
+STDERR_POLICIES = ("bytes", "presence", "location")
+LOCATION = re.compile(rb"(?:pelt: )?([^:\n]+): line ([0-9]+): ")
 
 
 def shell_arguments(case, source):
@@ -30,6 +31,15 @@ def shell_arguments(case, source):
     if kind == "stream":
         return ["-s", "--"], source, {}
     raise Refused(f"unknown invocation: {kind}")
+
+
+def location(stderr_hex):
+    """The file and line the first line of standard error names, or None.
+
+    Bash writes "FILE: line N: ..."; pelt writes the same after its own name.
+    """
+    match = LOCATION.match(bytes.fromhex(stderr_hex).split(b"\n", 1)[0])
+    return (match[1], int(match[2])) if match else None
 
 
 def verify_identity(pin, observed):
@@ -187,9 +197,16 @@ def compare(expected, actual, stderr):
         return ["timeout"]
     changes = [key for key, field in (("status", "status"), ("stdout", "stdout_hex"), ("files", "files"))
                if expected[field] != actual[field]]
-    transform = bool if stderr == "presence" else str
-    if transform(expected["stderr_hex"]) != transform(actual["stderr_hex"]):
-        changes.append("stderr")
+    if stderr == "location":
+        where = location(expected["stderr_hex"])
+        if where is None:
+            raise Refused("expected standard error names no file and line")
+        if location(actual["stderr_hex"]) != where:
+            changes.append("stderr")
+    else:
+        transform = bool if stderr == "presence" else str
+        if transform(expected["stderr_hex"]) != transform(actual["stderr_hex"]):
+            changes.append("stderr")
     return changes
 
 
