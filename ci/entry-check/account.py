@@ -18,7 +18,7 @@ from pathlib import Path
 import re
 
 HERE = Path(__file__).resolve().parent
-INVENTORY_SHA256 = 'f1f5dc374e8e1c3856007c5f799edfdc853bd37bae5b975bc8f51c55524cf45b'
+INVENTORY_SHA256 = '42c6d01b7bbb8e4472355a07cd51b40c342bd8a11d0f04cc7f75a6665340bac3'
 CASES = '018 013 015 041 045 065 150 064 151 119 128 332 007 012 161 257 259 261'.split()
 KINDS = ['positive'] * 9 + ['fixture'] * 2 + ['positive'] + ['challenge'] * 6
 REPOS = {'wolffe-lang/' + name for name in ('wolf-interp', 'wolf-lang', 'pax', 'den')}
