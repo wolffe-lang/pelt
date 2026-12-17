@@ -2271,7 +2271,7 @@ fn commit_fast(mut sh: Sh, r: Fast) -> int {
         sh.abort = r.abort
     }
     if r.jc && r.sig > 0 {
-        jc_heard_int(sh, r.sig)
+        jc_heard_int_in(sh.sig_listen, r.sig)
     }
     r.status
 }

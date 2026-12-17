@@ -583,11 +583,16 @@ fn tilde(vals: Map[str, str], w: str, i: int, to: int, flags: int, mut o: Buf) -
 }
 
 fn positional(sh: Sh, n: int) -> (str, bool) {
+    positional_in(sh.arg0, sh.pos, n)
+}
+
+/// `positional` from `$0` and the parameters alone.
+fn positional_in(arg0: str, pos: List[str], n: int) -> (str, bool) {
     if n == 0 {
-        return (sh.arg0, true)
+        return (arg0, true)
     }
-    if n <= sh.pos.len {
-        return (sh.pos[n - 1], true)
+    if n <= pos.len {
+        return (pos[n - 1], true)
     }
     ("", false)
 }
@@ -601,7 +606,7 @@ fn is_special(c: char) -> bool {
 fn param(mut sh: Sh, name: str) -> (str, bool) {
     if is_digits(name) {
         let n = to_int(name) else 0
-        return positional(sh, n)
+        return positional_in(sh.arg0, sh.pos, n)
     }
     if name == "#" {
         return ("{sh.pos.len}", true)
@@ -613,7 +618,7 @@ fn param(mut sh: Sh, name: str) -> (str, bool) {
         return (dash_flags(sh), true)
     }
     if name == "$" {
-        return (shell_pid(sh), true)
+        return (shell_pid(sh.pid), true)
     }
     if name == "!" {
         if sh.last_bg > 0 {
@@ -645,13 +650,13 @@ fn param(mut sh: Sh, name: str) -> (str, bool) {
         let sample = next_random(mut sh)
         return ("{sample}", true)
     }
-    if has_var(sh, name) {
-        return (value_of(sh, name), true)
+    let value = sh.vals[name] else {
+        if name.len == 11 && name == "BASH_SOURCE" && bash_core_1(sh.mode) {
+            return source_scalar(mut sh)
+        }
+        return ("", false)
     }
-    if name.len == 11 && name == "BASH_SOURCE" && bash_core_1(sh.mode) {
-        return source_scalar(mut sh)
-    }
-    ("", false)
+    (value, true)
 }
 
 /// `$BASH_SOURCE`: the innermost frame's element. The shadow keeps no
@@ -673,9 +678,9 @@ fn source_scalar(mut sh: Sh) -> (str, bool) {
 /// the shell started (`Sh.pid`): a subshell's process, which a fork made,
 /// answers the shell's, as XCU 2.5.2 asks; one run in process answers
 /// the same.
-fn shell_pid(sh: Sh) -> str {
-    if sh.pid > 0 {
-        return "{sh.pid}"
+fn shell_pid(pid: int) -> str {
+    if pid > 0 {
+        return "{pid}"
     }
     "{os_pid()}"
 }
@@ -686,14 +691,14 @@ fn shell_pid(sh: Sh) -> str {
 /// fields to keep apart, and both join with the first character of
 /// `IFS`, quoted or not, as `"$*"` does (2.5.2; dash, black-box, joins
 /// `$@` and `"$@"` the same way, which POSIX leaves unspecified).
-fn emit_all(sh: Sh, star: bool, dq: bool, ns: bool, mut o: Buf) {
+fn emit_all(pos: List[str], vals: Map[str, str], star: bool, dq: bool, ns: bool, mut o: Buf) {
     if ns {
-        let f = ifs(sh)
+        let f = ifs_in(vals)
         if !dq {
             putb(mut o, RB)
         }
         var k = 0
-        for p in sh.pos {
+        for p in pos {
             if k > 0 && f.len > 0 {
                 if dq {
                     qlit(mut o, byte_at(f, 0))
@@ -718,9 +723,9 @@ fn emit_all(sh: Sh, star: bool, dq: bool, ns: bool, mut o: Buf) {
         return
     }
     if dq && star {
-        let f = ifs(sh)
+        let f = ifs_in(vals)
         var k = 0
-        for p in sh.pos {
+        for p in pos {
             if k > 0 && f.len > 0 {
                 qlit(mut o, byte_at(f, 0))
             }
@@ -731,7 +736,7 @@ fn emit_all(sh: Sh, star: bool, dq: bool, ns: bool, mut o: Buf) {
     }
     if dq {
         var k = 0
-        for p in sh.pos {
+        for p in pos {
             if k > 0 {
                 putb(mut o, BRK)
             }
@@ -745,7 +750,7 @@ fn emit_all(sh: Sh, star: bool, dq: bool, ns: bool, mut o: Buf) {
     }
     putb(mut o, RB)
     var k = 0
-    for p in sh.pos {
+    for p in pos {
         if k > 0 {
             putb(mut o, BRK)
         }
@@ -813,7 +818,7 @@ fn dollar(mut sh: Sh, w: str, i: int, to: int, dq: bool, ns: bool, mut o: Buf) -
     if is_digit(n) || is_special(n) {
         let name = w[i + 1..i + 2]
         if name == "@" || name == "*" {
-            emit_all(sh, name == "*", dq, ns, mut o)
+            emit_all(sh.pos, sh.vals, name == "*", dq, ns, mut o)
             return i + 2
         }
         let (v, set) = param(mut sh, name)
@@ -1266,7 +1271,7 @@ fn brace_param(mut sh: Sh, inner: str, dq: bool, ns: bool, mut o: Buf) {
     let rest = inner[nl..inner.len]
     if rest.len == 0 {
         if name == "@" || name == "*" {
-            emit_all(sh, name == "*", dq, ns, mut o)
+            emit_all(sh.pos, sh.vals, name == "*", dq, ns, mut o)
             return
         }
         let (v, set) = param(mut sh, name)
@@ -1335,7 +1340,7 @@ fn brace_param(mut sh: Sh, inner: str, dq: bool, ns: bool, mut o: Buf) {
     if op == '-' {
         if usable {
             if name == "@" || name == "*" {
-                emit_all(sh, name == "*", dq, ns, mut o)
+                emit_all(sh.pos, sh.vals, name == "*", dq, ns, mut o)
             } else {
                 emit_val(mut o, v, dq)
             }
@@ -1352,7 +1357,7 @@ fn brace_param(mut sh: Sh, inner: str, dq: bool, ns: bool, mut o: Buf) {
     }
     if usable {
         if name == "@" || name == "*" {
-            emit_all(sh, name == "*", dq, ns, mut o)
+            emit_all(sh.pos, sh.vals, name == "*", dq, ns, mut o)
         } else {
             emit_val(mut o, v, dq)
         }

@@ -940,7 +940,12 @@ fn jc_fg_wait(mut sh: Sh, j: int, node: int) -> int {
 /// shell answers it as an interrupt it heard (it did not: the job's
 /// group had the terminal), so a loop is abandoned or a trap runs.
 fn jc_heard_int(sh: Sh, sig: int) {
-    if sig > 0 && sig == (signal.number(m_int()) else 0) && sh.sig_listen & m_int() != 0 {
+    jc_heard_int_in(sh.sig_listen, sig)
+}
+
+/// `jc_heard_int` from the listening mask alone (pelt#295).
+fn jc_heard_int_in(sig_listen: int, sig: int) {
+    if sig > 0 && sig == (signal.number(m_int()) else 0) && sig_listen & m_int() != 0 {
         signal.raise(m_int()) else |_| {}
     }
 }

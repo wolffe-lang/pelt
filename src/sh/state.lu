@@ -1367,7 +1367,8 @@ fn set_var(mut sh: Sh, name: str, value: str) -> bool {
         sh.bail = true
         sh.flow = F_EXIT
     }
-    if is_ronly(sh, name) {
+    let ro = sh.ronly[name] else false
+    if ro {
         return false
     }
     if name.len == 11 && name == "BASH_SOURCE" && bash_core_1(sh.mode) {
@@ -1503,7 +1504,7 @@ fn flush(mut sh: Sh) {
     if sh.out.len == 0 {
         return
     }
-    let h = fd_get(sh, 1)
+    let h = fd_in(sh.fds, 1)
     if is_cap(h) {
         for x in sh.out {
             (mut sh.cap_data).push(x)
@@ -1521,7 +1522,7 @@ fn flush_checked(mut sh: Sh) -> bool {
     if sh.out.len == 0 {
         return true
     }
-    let h = fd_get(sh, 1)
+    let h = fd_in(sh.fds, 1)
     if is_cap(h) || h < 0 {
         flush(mut sh)
         return true
