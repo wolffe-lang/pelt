@@ -56,7 +56,11 @@ PRELUDE = "f() { :; }\ng() { local v; v=$1; return 0; }\n"
 BASH_PRELUDE = ("verify() { [ \"$#\" = 4 ] && [ \"$1\" = \"one two\" ] && [ -z \"$2\" ] && "
                 "[ \"$3\" = \"f?\" ] && [ \"$4\" = last ] || exit 81; }\n"
                 "a=('one two' '' 'f?' last)\n"
-                "probe() { local a='one two' b='' c='f?' d=last; verify \"$a\" \"$b\" \"$c\" \"$d\"; }\n")
+                "probe() { local a='one two' b='' c='f?' d=last; verify \"$a\" \"$b\" \"$c\" \"$d\"; }\n"
+                "local_array() { local -a b=('one two' '' 'f?' last); verify \"${b[@]}\"; }\n"
+                "local_inferred() { local b=('one two' '' 'f?' last); verify \"${b[@]}\"; }\n"
+                "declare_array() { declare -a b=('one two' '' 'f?' last); verify \"${b[@]}\"; }\n"
+                "local_empty() { local -a a=(); [ \"${#a[@]}\" = 0 ] || exit 82; }\n")
 BASH_ARGS = ["--bash-subset=bash-core-1"]
 
 # (name, kind, text[, N]): N, when given, is the row's own turn count
@@ -159,6 +163,13 @@ SHAPES = [
     ("bash-array-guard", "bash", 'verify ${a[@]+"${a[@]}"}'),
     ("bash-literal4", "bash", "verify 'one two' '' 'f?' last"),
     ("bash-scalar-local", "bash", "probe"),
+    # A parsed list used to keep the per-member expansion and field
+    # lists until exit. Give the empty list enough turns to expose
+    # even the fixed cost of the declaration (pelt#296).
+    ("bash-local-array", "bash", "local_array"),
+    ("bash-local-inferred", "bash", "local_inferred"),
+    ("bash-local-empty", "bash", "local_empty", 20000),
+    ("bash-declare-array", "bash", "declare_array"),
 ]
 
 ENV = {"PATH": "/usr/bin:/bin", "HOME": "/", "LC_ALL": "C"}
