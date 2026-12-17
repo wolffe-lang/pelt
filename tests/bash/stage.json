@@ -2143,6 +2143,249 @@
         "path": "expected/procsub-mapfile.json",
         "sha256": "160d4384a46f1aa7e6764b1d57915ea90b838147f979ded88425265e6ab2cda1"
       }
+    },
+    {
+      "id": "array-whole-guard",
+      "role": "feature",
+      "feature": "array.indexed-list-guards",
+      "invocation": "script",
+      "argv": [],
+      "source": {
+        "path": "cases/array-whole-guard.sh",
+        "sha256": "7c514f5bdf8c389a4ef027c01a2b45bda23195d6bd26d3127a9c7e340c353b20"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "bytes",
+      "expectation": {
+        "path": "expected/array-whole-guard.json",
+        "sha256": "7ce8a1ee1d5cf81c899d8e07c6daa6f0b2c2cbf5ca625d4b86254b69ba7b5781"
+      }
+    },
+    {
+      "id": "array-guard-at-words",
+      "role": "feature",
+      "feature": "array.indexed-list-guards",
+      "invocation": "command",
+      "argv": [],
+      "source": {
+        "path": "cases/array-guard-at-words.sh",
+        "sha256": "cfb3523054edc559f2da2ce7b675c5f42fb979217f9453e55a215ee3ea9b80b5"
+      },
+      "fixtures": {
+        "f1": {
+          "path": "fixtures/b3-glob-match.txt",
+          "sha256": "71d05ab5f1f7183e5190658e24ecfea45ba36354a0f8b44635e9fb027b339c2a"
+        },
+        "f2": {
+          "path": "fixtures/b3-glob-match.txt",
+          "sha256": "71d05ab5f1f7183e5190658e24ecfea45ba36354a0f8b44635e9fb027b339c2a"
+        }
+      },
+      "effects": [],
+      "stderr": "bytes",
+      "expectation": {
+        "path": "expected/array-guard-at-words.json",
+        "sha256": "738478b8b9012e8dfb3de381cb58c36cb842be71519874437db3f01b1630a12c"
+      }
+    },
+    {
+      "id": "array-guard-star-words",
+      "role": "feature",
+      "feature": "array.indexed-list-guards",
+      "invocation": "script",
+      "argv": [],
+      "source": {
+        "path": "cases/array-guard-star-words.sh",
+        "sha256": "43a920db31f1f0b5778a26de3f0542447cc8b84f155cfa4c590d66c85ea02cb7"
+      },
+      "fixtures": {
+        "f1": {
+          "path": "fixtures/b3-glob-match.txt",
+          "sha256": "71d05ab5f1f7183e5190658e24ecfea45ba36354a0f8b44635e9fb027b339c2a"
+        },
+        "f2": {
+          "path": "fixtures/b3-glob-match.txt",
+          "sha256": "71d05ab5f1f7183e5190658e24ecfea45ba36354a0f8b44635e9fb027b339c2a"
+        }
+      },
+      "effects": [],
+      "stderr": "bytes",
+      "expectation": {
+        "path": "expected/array-guard-star-words.json",
+        "sha256": "e8d4b5385136e2e578b4e50d9566178fc59b4290f4d5946d40fbb9601a6a62b9"
+      }
+    },
+    {
+      "id": "array-guard-at-default",
+      "role": "feature",
+      "feature": "array.indexed-list-guards",
+      "invocation": "script",
+      "argv": [],
+      "source": {
+        "path": "cases/array-guard-at-default.sh",
+        "sha256": "39d8060de9ddc1394bdd8def27846be1bc4140688553ae36dbf13c34f806598d"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "bytes",
+      "expectation": {
+        "path": "expected/array-guard-at-default.json",
+        "sha256": "854eae3cfc4637b017f3626798cdaee20002c0ed1eb792308fbf923bb10c6a4d"
+      }
+    },
+    {
+      "id": "array-guard-star-default",
+      "role": "feature",
+      "feature": "array.indexed-list-guards",
+      "invocation": "script",
+      "argv": [],
+      "source": {
+        "path": "cases/array-guard-star-default.sh",
+        "sha256": "d503226770e976d54991615e57fb56168103fa502e02fa3870cd366de5cfdb9a"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "bytes",
+      "expectation": {
+        "path": "expected/array-guard-star-default.json",
+        "sha256": "4f05168f0148a7c99ef92f22921a2fecdc3f6c759992958031f965abe7b5cef8"
+      }
+    },
+    {
+      "id": "array-guard-at-alternate",
+      "role": "feature",
+      "feature": "array.indexed-list-guards",
+      "invocation": "script",
+      "argv": [],
+      "source": {
+        "path": "cases/array-guard-at-alternate.sh",
+        "sha256": "b333a7debaf01fc598afba7923924e22f44b1db31bf247b8ded3a5625a0bfcc5"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "bytes",
+      "expectation": {
+        "path": "expected/array-guard-at-alternate.json",
+        "sha256": "6c8c0a1bb8913ce141e7bf5d7c3ef6dbc6dd279c8bf4347f6073599c255005bc"
+      }
+    },
+    {
+      "id": "array-guard-star-alternate",
+      "role": "feature",
+      "feature": "array.indexed-list-guards",
+      "invocation": "script",
+      "argv": [],
+      "source": {
+        "path": "cases/array-guard-star-alternate.sh",
+        "sha256": "3a5cd9d19095039f1ec822f8167420af4f863b6519d49a2918b0df5e735fcea0"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "bytes",
+      "expectation": {
+        "path": "expected/array-guard-star-alternate.json",
+        "sha256": "722da70311a3e17261c2a9e36df6a1949c910ae7da6852e0a071f765f2201f13"
+      }
+    },
+    {
+      "id": "array-guard-splitting",
+      "role": "feature",
+      "feature": "array.indexed-list-guards",
+      "invocation": "script",
+      "argv": [],
+      "source": {
+        "path": "cases/array-guard-splitting.sh",
+        "sha256": "f2818abab4b15da78ed81b9c85f2f351ed6bcc8b567f6bde31c14849ff646828"
+      },
+      "fixtures": {
+        "f1": {
+          "path": "fixtures/b3-glob-match.txt",
+          "sha256": "71d05ab5f1f7183e5190658e24ecfea45ba36354a0f8b44635e9fb027b339c2a"
+        },
+        "f2": {
+          "path": "fixtures/b3-glob-match.txt",
+          "sha256": "71d05ab5f1f7183e5190658e24ecfea45ba36354a0f8b44635e9fb027b339c2a"
+        }
+      },
+      "effects": [],
+      "stderr": "bytes",
+      "expectation": {
+        "path": "expected/array-guard-splitting.json",
+        "sha256": "d3d6de6ec6c957867516db9954214c01bd0ebce7d88f58e12dedcb8bce4e4533"
+      }
+    },
+    {
+      "id": "array-guard-embedded",
+      "role": "feature",
+      "feature": "array.indexed-list-guards",
+      "invocation": "stream",
+      "argv": [],
+      "source": {
+        "path": "cases/array-guard-embedded.sh",
+        "sha256": "b79f7e8290b0b5e9fa27e893a089705ed0196eab21105dff6213cc45d7da0a03"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "bytes",
+      "expectation": {
+        "path": "expected/array-guard-embedded.json",
+        "sha256": "67d55f98c7f82da5d642bcd9d056ded6a6446bb563e5b78c4d19e01f47e1aa27"
+      }
+    },
+    {
+      "id": "array-guard-lazy",
+      "role": "feature",
+      "feature": "array.indexed-list-guards",
+      "invocation": "script",
+      "argv": [],
+      "source": {
+        "path": "cases/array-guard-lazy.sh",
+        "sha256": "40686a6b74f27d25db701492435a94ccef8b554fa13f1a501f7d3449088438f8"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "bytes",
+      "expectation": {
+        "path": "expected/array-guard-lazy.json",
+        "sha256": "a9b321f81edf99adceae8466caab05aae46cea0d81182124634e259d3eefb278"
+      }
+    },
+    {
+      "id": "array-guard-lifecycle",
+      "role": "feature",
+      "feature": "array.indexed-list-guards",
+      "invocation": "script",
+      "argv": [],
+      "source": {
+        "path": "cases/array-guard-lifecycle.sh",
+        "sha256": "c08cd95fefab6d54cc67b0cabbe12dac9ba7a5f5f8b0deff0581f51348df54a8"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "bytes",
+      "expectation": {
+        "path": "expected/array-guard-lifecycle.json",
+        "sha256": "1abce5e4158d92474233ac3d884c238e9ee7c4f774462a1c86dd44146d71878d"
+      }
+    },
+    {
+      "id": "array-guard-version",
+      "role": "feature",
+      "feature": "array.indexed-list-guards",
+      "invocation": "script",
+      "argv": [],
+      "source": {
+        "path": "cases/array-guard-version.sh",
+        "sha256": "6157dcd5d2be9c654d2f522c70ac7a6eb7b82c5403870558f091c3140c5a8f29"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "bytes",
+      "expectation": {
+        "path": "expected/array-guard-version.json",
+        "sha256": "b7c6ee18a9c18b72095254aac455d715603c1c4a02bfb1e41cc6753700019815"
+      }
     }
   ]
 }

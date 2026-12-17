@@ -519,6 +519,27 @@
       ]
     },
     {
+      "id": "array.indexed-list-guards",
+      "family": "array",
+      "summary": "Use alternate and default words for indexed @ and * lists",
+      "status": "planned",
+      "rows": [
+        "array-whole-guard",
+        "array-guard-at-words",
+        "array-guard-star-words",
+        "array-guard-at-default",
+        "array-guard-star-default",
+        "array-guard-at-alternate",
+        "array-guard-star-alternate",
+        "array-guard-splitting",
+        "array-guard-embedded",
+        "array-guard-lazy",
+        "array-guard-lifecycle",
+        "array-guard-version"
+      ],
+      "evidence": []
+    },
+    {
       "id": "array.associative",
       "family": "array",
       "summary": "Associative arrays with string keys, no empty key, kind errors, scope",
@@ -608,8 +629,7 @@
       "summary": "Default, alternate, error and assignment forms and nounset on arrays",
       "status": "planned",
       "rows": [
-        "assoc-guard",
-        "array-whole-guard"
+        "assoc-guard"
       ],
       "evidence": []
     },

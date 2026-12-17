@@ -54,6 +54,7 @@ REQUIRED = [
     "array.indexed-nounset",
     "array.indexed-readonly",
     "array.indexed-export",
+    "array.indexed-list-guards",
     "conditional.scalar-arithmetic",
     "procsub.status",
     "procsub.mapfile",
