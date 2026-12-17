@@ -105,6 +105,16 @@ struct ShExt {
     proc_children: List[ProcChild],
     proc_pid: int,
     proc_status: int,
+    /// pelt#296: in a read-only shadow only (`viewing`), what the
+    /// command's words have asked of the indexed bindings, copied from
+    /// the real ones (`view_fill`), and the one need not yet copied.
+    /// Off and empty in the real state.
+    viewing: bool,
+    view: List[IndexedView],
+    need_name: str,
+    need_kind: int,
+    need_lo: int,
+    need_n: int,
 }
 
 /// The extension, absent until first used. A function that changes it
@@ -124,6 +134,12 @@ fn ext_new() -> List[ShExt] {
         proc_children: List[ProcChild](),
         proc_pid: 0,
         proc_status: PR_RUN,
+        viewing: false,
+        view: List[IndexedView](),
+        need_name: "",
+        need_kind: 0,
+        need_lo: 0,
+        need_n: 0,
     })
     l
 }

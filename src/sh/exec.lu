@@ -2630,6 +2630,9 @@ struct Pre {
 }
 
 fn pre_expand(sh: Sh, a: Ast, n: int, na: int) -> Pre {
+    if a.nodes[n].flags & NF_ARRAYS != 0 {
+        return pre_expand_viewed(sh, a, n, na)
+    }
     var t = shadow_read(sh)
     t.line = a.nodes[n].line
     var rest = List[str]()
@@ -2640,6 +2643,53 @@ fn pre_expand(sh: Sh, a: Ast, n: int, na: int) -> Pre {
     }
     let fields = expand_command(mut t, rest)
     pre_of(t, fields)
+}
+
+/// How many times a command's words are expanded again for a view.
+const VIEW_TRIES: int = 8
+
+/// A new view: nothing asked yet.
+fn view_new() -> List[ShExt] {
+    var view = ext_new()
+    view[0].viewing = true
+    view
+}
+
+/// `pre_expand` for a node whose words may read indexed bindings
+/// (`NF_ARRAYS`, pelt#296). The read-only shadow holds a view: only what
+/// the words have asked for, copied from the real bindings. A word that
+/// needs more notes it and bails; the need is copied in (`view_fill`,
+/// reading the real state) and the words are expanded again from the
+/// start, at most `VIEW_TRIES` more times, then the ordinary route. Each
+/// try is a new shadow and only a try that ends without bailing is kept:
+/// what a try could change outside its shadow (a variable, `RANDOM`, a
+/// diagnostic, a substitution) bails before it does, so no try leaves
+/// anything behind and the kept one is the one expansion.
+fn pre_expand_viewed(sh: Sh, a: Ast, n: int, na: int) -> Pre {
+    var rest = List[str]()
+    var i = na
+    while i < a.nodes[n].words.len {
+        (mut rest).push(a.nodes[n].words[i])
+        i += 1
+    }
+    var view = view_new()
+    var tries = 0
+    loop {
+        var t = shadow_read(sh)
+        t.line = a.nodes[n].line
+        t.ext = Ext.Present(view)
+        let fields = expand_command(mut t, rest)
+        view = match t.ext {
+            Absent => view_new(),
+            Present(l) => l,
+        }
+        t.ext = Ext.Absent
+        if !t.bail || view[0].need_kind == 0 || tries == VIEW_TRIES {
+            return pre_of(t, fields)
+        }
+        view_fill(sh.ext, mut view[0])
+        tries += 1
+    }
 }
 
 /// `for` node `n`'s word list, expanded as `pre_expand` expands.

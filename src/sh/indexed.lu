@@ -14,6 +14,33 @@ struct Indexed {
     slots: List[IndexedSlot],
 }
 
+/// What a read-only shadow's view holds of one name (pelt#296): where
+/// its copy is in the shadow's `indexed` (-1: the name has no binding),
+/// the real binding's member count and last key (-1 with none), and
+/// which members were copied: all (`whole`) or the key ranges in `spans`,
+/// first and last in pairs, each holding every real member in it.
+struct IndexedView {
+    name: str,
+    binding: int,
+    count: int,
+    last: int,
+    whole: bool,
+    spans: List[int],
+}
+
+/// What a word asks of a binding: every member, one member (its key in
+/// `lo`), the count, or `n` members from the first key at least `lo`
+/// (`n` -1: to the end).
+const VK_WHOLE: int = 1
+
+const VK_ELEMENT: int = 2
+
+const VK_COUNT: int = 3
+
+const VK_SLICE: int = 4
+
+const VK_END: int = 9223372036854775807
+
 struct IndexedUndo {
     frame: int,
     binding: int,
@@ -153,6 +180,181 @@ fn indexed_lower(slots: List[IndexedSlot], key: int) -> int {
         if slots[mid].key < key { lo = mid + 1 } else { hi = mid }
     }
     lo
+}
+
+// ------------------------------------------- the read-only view (pelt#296)
+
+fn view_on(e: Ext) -> bool {
+    match e {
+        Absent => false,
+        Present(l) => l[0].viewing,
+    }
+}
+
+fn view_find_in(vs: List[IndexedView], name: str) -> int {
+    var i = 0
+    while i < vs.len {
+        if vs[i].name == name { return i }
+        i += 1
+    }
+    -1
+}
+
+/// The real binding's member count and last key, as the view copied
+/// them; 0 and -1 for a name the view does not hold.
+fn view_count(e: Ext, name: str) -> int {
+    match e {
+        Absent => 0,
+        Present(l) => {
+            let v = view_find_in(l[0].view, name)
+            if v < 0 then 0 else l[0].view[v].count
+        },
+    }
+}
+
+fn view_last(e: Ext, name: str) -> int {
+    match e {
+        Absent => -1,
+        Present(l) => {
+            let v = view_find_in(l[0].view, name)
+            if v < 0 then -1 else l[0].view[v].last
+        },
+    }
+}
+
+/// Whether the view answers `kind` for `name` exactly as the real
+/// binding would: its count once the name is held; anything for a name
+/// with no binding or a whole copy; one key or `n` members from `lo`
+/// when a span covers them.
+fn view_covers(x: ShExt, name: str, kind: int, lo: int, n: int) -> bool {
+    let v = view_find_in(x.view, name)
+    if v < 0 { return false }
+    if kind == VK_COUNT || x.view[v].binding < 0 || x.view[v].whole { return true }
+    if kind == VK_WHOLE { return false }
+    let at = x.view[v].binding
+    var k = 0
+    while k + 1 < x.view[v].spans.len {
+        let first = x.view[v].spans[k]
+        let last = x.view[v].spans[k + 1]
+        k += 2
+        if lo >= first && lo <= last {
+            if kind == VK_ELEMENT || last == VK_END { return true }
+            if n >= 0 {
+                var i = indexed_lower(x.indexed[at].slots, lo)
+                var found = 0
+                while i < x.indexed[at].slots.len &&
+                    x.indexed[at].slots[i].key <= last &&
+                    found < n {
+                    found += 1
+                    i += 1
+                }
+                if found >= n { return true }
+            }
+        }
+    }
+    false
+}
+
+/// In a view: true when it answers `kind`; otherwise the need is noted
+/// for `pre_expand` and the shadow bails. Outside a view: true.
+fn view_has(mut sh: Sh, name: str, kind: int, lo: int, n: int) -> bool {
+    if !view_on(sh.ext) { return true }
+    var l = match sh.ext {
+        Absent => ext_new(),
+        Present(l) => l,
+    }
+    if view_covers(l[0], name, kind, lo, n) {
+        sh.ext = Ext.Present(l)
+        return true
+    }
+    if !sh.bail {
+        l[0].need_name = name
+        l[0].need_kind = kind
+        l[0].need_lo = lo
+        l[0].need_n = n
+    }
+    sh.ext = Ext.Present(l)
+    sh.bail = true
+    sh.flow = F_EXIT
+    false
+}
+
+/// Copy the noted need from the real bindings `e` into the view `x`,
+/// read only: the name's count and last key the first time, then all
+/// members for a whole read, the one member for an element (or nothing:
+/// its absence is the span), or the members of a slice, found from the
+/// first key at least `lo` by the ordered search.
+fn view_fill(e: Ext, mut x: ShExt) {
+    let kind = x.need_kind
+    x.need_kind = 0
+    let name = x.need_name
+    let real = indexed_find(e, name)
+    var v = view_find_in(x.view, name)
+    if v < 0 {
+        var at = -1
+        if real >= 0 {
+            at = x.indexed.len
+            (mut x.indexed).push(Indexed {
+                name: name,
+                hidden_at: 0,
+                assigned: indexed_assigned(e, real),
+                slots: List[IndexedSlot](),
+            })
+        }
+        let count = indexed_members(e, real)
+        let last = if count > 0 then indexed_key_at(e, real, count - 1) else -1
+        (mut x.view).push(IndexedView {
+            name: name,
+            binding: at,
+            count: count,
+            last: last,
+            whole: false,
+            spans: List[int](),
+        })
+        v = x.view.len - 1
+    }
+    let at = x.view[v].binding
+    if at < 0 || x.view[v].whole || kind == VK_COUNT { return }
+    if kind == VK_WHOLE {
+        view_copy_all(e, real, mut x.indexed[at].slots)
+        x.view[v].whole = true
+        return
+    }
+    let lo = x.need_lo
+    let want = if kind == VK_ELEMENT then 1 else x.need_n
+    let members = indexed_members(e, real)
+    var i = indexed_lower_at(e, real, lo)
+    var copied = 0
+    var key = lo
+    while i < members && (want < 0 || copied < want) {
+        key = indexed_key_at(e, real, i)
+        if kind == VK_ELEMENT && key != lo { break }
+        indexed_put(mut x.indexed[at].slots, key, indexed_value_at(e, real, i))
+        copied += 1
+        i += 1
+    }
+    (mut x.view[v].spans).push(lo)
+    if kind == VK_ELEMENT {
+        (mut x.view[v].spans).push(lo)
+    } else if want >= 0 && copied == want && i < members {
+        (mut x.view[v].spans).push(key)
+    } else {
+        (mut x.view[v].spans).push(VK_END)
+    }
+}
+
+/// Every member of real binding `n`, into `slots`.
+fn view_copy_all(e: Ext, n: int, mut slots: List[IndexedSlot]) {
+    (mut slots).clear()
+    let members = indexed_members(e, n)
+    var i = 0
+    while i < members {
+        (mut slots).push(IndexedSlot {
+            key: indexed_key_at(e, n, i),
+            value: indexed_value_at(e, n, i),
+        })
+        i += 1
+    }
 }
 
 fn indexed_get(sh: Sh, name: str, key: int) -> (str, bool) {
@@ -390,6 +592,12 @@ fn indexed_target(w: str) -> int {
 }
 
 fn indexed_max(sh: Sh, name: str) -> int {
+    if view_on(sh.ext) {
+        // the real last key, which the view copied with the count
+        let last = view_last(sh.ext, name)
+        if last >= 0 { return last }
+        return if has_var(sh, name) then 0 else -1
+    }
     let n = indexed_find(sh.ext, name)
     let members = indexed_members(sh.ext, n)
     if members > 0 {
@@ -422,6 +630,7 @@ fn indexed_number(mut sh: Sh, name: str, raw: str, writing: bool) -> int {
         return -1
     }
     if index >= 0 { return index }
+    if !view_has(mut sh, name, VK_COUNT, 0, 0) { return -1 }
     // Add one to the negative offset, not to a possibly maximal key.
     let key = indexed_max(sh, name) + (index + 1)
     if key < 0 {
@@ -533,8 +742,9 @@ fn indexed_fields(
 }
 
 fn indexed_count(sh: Sh, name: str) -> int {
-    let n = indexed_find(sh.ext, name)
     var count = if has_var(sh, name) then 1 else 0
+    if view_on(sh.ext) { return count + view_count(sh.ext, name) }
+    let n = indexed_find(sh.ext, name)
     count += indexed_members(sh.ext, n)
     count
 }
@@ -543,7 +753,10 @@ fn indexed_slice(mut sh: Sh, name: str, star: bool, spec: str, dq: bool, ns: boo
     let colon = slice_separator(spec)
     var offset = slice_number(mut sh, spec[0..colon])
     if sh.flow != F_NONE { return }
-    if offset < 0 { offset = indexed_max(sh, name) + (offset + 1) }
+    if offset < 0 {
+        if !view_has(mut sh, name, VK_COUNT, 0, 0) { return }
+        offset = indexed_max(sh, name) + (offset + 1)
+    }
     var count = -1
     if colon < spec.len {
         count = slice_number(mut sh, spec[colon + 1..spec.len])
@@ -555,6 +768,8 @@ fn indexed_slice(mut sh: Sh, name: str, star: bool, spec: str, dq: bool, ns: boo
             return
         }
     }
+    // the bounds are evaluated: a view copies just those members
+    if offset >= 0 && !view_has(mut sh, name, VK_SLICE, offset, count) { return }
     indexed_fields(sh, name, star, false, offset, count, dq, ns, mut o)
 }
 
@@ -659,9 +874,11 @@ fn indexed_expand(
     ns: bool,
     mut o: Buf,
 ) {
-    // Shadows do not copy the sparse table. Refuse before evaluating a
-    // subscript so the real command executes its side effects only once.
-    if sh.shadow {
+    // A shadow copies no binding. Without a view (or for BASH_SOURCE,
+    // which needs the frames) it refuses before evaluating a subscript, so
+    // the real command makes its side effects once; with a view it asks
+    // for what each form reads (pelt#296).
+    if sh.shadow && (!view_on(sh.ext) || name == "BASH_SOURCE") {
         sh.bail = true
         sh.flow = F_EXIT
         return
@@ -679,7 +896,15 @@ fn indexed_expand(
     // `${a[i]#word}` and its three siblings: one element trimmed as a
     // scalar is (Bash 5.3 manual 3.5.3); a whole list's trims wait
     let trim = (ch(suffix, 0) == '#' || ch(suffix, 0) == '%') && raw != "@" && raw != "*"
+    if test == '=' && sh.shadow {
+        // `${a[i]=w}` stores at an element: indexed_set would write the
+        // view, so the real command makes it
+        sh.bail = true
+        sh.flow = F_EXIT
+        return
+    }
     if (raw == "@" || raw == "*") && (test == '+' || test == '-') {
+        if !view_has(mut sh, name, VK_WHOLE, 0, 0) { return }
         indexed_list_guard(mut sh, name, raw == "*", suffix, dq, ns, mut o)
         return
     }
@@ -691,12 +916,14 @@ fn indexed_expand(
         if slice {
             indexed_slice(mut sh, name, raw == "*", suffix[1..suffix.len], dq, ns, mut o)
         } else if op == '#' {
+            if !view_has(mut sh, name, VK_COUNT, 0, 0) { return }
             if sh.opt_u && indexed_find(sh.ext, name) < 0 && !has_var(sh, name) {
                 unset_error(mut sh, name)
                 return
             }
             emit_val(mut o, "{indexed_count(sh, name)}", dq)
         } else {
+            if !view_has(mut sh, name, VK_WHOLE, 0, 0) { return }
             indexed_fields(sh, name, raw == "*", op == '!', 0, -1, dq, ns, mut o)
         }
         return
@@ -707,6 +934,8 @@ fn indexed_expand(
     }
     let key = indexed_number(mut sh, name, raw, false)
     if sh.flow != F_NONE { return }
+    // element 0 is the scalar, which every shadow copies
+    if key != 0 && !view_has(mut sh, name, VK_ELEMENT, key, 1) { return }
     let (value, present) = indexed_get(sh, name, key)
     if guard {
         indexed_guard(mut sh, name, key, value, present, suffix, dq, ns, mut o)

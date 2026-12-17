@@ -910,6 +910,68 @@ fn want_status_routes(mut bad: List[str]) {
     }
 }
 
+/// A shell in Bash mode with a sparse array: `a` is zero, five,
+/// thousand and million at 0, 5, 1000 and 1000000, and `i` is 5.
+fn view_shell() -> Sh {
+    var sh = new_sh_in("views", ShellMode.BashCore1)
+    let _a = set_var(mut sh, "a", "zero")
+    indexed_set(mut sh, "a", 5, "five")
+    indexed_set(mut sh, "a", 1000, "thousand")
+    indexed_set(mut sh, "a", 1000000, "million")
+    let _i = set_var(mut sh, "i", "5")
+    sh
+}
+
+/// pelt#296: words that read an array, expanded in the read-only shadow
+/// with a view, give exactly the fields the real bindings give; a word
+/// that writes (`=` guard, `i++`) takes the ordinary route; and a
+/// command that needs more than `VIEW_TRIES` copies takes it too.
+fn want_views(mut bad: List[str]) {
+    var sh = view_shell()
+    for src in [
+        "show \"${{a[@]}}\" \"${{a[5]}}\" \"${{#a[@]}}\" ${{a[*]}}",
+        "show \"${{a[i]}}\" \"${{#a[1000]}}\" \"${{a[-1]}}\" \"${{a[4]-hole}}\" \"${{a[0]}}\"",
+        "show \"${{!a[@]}}\" \"${{a[@]:1:2}}\" \"${{a[@]:6}}\" \"${{a[@]: -1}}\" \"${{a[@]:0:2}}\"",
+        "show \"${{a[1000]#th}}\" \"${{nope[3]-none}}\" \"${{#nope[@]}}\" ${{a[@]+\"${{a[@]}}\"}}",
+        "show \"${{a[${{#a[@]}}]}}\" \"${{a[5]}}${{a[@]:1000:1}}\" \"${{a[@]:2000000}}\" end",
+        "show ${{a[1]}} ${{a[2]}} ${{a[3]}} ${{a[4]}} ${{a[5]}} ${{a[6]}} ${{a[7]}} ${{a[8]}}",
+    ] {
+        let n = simple_in(mut sh.ast, src, 1, ShellMode.BashCore1)
+        if n < 0 || sh.ast.nodes[n].flags != NF_ARRAYS {
+            (mut bad).push("view: {src} is not one flagged command")
+            continue
+        }
+        let pre = pre_expand(sh, sh.ast, n, 0)
+        let fields = expand_command(mut sh, copy sh.ast.nodes[n].words)
+        var o = buf()
+        for f in fields {
+            put(mut o, f)
+            putb(mut o, 0)
+        }
+        let want = text(o)
+        if !pre.ok || pre.enc != want {
+            (mut bad).push(
+                "view: {src} expanded to {escaped(pre.enc)} (ok {pre.ok}), want {escaped(want)}",
+            )
+        }
+    }
+    for src in [
+        "show \"${{a[7]:=x}}\" \"${{a[5]}}\"",
+        "show \"${{a[i++]}}\"",
+        "show \"${{a[5]}}\" \"$((i=2))\"",
+        "show ${{a[1]}} ${{a[2]}} ${{a[3]}} ${{a[4]}} ${{a[5]}} ${{a[6]}} ${{a[7]}} ${{a[8]}} ${{a[9]}}",
+    ] {
+        let n = simple_in(mut sh.ast, src, 1, ShellMode.BashCore1)
+        let pre = pre_expand(sh, sh.ast, n, 0)
+        if n < 0 || pre.ok {
+            (mut bad).push("view: {src} was kept, want the ordinary route")
+        }
+    }
+    if value_of(sh, "i") != "5" || indexed_members(sh.ext, indexed_find(sh.ext, "a")) != 3 {
+        (mut bad).push("view: a try wrote the real state")
+    }
+}
+
 /// Table-check failures; empty when all pass.
 pub fn self_test() -> List[str] {
     var bad = List[str]()
@@ -917,6 +979,7 @@ pub fn self_test() -> List[str] {
     want_small_fixes(mut bad)
     want_temp_files(mut bad)
     want_job_slots(mut bad)
+    want_views(mut bad)
     want_colour(mut bad)
     want_words(mut bad)
     want_prompt(mut bad)
