@@ -1671,6 +1671,42 @@
         "path": "expected/array-declare-errors.json",
         "sha256": "b46660d5e98a01a1c9fa94b2250302d5db7eddaf253859f6c0b4f177bff1490c"
       }
+    },
+    {
+      "id": "array-declare-p",
+      "invocation": "script",
+      "role": "feature",
+      "feature": "array.declare-p",
+      "argv": [],
+      "source": {
+        "path": "cases/array-declare-p.sh",
+        "sha256": "d617c1515f150a5ccf9266ae1bc0fa3623c866609751b4f30403b553fc90d638"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "presence",
+      "expectation": {
+        "path": "expected/array-declare-p.json",
+        "sha256": "29e90df760f1b2c12d5411ba2052b18f455aa10069b6193825b5a22ea279ecb3"
+      }
+    },
+    {
+      "id": "array-declare-reuse",
+      "invocation": "script",
+      "role": "feature",
+      "feature": "array.declare-p",
+      "argv": [],
+      "source": {
+        "path": "cases/array-declare-reuse.sh",
+        "sha256": "68caa12e3ee5faaa9b0116151c8d3a32524cff3d464407e1c30234bad06a4267"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "bytes",
+      "expectation": {
+        "path": "expected/array-declare-reuse.json",
+        "sha256": "65b08b27e096491d5a706ea12ced9edbc63c218ef1fc76d5bb5c82c3e9172d38"
+      }
     }
   ]
 }
