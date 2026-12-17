@@ -1,0 +1,11 @@
+#!/bin/sh
+# wir-budget — the per-command path's static WIR budgets (tools/lib_wir_budget.py):
+# its self-test on synthetic dumps, then the pinned compiler's dump of src/pelt.lu
+# counted against tools/wir-budget.json. Nothing is built or run.
+set -eu
+PELT_ROOT=$(cd "$(dirname "$0")/.." && pwd)
+export PELT_ROOT
+cd "$PELT_ROOT"
+python3 -I -B tools/lib_wir_budget.py --selftest
+. tools/lib-toolchain.sh
+exec python3 -I -B tools/lib_wir_budget.py --wolf "$WOLF" --std "$WOLF_STD" "$@"

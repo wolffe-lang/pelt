@@ -1,0 +1,33 @@
+{
+ "reference": "d9b3eaf2: the counts the per-command path had before the Bash stack; lower a budget with the change that lowers its count",
+ "constructions": {
+  "function": "sh.run_fast",
+  "budget": 47
+ },
+ "aggregates": {
+  "path": [
+   "sh.run",
+   "sh.run_procsub_scope",
+   "sh.run_redir_node",
+   "sh.run_node",
+   "sh.run_simple",
+   "sh.fast_ok",
+   "sh.stage_fast",
+   "sh.run_fast",
+   "sh.fast_shadow",
+   "sh.commit_fast",
+   "sh.run_loop",
+   "sh.run_list",
+   "sh.run_andor",
+   "sh.node_end",
+   "sh.check_e",
+   "sh.run_case",
+   "sh.set_var",
+   "sh.param",
+   "sh.dollar",
+   "sh.brace_param",
+   "sh.flush"
+  ],
+  "budget": 30
+ }
+}
