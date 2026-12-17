@@ -77,7 +77,7 @@ The manifest holds exactly these entries, once each. A change that adds, removes
 | `array.unset` | unset a, unset 'a[k]', unset -v on array targets | planned |
 | `array.declare-a` | declare -a and local -a | implemented |
 | `array.declare-A` | declare -A and local -A, with -A taking precedence over -a | planned |
-| `array.declare-p` | declare -p array display and reusable output | planned |
+| `array.declare-p` | declare -p array display and reusable output | implemented |
 | `array.readonly` | readonly and declare -r on arrays | planned |
 | `array.declare-g` | declare -g for explicit array scope | planned |
 | `read.array` | read -a, including -r, -d and -u FD with -a | planned |

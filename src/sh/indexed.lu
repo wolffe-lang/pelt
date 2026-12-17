@@ -10,6 +10,7 @@ struct IndexedSlot {
 struct Indexed {
     name: str,
     hidden_at: int,
+    assigned: bool,
     slots: List[IndexedSlot],
 }
 
@@ -98,7 +99,9 @@ fn indexed_restore(mut sh: Sh) {
     while sh.index_undo.len > 0 {
         if sh.index_undo[sh.index_undo.len - 1].frame != sh.fr_top { return }
         let u = (mut sh.index_undo).pop() else { return }
-        if u.key == -3 {
+        if u.key == -4 {
+            sh.indexed[u.binding].assigned = false
+        } else if u.key == -3 {
             sh.indexed[u.binding].hidden_at = 0
         } else if u.key == -2 {
             sh.indexed[u.binding].name = u.value
@@ -121,6 +124,7 @@ fn indexed_bind(mut sh: Sh, name: str) -> int {
         while i < sh.indexed.len {
             if sh.indexed[i].name.len == 0 {
                 sh.indexed[i].name = name
+                sh.indexed[i].assigned = has_var(sh, name)
                 return i
             }
             i += 1
@@ -128,8 +132,22 @@ fn indexed_bind(mut sh: Sh, name: str) -> int {
     }
     let next = sh.indexed.len
     indexed_jot(mut sh, next, -1, false, "")
-    (mut sh.indexed).push(Indexed { name: name, hidden_at: 0, slots: List[IndexedSlot]() })
+    let assigned = has_var(sh, name)
+    (mut sh.indexed).push(Indexed {
+        name: name,
+        hidden_at: 0,
+        assigned: assigned,
+        slots: List[IndexedSlot](),
+    })
     next
+}
+
+/// A bare declaration and an assigned empty list print differently.
+/// Only the first assignment can change this bit on a live binding.
+fn indexed_mark(mut sh: Sh, n: int) {
+    if sh.indexed[n].assigned { return }
+    indexed_jot(mut sh, n, -4, false, "")
+    sh.indexed[n].assigned = true
 }
 
 fn indexed_set(mut sh: Sh, name: str, key: int, value: str) {
@@ -138,6 +156,7 @@ fn indexed_set(mut sh: Sh, name: str, key: int, value: str) {
         return
     }
     let n = indexed_bind(mut sh, name)
+    indexed_mark(mut sh, n)
     if key == 0 {
         let _ok = set_var(mut sh, name, value)
         return
@@ -462,6 +481,7 @@ fn indexed_list_at(a: Ast, n: int, position: int) -> int {
 
 fn indexed_clear(mut sh: Sh, name: str) {
     let n = indexed_bind(mut sh, name)
+    indexed_mark(mut sh, n)
     if sh.fr_top >= 0 {
         var i = 0
         while i < sh.indexed[n].slots.len {
@@ -562,6 +582,7 @@ fn indexed_unset(mut sh: Sh, target: str) -> int {
         if n < 0 {
             let _removed = unset_var(mut sh, name)
         } else {
+            if has_var(sh, name) { indexed_mark(mut sh, n) }
             vdel(mut sh, name)
         }
     } else if n >= 0 {
@@ -629,6 +650,9 @@ fn indexed_declaration(mut sh: Sh, command: str, args: List[str], node: int) -> 
         diag(mut sh, "local: not in a function")
         return 1
     }
+    if command == "declare" && args.len >= 2 && args[0] == "-p" {
+        return indexed_display(mut sh, args)
+    }
     if args.len < 2 || args[0] != "-a" {
         diag(mut sh, "{command}: expected -a and a name")
         return 1
@@ -655,6 +679,57 @@ fn indexed_declaration(mut sh: Sh, command: str, args: List[str], node: int) -> 
             if eq >= 0 { indexed_set(mut sh, name, 0, arg[eq + 1..arg.len]) }
         }
         if sh.flow != F_NONE { return sh.status }
+    }
+    status
+}
+
+/// Quote one value for reuse in a compound list. Control bytes need
+/// dollar-single quotes; printable words use double quotes even if empty.
+fn indexed_quote(value: str) -> str {
+    for octet in value.bytes() {
+        if octet as int < 32 || octet as int >= 127 { return bash_printf_quote(value) }
+    }
+    var out = buf()
+    putc(mut out, '"')
+    for octet in value.bytes() {
+        let b = octet as int
+        if b == 34 || b == 36 || b == 92 || b == 96 { putc(mut out, '\\') }
+        putb(mut out, b)
+    }
+    putc(mut out, '"')
+    text(out)
+}
+
+fn indexed_display(mut sh: Sh, args: List[str]) -> int {
+    var status = 0
+    var i = 1
+    while i < args.len {
+        let name = args[i]
+        i += 1
+        let n = indexed_find(sh, name)
+        if n < 0 {
+            diag(mut sh, "declare: no indexed binding for {name}")
+            status = 1
+            continue
+        }
+        var out = buf()
+        put(mut out, "declare -a {name}")
+        let zero = has_var(sh, name)
+        if sh.indexed[n].assigned || zero {
+            put(mut out, "=(")
+            if zero { put(mut out, "[0]={indexed_quote(value_of(sh, name))}") }
+            var k = 0
+            while k < sh.indexed[n].slots.len {
+                if k > 0 || zero { putc(mut out, ' ') }
+                let key = sh.indexed[n].slots[k].key
+                let quoted = indexed_quote(sh.indexed[n].slots[k].value)
+                put(mut out, "[{key}]={quoted}")
+                k += 1
+            }
+            putc(mut out, ')')
+        }
+        putc(mut out, '\n')
+        emit(mut sh, text(out))
     }
     status
 }
