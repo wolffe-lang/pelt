@@ -556,7 +556,7 @@ fn indexed_unset(mut sh: Sh, target: str) -> int {
         }
         name = target[0..start]
     }
-    if is_ronly(sh, name) {
+    if whole && is_ronly(sh, name) {
         diag(mut sh, "unset: {name}: is read-only")
         return 1
     }
