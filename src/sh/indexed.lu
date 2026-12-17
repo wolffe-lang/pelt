@@ -490,6 +490,7 @@ fn indexed_unset(mut sh: Sh, target: str) -> int {
         return 0
     }
     let raw = target[start + 1..target.len - 1]
+    if ch(raw, 0) == '-' { return 0 }
     if raw == "@" || raw == "*" {
         if indexed_find(sh, name) >= 0 { indexed_clear(mut sh, name) }
         return 0
