@@ -108,6 +108,14 @@ def rows(log):
     return [json.loads(line) for line in log.read_text().splitlines()]
 
 
+def stage_probe(source, dest):
+    """Copy the build's source tree before adding the witness entry points."""
+    shutil.copytree(source, dest, ignore=shutil.ignore_patterns('.lu-cache'))
+    for path, text in [('sh/probe_fixture.lu', RIG), ('probe.lu', MAIN)]:
+        with (dest / path).open('x', encoding='utf-8') as entry:
+            entry.write(text)
+
+
 def witness(binary, ready, step):
     failures = []
 
@@ -172,9 +180,7 @@ def witness(binary, ready, step):
         # Build from an exact copy of the committed module, adding only an
         # internal test entry. No production symbol is exposed for the rig.
         src = home / 'src'
-        shutil.copytree(ROOT/'src/sh', src/'sh')
-        (src/'sh/probe_fixture.lu').write_text(RIG)
-        (src/'probe.lu').write_text(MAIN)
+        stage_probe(ROOT / 'src', src)
         rig = home / 'rig'
         wolf = os.environ.get('WOLF_BIN', str(ROOT/'.wolf-bin/wolf'))
         command = [wolf, 'build', '--deny-warnings', str(src/'probe.lu'), '-o', str(rig)]

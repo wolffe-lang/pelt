@@ -1,9 +1,8 @@
 #!/usr/bin/env python3
-"""contract-test: the two leaves that hold the named bash subset's first
-version to its published surface. Nothing here runs pelt, and no shell
-behaviour depends on it.
+"""contract-test: cheap plan checks for the Bash surface and probe staging.
+Nothing here builds or runs pelt.
 
-    python3 -I tools/contract-test          both leaves; exit 1 if either fails
+    python3 -I tools/contract-test          every leaf; exit 1 if any fails
     python3 -I tools/contract-test LEAF...  only the named leaves
 
 Leaves (one PASS or FAIL line each, subchecks listed under a FAIL):
@@ -26,12 +25,17 @@ Leaves (one PASS or FAIL line each, subchecks listed under a FAIL):
                       is unchanged and no private path, host or ruling number
                       appears, in the document and the manifest text. It checks no manifest
                       membership.
+  contract-probe-source  the owned probe stages the real source tree shape:
+                         a sibling module and the package manifest survive
+                         without enumerating module names; build caches do not.
 
-The validator is tools/lib_contract.py.
+The surface validator is tools/lib_contract.py.
 """
 import importlib.util
 import os
+from pathlib import Path
 import sys
+import tempfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 MANIFEST = "tests/bash/surfaces/bash-core-1.json"
@@ -39,8 +43,8 @@ PROSE = "tests/bash/surfaces/bash-core-1.md"
 CHANGELOG = "CHANGELOG.md"
 
 
-def load_lib():
-    spec = importlib.util.spec_from_file_location("lib_contract", os.path.join(ROOT, "tools/lib_contract.py"))
+def load_lib(name="lib_contract"):
+    spec = importlib.util.spec_from_file_location(name, os.path.join(ROOT, f"tools/{name}.py"))
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
     return mod
@@ -62,7 +66,33 @@ def leaf_nonclaims(lib):
     return lib.nonclaims_problems(read(PROSE), read(CHANGELOG), read(MANIFEST))
 
 
-LEAVES = [("contract-surface", leaf_surface), ("contract-nonclaims", leaf_nonclaims)]
+def leaf_probe_source(_lib):
+    probe = load_lib("lib_probe")
+    original = {
+        "wolf.pkg": b"package manifest\n",
+        "sh/core.lu": b"shell source\n",
+        "future_module/nested/lib.lu": b"sibling module source\n",
+    }
+    excluded = "future_module/.lu-cache/entry"
+    with tempfile.TemporaryDirectory(prefix="pelt-probe-source-") as d:
+        source, dest = Path(d) / "src", Path(d) / "staged"
+        for name, data in {**original, excluded: b"stale cache"}.items():
+            path = source / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(data)
+        probe.stage_probe(source, dest)
+        want = {**original, "probe.lu": probe.MAIN.encode(), "sh/probe_fixture.lu": probe.RIG.encode()}
+        got = {p.relative_to(dest).as_posix(): p.read_bytes() for p in dest.rglob("*") if p.is_file()}
+        missing = sorted(want.keys() - got.keys())
+        extra = sorted(got.keys() - want.keys())
+        changed = sorted(p for p in want.keys() & got.keys() if want[p] != got[p])
+        if missing or extra or changed:
+            return [f"source snapshot differs: missing={missing}, extra={extra}, changed={changed}"]
+    return []
+
+
+LEAVES = [("contract-surface", leaf_surface), ("contract-nonclaims", leaf_nonclaims),
+          ("contract-probe-source", leaf_probe_source)]
 
 
 def main(argv):
