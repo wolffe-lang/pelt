@@ -82,6 +82,8 @@ fn builtin_args(mut sh: Sh, name: str, args: List[str]) -> int {
         st = bi_command(mut sh, args)
     } else if name == "read" {
         st = bi_read(mut sh, args)
+    } else if (name == "mapfile" || name == "readarray") && bash_core_1(sh.mode) {
+        st = bi_mapfile(mut sh, name, args)
     } else if bash_core_1(sh.mode) &&
         (name == "declare" || name == "local" && args.len > 0 && args[0] == "-a") {
         st = indexed_declaration(mut sh, name, args, -1)
@@ -1467,6 +1469,45 @@ fn bi_read(mut sh: Sh, args: List[str]) -> int {
         return 2
     }
     if how != 0 then 1 else 0
+}
+
+/// Use the current shell descriptor, not a new file or a child. Unlike
+/// read, the default is to preserve the newline and never split on IFS.
+fn bi_mapfile(mut sh: Sh, command: str, args: List[str]) -> int {
+    var strip = false
+    var i = 0
+    while i < args.len && ch(args[i], 0) == '-' {
+        let option = args[i]
+        i += 1
+        if option == "--" { break }
+        if option != "-t" {
+            diag(mut sh, "{command}: unsupported option {option}")
+            return 2
+        }
+        strip = true
+    }
+    let name = if i < args.len then args[i] else "MAPFILE"
+    if !is_name(name) || is_ronly(sh, name) {
+        diag(mut sh, "{command}: cannot assign to {name}")
+        return 1
+    }
+    if fd_get(sh, 0) < 0 {
+        diag(mut sh, "{command}: input is closed")
+        return 1
+    }
+    flush(mut sh)
+    indexed_clear(mut sh, name)
+    var key = 0
+    loop {
+        let (line, how) = read_raw_line(mut sh)
+        if how == 2 { break }
+        let end = if strip && how == 0 then line.len - 1 else line.len
+        indexed_set(mut sh, name, key, line[0..end])
+        if sh.flow != F_NONE { return sh.status }
+        if how != 0 { break }
+        key += 1
+    }
+    0
 }
 
 /// `read -a` assigns every split word to a separate index. Even at EOF

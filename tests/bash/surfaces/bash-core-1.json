@@ -728,13 +728,17 @@
       "id": "mapfile.basic",
       "family": "array",
       "summary": "mapfile and readarray as synonyms, default MAPFILE, clearing, no-subshell binding",
-      "status": "planned",
+      "status": "implemented",
       "rows": [
         "array-mapfile",
         "mapfile-default",
         "mapfile-errors"
       ],
-      "evidence": []
+      "evidence": [
+        "array-mapfile",
+        "mapfile-default",
+        "mapfile-errors"
+      ]
     },
     {
       "id": "mapfile.opt-d",
@@ -780,11 +784,13 @@
       "id": "mapfile.opt-t",
       "family": "array",
       "summary": "mapfile -t delimiter removal",
-      "status": "planned",
+      "status": "implemented",
       "rows": [
         "array-readarray"
       ],
-      "evidence": []
+      "evidence": [
+        "array-readarray"
+      ]
     },
     {
       "id": "mapfile.opt-u",

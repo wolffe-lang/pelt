@@ -83,12 +83,12 @@ The manifest holds exactly these entries, once each. A change that adds, removes
 | `array.readonly` | readonly and declare -r on arrays | planned |
 | `array.declare-g` | declare -g for explicit array scope | planned |
 | `read.array` | read -a, including -r, -d and -u FD with -a | implemented |
-| `mapfile.basic` | mapfile and readarray as synonyms, default MAPFILE, clearing, no-subshell binding | planned |
+| `mapfile.basic` | mapfile and readarray as synonyms, default MAPFILE, clearing, no-subshell binding | implemented |
 | `mapfile.opt-d` | mapfile -d delimiter, empty for NUL | planned |
 | `mapfile.opt-n` | mapfile -n count | planned |
 | `mapfile.opt-O` | mapfile -O origin | planned |
 | `mapfile.opt-s` | mapfile -s skip count | planned |
-| `mapfile.opt-t` | mapfile -t delimiter removal | planned |
+| `mapfile.opt-t` | mapfile -t delimiter removal | implemented |
 | `mapfile.opt-u` | mapfile -u FD | planned |
 | `mapfile.opt-C` | mapfile -C callback | planned |
 | `mapfile.opt-c` | mapfile -c quantum | planned |

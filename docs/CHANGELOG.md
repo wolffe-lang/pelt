@@ -6,6 +6,7 @@ change, in the history at c34932e) and in the README's status.
 
 ## Unreleased
 
+- **Selected Bash mode:** Read redirected lines with mapfile and readarray.
 - **Selected Bash mode:** Read split fields into indexed arrays.
 - **Selected Bash mode:** Keep exported indexed arrays out of child environments.
 - **Selected Bash mode:** Protect every member of a readonly indexed binding.
