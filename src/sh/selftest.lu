@@ -1057,15 +1057,36 @@ fn want_seeds(mut bad: List[str]) {
     if t.bail || value != "five" {
         (mut bad).push("seed: v=${{a[i]}} needed another try or gave {escaped(value)}")
     }
+    // under set -u only set names are seeded: an unset one takes the
+    // ordinary route, where its error is reported as before
     sh.opt_u = true
-    let held = simple_in(mut sh.ast, "show \"${{a[5]}}\" \"${{#a[@]}}\"", 1, ShellMode.BashCore1)
-    var under = view_new()
-    var under_u = -1
-    if held >= 0 {
-        under_u = view_seed(sh, sh.ast, held, 0, 3, mut under[0])
-    }
-    if under_u != 0 {
-        (mut bad).push("seed: set -u seeded {under_u}, want 0")
+    let held = [
+        "show \"${{a[5]}}\" \"${{#a[@]}}\"",
+        "show \"${{a[u]}}\" \"${{a[$u]}}\"",
+        "show \"${{nope[5]}}\" \"${{#nope[@]}}\"",
+    ]
+    let held_want = [1, 0, 0]
+    var h = 0
+    while h < held.len {
+        let m = simple_in(mut sh.ast, held[h], 1, ShellMode.BashCore1)
+        var under = view_new()
+        var under_u = -1
+        if m >= 0 {
+            under_u = view_seed(sh, sh.ast, m, 0, sh.ast.nodes[m].words.len, mut under[0])
+        }
+        if under_u != held_want[h] {
+            (mut bad).push("seed: set -u {held[h]} seeded {under_u}, want {held_want[h]}")
+        }
+        if h == 0 && m >= 0 {
+            var u = shadow_read(sh)
+            u.ext = Ext.Present(under)
+            let seen = joined(expand_command(mut u, copy sh.ast.nodes[m].words))
+            let real = joined(expand_command(mut sh, copy sh.ast.nodes[m].words))
+            if u.bail || seen != real {
+                (mut bad).push("seed: set -u {held[h]} needed another try")
+            }
+        }
+        h += 1
     }
     if value_of(sh, "i") != "5" ||
         has_var(sh, "x") ||
