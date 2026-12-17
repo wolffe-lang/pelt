@@ -193,6 +193,10 @@ fn run_node(mut sh: Sh, n: int, k: int) -> int {
     } else if k == K_CASE {
         st = run_case(mut sh, n)
     } else if k == K_FUNC {
+        if bash_core_1(sh.mode) {
+            let body = sh.ast.nodes[n].kids[0]
+            sh.ast.nodes[body].src = source_here(sh.src_top, sh.istk, sh.sstk)
+        }
         fnset(mut sh, sh.ast.nodes[n].text, sh.ast.nodes[n].kids[0])
         keep(mut sh.ast)
         st = 0
@@ -1665,6 +1669,7 @@ fn run_fast(sh: Sh, a: Ast, n: int, nowait: bool, bg: bool) -> Fast {
         ji: List[int](),
         jn: List[str](),
         fr_top: -1,
+        src_top: -1,
         istk: List[int](),
         sstk: List[str](),
     }
@@ -2757,10 +2762,14 @@ fn call_body(mut sh: Sh, body: int, base: int) -> int {
         mode_trace("function", sh.mode, sh.fdepth, sh.dots)
     }
     (mut sh.lframes).push(sh.lnames.len)
+    let frame = if bash_core_1(sh.mode) then source_push(mut sh, sh.ast.nodes[body].src) else -1
     let saved_loops = sh.loops
     sh.loops = 0
     var st = run(mut sh, body)
     sh.loops = saved_loops
+    if frame >= 0 {
+        source_pop(mut sh, frame)
+    }
     if sh.flow == F_RETURN {
         sh.flow = F_NONE
         st = sh.status

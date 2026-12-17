@@ -85,6 +85,9 @@ struct Node {
     ints: List[int],
     redirs: List[int],
     line: int,
+    /// For a function's body in Bash mode, the file its definition was
+    /// read from (`BASH_SOURCE`); empty when no file was being read.
+    src: str,
 }
 
 struct Ast {
@@ -125,6 +128,7 @@ fn add(mut a: Ast, kind: int, text: str, line: int) -> int {
         a.nodes[i].text = text
         a.nodes[i].job_text = ""
         a.nodes[i].line = line
+        a.nodes[i].src = ""
         (mut a.nodes[i].words).clear()
         (mut a.nodes[i].kids).clear()
         (mut a.nodes[i].ints).clear()
@@ -140,6 +144,7 @@ fn add(mut a: Ast, kind: int, text: str, line: int) -> int {
         ints: List[int](),
         redirs: List[int](),
         line: line,
+        src: "",
     })
     i
 }

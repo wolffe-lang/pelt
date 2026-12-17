@@ -337,6 +337,10 @@ fn run_source_state(
         }
     }
     jc_sync(mut sh)
+    if echo && bash_core_1(sh.mode) {
+        // the script is BASH_SOURCE's last element for the whole run
+        let _bottom = source_push(mut sh, sh.name)
+    }
     // the script's parser, reset for it (`sh.exec`'s `eval_top`)
     var p = new_parser_in("", 1, sh.mode)
     var st = eval_top(mut sh, mut p, src, 1, echo, false)

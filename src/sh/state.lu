@@ -447,6 +447,10 @@ struct Sh {
     jn: List[str],
     /// Where the innermost frame's record starts on `istk`, or -1.
     fr_top: int,
+    /// Where the innermost source frame's entry starts on `istk`, or -1
+    /// (`source_push`): in Bash mode, the script, each file `.` reads
+    /// and each function call, for `BASH_SOURCE`.
+    src_top: int,
     /// Two stacks the state keeps and reuses (`cut_istk`): frames'
     /// records and pipelines' children; frames' records, calls' saved
     /// `$@` and `for` loops' items.
@@ -647,6 +651,7 @@ fn new_sh_in(name: str, mode: ShellMode) -> Sh {
         ji: List[int](),
         jn: List[str](),
         fr_top: -1,
+        src_top: -1,
         istk: List[int](),
         sstk: List[str](),
     }
@@ -894,6 +899,62 @@ fn frame_close(mut sh: Sh) {
     sh.fr_top = sh.istk[b + FR_PREV]
     cut_istk(mut sh, b)
     cut_sstk(mut sh, sb)
+}
+
+/// Enter a source frame (Bash mode): `name` is the file `.` reads, the
+/// script, or for a function call the file that defined it ("" when
+/// none was). Two entries on `istk` (the enclosing frame's entry and
+/// where `name` is on `sstk`), taken off by `source_pop` with the mark
+/// this answers. Frames nest with everything else on the two stacks.
+fn source_push(mut sh: Sh, name: str) -> int {
+    let mark = sh.istk.len
+    (mut sh.istk).push(sh.src_top)
+    (mut sh.istk).push(sh.sstk.len)
+    (mut sh.sstk).push(name)
+    sh.src_top = mark
+    mark
+}
+
+/// Leave the source frame `source_push` answered `mark` for.
+fn source_pop(mut sh: Sh, mark: int) {
+    let at = sh.istk[mark + 1]
+    sh.src_top = sh.istk[mark]
+    cut_istk(mut sh, mark)
+    cut_sstk(mut sh, at)
+}
+
+/// The name a source frame holds: "" for a function defined when no
+/// file was being read.
+fn source_name(istk: List[int], sstk: List[str], entry: int) -> str {
+    sstk[istk[entry + 1]]
+}
+
+/// What a function defined now records as its file (`Node.src`).
+fn source_here(src_top: int, istk: List[int], sstk: List[str]) -> str {
+    if src_top < 0 {
+        return ""
+    }
+    source_name(istk, sstk, src_top)
+}
+
+/// `BASH_SOURCE`, innermost first: one element a frame. A function
+/// defined when no file was being read shows `$0`, or `main` in an
+/// interactive shell (Bash 5.3, recorded).
+fn source_view(sh: Sh) -> List[str] {
+    var out = List[str]()
+    var entry = sh.src_top
+    while entry >= 0 {
+        let name = source_name(sh.istk, sh.sstk, entry)
+        if name.len > 0 {
+            (mut out).push(name)
+        } else if sh.interactive {
+            (mut out).push("main")
+        } else {
+            (mut out).push(sh.arg0)
+        }
+        entry = sh.istk[entry]
+    }
+    out
 }
 
 /// The two stacks back to `n` entries, in place. Everything on them is
