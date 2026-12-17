@@ -1,0 +1,404 @@
+{
+  "schema": 1,
+  "id": "array-guards-recording",
+  "surface": "bash-core-1",
+  "cases": [
+    {
+      "id": "smoke-script",
+      "invocation": "script",
+      "role": "harness",
+      "argv": [
+        "",
+        "two words"
+      ],
+      "source": {
+        "path": "cases/harness-smoke.sh",
+        "sha256": "b86c7a2273c6659946b7dd7eaa284d53214d1fa2b5e7b93b768bc526a0378f58"
+      },
+      "fixtures": {
+        "input.txt": {
+          "path": "fixtures/input.txt",
+          "sha256": "3f8dd593e3ec71a271aa5ffac1d6951c2fa3e2e053cee622fe1f717e8e627f09"
+        }
+      },
+      "expectation": {
+        "path": "expected/harness-smoke.json",
+        "sha256": "20fe7eda02b46dd70efd6614cc98b114d36cac48129827725598cba57a8496ea"
+      },
+      "effects": [
+        "result"
+      ],
+      "stderr": "bytes"
+    },
+    {
+      "id": "smoke-command",
+      "invocation": "command",
+      "role": "harness",
+      "argv": [
+        "",
+        "two words"
+      ],
+      "source": {
+        "path": "cases/harness-smoke.sh",
+        "sha256": "b86c7a2273c6659946b7dd7eaa284d53214d1fa2b5e7b93b768bc526a0378f58"
+      },
+      "fixtures": {
+        "input.txt": {
+          "path": "fixtures/input.txt",
+          "sha256": "3f8dd593e3ec71a271aa5ffac1d6951c2fa3e2e053cee622fe1f717e8e627f09"
+        }
+      },
+      "expectation": {
+        "path": "expected/harness-smoke.json",
+        "sha256": "20fe7eda02b46dd70efd6614cc98b114d36cac48129827725598cba57a8496ea"
+      },
+      "effects": [
+        "result"
+      ],
+      "stderr": "bytes"
+    },
+    {
+      "id": "smoke-stream",
+      "invocation": "stream",
+      "role": "harness",
+      "argv": [
+        "",
+        "two words"
+      ],
+      "source": {
+        "path": "cases/harness-smoke.sh",
+        "sha256": "b86c7a2273c6659946b7dd7eaa284d53214d1fa2b5e7b93b768bc526a0378f58"
+      },
+      "fixtures": {
+        "input.txt": {
+          "path": "fixtures/input.txt",
+          "sha256": "3f8dd593e3ec71a271aa5ffac1d6951c2fa3e2e053cee622fe1f717e8e627f09"
+        }
+      },
+      "expectation": {
+        "path": "expected/harness-smoke.json",
+        "sha256": "20fe7eda02b46dd70efd6614cc98b114d36cac48129827725598cba57a8496ea"
+      },
+      "effects": [
+        "result"
+      ],
+      "stderr": "bytes"
+    },
+    {
+      "id": "array-whole-guard",
+      "role": "feature",
+      "feature": "array.guards",
+      "invocation": "script",
+      "argv": [],
+      "source": {
+        "path": "cases/array-whole-guard.sh",
+        "sha256": "7c514f5bdf8c389a4ef027c01a2b45bda23195d6bd26d3127a9c7e340c353b20"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "bytes"
+    },
+    {
+      "id": "array-guard-at-words",
+      "role": "feature",
+      "feature": "array.guards",
+      "invocation": "command",
+      "argv": [],
+      "source": {
+        "path": "cases/array-guard-at-words.sh",
+        "sha256": "cfb3523054edc559f2da2ce7b675c5f42fb979217f9453e55a215ee3ea9b80b5"
+      },
+      "fixtures": {
+        "f1": {
+          "path": "fixtures/b3-glob-match.txt",
+          "sha256": "71d05ab5f1f7183e5190658e24ecfea45ba36354a0f8b44635e9fb027b339c2a"
+        },
+        "f2": {
+          "path": "fixtures/b3-glob-match.txt",
+          "sha256": "71d05ab5f1f7183e5190658e24ecfea45ba36354a0f8b44635e9fb027b339c2a"
+        }
+      },
+      "effects": [],
+      "stderr": "bytes"
+    },
+    {
+      "id": "array-guard-star-words",
+      "role": "feature",
+      "feature": "array.guards",
+      "invocation": "script",
+      "argv": [],
+      "source": {
+        "path": "cases/array-guard-star-words.sh",
+        "sha256": "43a920db31f1f0b5778a26de3f0542447cc8b84f155cfa4c590d66c85ea02cb7"
+      },
+      "fixtures": {
+        "f1": {
+          "path": "fixtures/b3-glob-match.txt",
+          "sha256": "71d05ab5f1f7183e5190658e24ecfea45ba36354a0f8b44635e9fb027b339c2a"
+        },
+        "f2": {
+          "path": "fixtures/b3-glob-match.txt",
+          "sha256": "71d05ab5f1f7183e5190658e24ecfea45ba36354a0f8b44635e9fb027b339c2a"
+        }
+      },
+      "effects": [],
+      "stderr": "bytes"
+    },
+    {
+      "id": "array-guard-at-default",
+      "role": "feature",
+      "feature": "array.guards",
+      "invocation": "script",
+      "argv": [],
+      "source": {
+        "path": "cases/array-guard-at-default.sh",
+        "sha256": "39d8060de9ddc1394bdd8def27846be1bc4140688553ae36dbf13c34f806598d"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "bytes"
+    },
+    {
+      "id": "array-guard-star-default",
+      "role": "feature",
+      "feature": "array.guards",
+      "invocation": "script",
+      "argv": [],
+      "source": {
+        "path": "cases/array-guard-star-default.sh",
+        "sha256": "d503226770e976d54991615e57fb56168103fa502e02fa3870cd366de5cfdb9a"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "bytes"
+    },
+    {
+      "id": "array-guard-at-alternate",
+      "role": "feature",
+      "feature": "array.guards",
+      "invocation": "script",
+      "argv": [],
+      "source": {
+        "path": "cases/array-guard-at-alternate.sh",
+        "sha256": "b333a7debaf01fc598afba7923924e22f44b1db31bf247b8ded3a5625a0bfcc5"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "bytes"
+    },
+    {
+      "id": "array-guard-star-alternate",
+      "role": "feature",
+      "feature": "array.guards",
+      "invocation": "script",
+      "argv": [],
+      "source": {
+        "path": "cases/array-guard-star-alternate.sh",
+        "sha256": "3a5cd9d19095039f1ec822f8167420af4f863b6519d49a2918b0df5e735fcea0"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "bytes"
+    },
+    {
+      "id": "array-guard-splitting",
+      "role": "feature",
+      "feature": "array.guards",
+      "invocation": "script",
+      "argv": [],
+      "source": {
+        "path": "cases/array-guard-splitting.sh",
+        "sha256": "f2818abab4b15da78ed81b9c85f2f351ed6bcc8b567f6bde31c14849ff646828"
+      },
+      "fixtures": {
+        "f1": {
+          "path": "fixtures/b3-glob-match.txt",
+          "sha256": "71d05ab5f1f7183e5190658e24ecfea45ba36354a0f8b44635e9fb027b339c2a"
+        },
+        "f2": {
+          "path": "fixtures/b3-glob-match.txt",
+          "sha256": "71d05ab5f1f7183e5190658e24ecfea45ba36354a0f8b44635e9fb027b339c2a"
+        }
+      },
+      "effects": [],
+      "stderr": "bytes"
+    },
+    {
+      "id": "array-guard-embedded",
+      "role": "feature",
+      "feature": "array.guards",
+      "invocation": "stream",
+      "argv": [],
+      "source": {
+        "path": "cases/array-guard-embedded.sh",
+        "sha256": "b79f7e8290b0b5e9fa27e893a089705ed0196eab21105dff6213cc45d7da0a03"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "bytes"
+    },
+    {
+      "id": "array-guard-lazy",
+      "role": "feature",
+      "feature": "array.guards",
+      "invocation": "script",
+      "argv": [],
+      "source": {
+        "path": "cases/array-guard-lazy.sh",
+        "sha256": "40686a6b74f27d25db701492435a94ccef8b554fa13f1a501f7d3449088438f8"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "bytes"
+    },
+    {
+      "id": "array-guard-lifecycle",
+      "role": "feature",
+      "feature": "array.guards",
+      "invocation": "script",
+      "argv": [],
+      "source": {
+        "path": "cases/array-guard-lifecycle.sh",
+        "sha256": "c08cd95fefab6d54cc67b0cabbe12dac9ba7a5f5f8b0deff0581f51348df54a8"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "bytes"
+    },
+    {
+      "id": "array-guard-version",
+      "role": "feature",
+      "feature": "array.guards",
+      "invocation": "script",
+      "argv": [],
+      "source": {
+        "path": "cases/array-guard-version.sh",
+        "sha256": "6157dcd5d2be9c654d2f522c70ac7a6eb7b82c5403870558f091c3140c5a8f29"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "presence"
+    },
+    {
+      "id": "array-local-infer",
+      "role": "feature",
+      "feature": "array.declare-a",
+      "invocation": "script",
+      "argv": [],
+      "source": {
+        "path": "cases/array-local-infer.sh",
+        "sha256": "409698cd8b62a1de2099e58f3fac141a024e94a2b937f5f9cd90730934861e9f"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "bytes"
+    },
+    {
+      "id": "array-local-mixed",
+      "role": "feature",
+      "feature": "array.declare-a",
+      "invocation": "command",
+      "argv": [],
+      "source": {
+        "path": "cases/array-local-mixed.sh",
+        "sha256": "57948abebbbe32cd394db8a5a17753c36605054133d40d0166e7ffb797d462cf"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "bytes"
+    },
+    {
+      "id": "array-local-infer-outer",
+      "role": "feature",
+      "feature": "array.declare-a",
+      "invocation": "script",
+      "argv": [],
+      "source": {
+        "path": "cases/array-local-infer-outer.sh",
+        "sha256": "4c43d9f1d6bbb522ff300ad8950d5d9d3ad1242ba74f51bc290337036729c97c"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "bytes"
+    },
+    {
+      "id": "array-declare-infer-global",
+      "role": "feature",
+      "feature": "array.declare-a",
+      "invocation": "script",
+      "argv": [],
+      "source": {
+        "path": "cases/array-declare-infer-global.sh",
+        "sha256": "3194b81a6b7a233e408449f82e4c0f55214a016713b9cfab47299eab7f89e37d"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "bytes"
+    },
+    {
+      "id": "array-declare-infer-function",
+      "role": "feature",
+      "feature": "array.declare-a",
+      "invocation": "script",
+      "argv": [],
+      "source": {
+        "path": "cases/array-declare-infer-function.sh",
+        "sha256": "af16df672f86284979a21ea72a070cb817bfea1cc5af7cf964528d8525b28298"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "bytes"
+    },
+    {
+      "id": "array-infer-words",
+      "role": "feature",
+      "feature": "array.declare-a",
+      "invocation": "script",
+      "argv": [],
+      "source": {
+        "path": "cases/array-infer-words.sh",
+        "sha256": "b56fea4a57a9f2ba9d90d872535a9d8a4532a97e4fd8184d36d7d3c073bfc154"
+      },
+      "fixtures": {
+        "f1": {
+          "path": "fixtures/b3-glob-match.txt",
+          "sha256": "71d05ab5f1f7183e5190658e24ecfea45ba36354a0f8b44635e9fb027b339c2a"
+        },
+        "f2": {
+          "path": "fixtures/b3-glob-match.txt",
+          "sha256": "71d05ab5f1f7183e5190658e24ecfea45ba36354a0f8b44635e9fb027b339c2a"
+        }
+      },
+      "effects": [],
+      "stderr": "bytes"
+    },
+    {
+      "id": "array-infer-restore",
+      "role": "feature",
+      "feature": "array.declare-a",
+      "invocation": "stream",
+      "argv": [],
+      "source": {
+        "path": "cases/array-infer-restore.sh",
+        "sha256": "d58bc3ed81b312c75a2c07ef2658e1a25c31216b711aa77637c3f50789c5b005"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "bytes"
+    },
+    {
+      "id": "array-infer-errors",
+      "role": "feature",
+      "feature": "array.declare-a",
+      "invocation": "script",
+      "argv": [],
+      "source": {
+        "path": "cases/array-infer-errors.sh",
+        "sha256": "ec5bc04e76da91d6a9fd3b016e92ce7d4c2c60a04a3ed268d2c53d5783d3c8fe"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "presence"
+    }
+  ]
+}
