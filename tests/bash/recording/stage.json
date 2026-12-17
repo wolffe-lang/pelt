@@ -1,0 +1,345 @@
+{
+ "schema": 1,
+ "id": "bash-abandon-scope",
+ "surface": "bash-core-1",
+ "cases": [
+  {
+   "id": "smoke-script",
+   "invocation": "script",
+   "role": "harness",
+   "argv": [
+    "",
+    "two words"
+   ],
+   "source": {
+    "path": "cases/harness-smoke.sh",
+    "sha256": "b86c7a2273c6659946b7dd7eaa284d53214d1fa2b5e7b93b768bc526a0378f58"
+   },
+   "fixtures": {
+    "input.txt": {
+     "path": "fixtures/input.txt",
+     "sha256": "3f8dd593e3ec71a271aa5ffac1d6951c2fa3e2e053cee622fe1f717e8e627f09"
+    }
+   },
+   "expectation": {
+    "path": "expected/harness-smoke.json",
+    "sha256": "20fe7eda02b46dd70efd6614cc98b114d36cac48129827725598cba57a8496ea"
+   },
+   "effects": [
+    "result"
+   ],
+   "stderr": "bytes"
+  },
+  {
+   "id": "smoke-command",
+   "invocation": "command",
+   "role": "harness",
+   "argv": [
+    "",
+    "two words"
+   ],
+   "source": {
+    "path": "cases/harness-smoke.sh",
+    "sha256": "b86c7a2273c6659946b7dd7eaa284d53214d1fa2b5e7b93b768bc526a0378f58"
+   },
+   "fixtures": {
+    "input.txt": {
+     "path": "fixtures/input.txt",
+     "sha256": "3f8dd593e3ec71a271aa5ffac1d6951c2fa3e2e053cee622fe1f717e8e627f09"
+    }
+   },
+   "expectation": {
+    "path": "expected/harness-smoke.json",
+    "sha256": "20fe7eda02b46dd70efd6614cc98b114d36cac48129827725598cba57a8496ea"
+   },
+   "effects": [
+    "result"
+   ],
+   "stderr": "bytes"
+  },
+  {
+   "id": "smoke-stream",
+   "invocation": "stream",
+   "role": "harness",
+   "argv": [
+    "",
+    "two words"
+   ],
+   "source": {
+    "path": "cases/harness-smoke.sh",
+    "sha256": "b86c7a2273c6659946b7dd7eaa284d53214d1fa2b5e7b93b768bc526a0378f58"
+   },
+   "fixtures": {
+    "input.txt": {
+     "path": "fixtures/input.txt",
+     "sha256": "3f8dd593e3ec71a271aa5ffac1d6951c2fa3e2e053cee622fe1f717e8e627f09"
+    }
+   },
+   "expectation": {
+    "path": "expected/harness-smoke.json",
+    "sha256": "20fe7eda02b46dd70efd6614cc98b114d36cac48129827725598cba57a8496ea"
+   },
+   "effects": [
+    "result"
+   ],
+   "stderr": "bytes"
+  },
+  {
+   "id": "scope-semicolon",
+   "invocation": "script",
+   "role": "feature",
+   "feature": "array.index-expression",
+   "argv": [],
+   "source": {
+    "path": "cases/scope-semicolon.sh",
+    "sha256": "aa40b2d053895ca352979519d844f71beab85a8bbcd7ec77bf6b11589ce30440"
+   },
+   "fixtures": {},
+   "effects": [],
+   "stderr": "presence"
+  },
+  {
+   "id": "scope-brace",
+   "invocation": "script",
+   "role": "feature",
+   "feature": "array.index-expression",
+   "argv": [],
+   "source": {
+    "path": "cases/scope-brace.sh",
+    "sha256": "e6babbc8885a882b5212b169d7475f737ceb2cde6bd6e6ff370331742e2e7aec"
+   },
+   "fixtures": {},
+   "effects": [],
+   "stderr": "presence"
+  },
+  {
+   "id": "scope-if",
+   "invocation": "script",
+   "role": "feature",
+   "feature": "array.index-expression",
+   "argv": [],
+   "source": {
+    "path": "cases/scope-if.sh",
+    "sha256": "1c315cc6cd6b41378b57e8a6c1defbff5035e29de0912a081d4483050dd65a4a"
+   },
+   "fixtures": {},
+   "effects": [],
+   "stderr": "presence"
+  },
+  {
+   "id": "scope-for",
+   "invocation": "script",
+   "role": "feature",
+   "feature": "array.index-expression",
+   "argv": [],
+   "source": {
+    "path": "cases/scope-for.sh",
+    "sha256": "0105b576139ccfda6ed610ffe52379090bb3441f7f1e627348525c34737e9f95"
+   },
+   "fixtures": {},
+   "effects": [],
+   "stderr": "presence"
+  },
+  {
+   "id": "scope-function",
+   "invocation": "script",
+   "role": "feature",
+   "feature": "array.index-expression",
+   "argv": [],
+   "source": {
+    "path": "cases/scope-function.sh",
+    "sha256": "97ca1e1e1a965908be9f2fb4d8da4b2200ae2a9731ae7c0ae055245a4c1ed383"
+   },
+   "fixtures": {},
+   "effects": [],
+   "stderr": "presence"
+  },
+  {
+   "id": "scope-eval",
+   "invocation": "script",
+   "role": "feature",
+   "feature": "array.index-expression",
+   "argv": [],
+   "source": {
+    "path": "cases/scope-eval.sh",
+    "sha256": "3500fb523f1f657e8935b676cf008c0f935870f05a138205bda640d85921ced9"
+   },
+   "fixtures": {},
+   "effects": [],
+   "stderr": "presence"
+  },
+  {
+   "id": "scope-source",
+   "invocation": "script",
+   "role": "feature",
+   "feature": "array.index-expression",
+   "argv": [],
+   "source": {
+    "path": "cases/scope-source.sh",
+    "sha256": "0a082187a48c4acf8b8998faf9328fa343034502e518f24d304521eee711f709"
+   },
+   "fixtures": {
+    "scope-lib.sh": {
+     "path": "fixtures/scope-lib.sh",
+     "sha256": "7ef63c38b540d41625c47d55ebd9a13ddc6defed1e51db35c97f043d730bbf4c"
+    }
+   },
+   "effects": [],
+   "stderr": "presence"
+  },
+  {
+   "id": "scope-cmdsub",
+   "invocation": "script",
+   "role": "feature",
+   "feature": "array.index-expression",
+   "argv": [],
+   "source": {
+    "path": "cases/scope-cmdsub.sh",
+    "sha256": "820bb3454388f02844fc53a75068a359c3af3008cd39dab3f16488adce3bcbd3"
+   },
+   "fixtures": {},
+   "effects": [],
+   "stderr": "presence"
+  },
+  {
+   "id": "scope-subshell",
+   "invocation": "script",
+   "role": "feature",
+   "feature": "array.index-expression",
+   "argv": [],
+   "source": {
+    "path": "cases/scope-subshell.sh",
+    "sha256": "96b4f1276313824dc177bd98f07faef73904ff078e0b0d4976572d7e07054ee2"
+   },
+   "fixtures": {},
+   "effects": [],
+   "stderr": "presence"
+  },
+  {
+   "id": "scope-exit-trap",
+   "invocation": "script",
+   "role": "feature",
+   "feature": "array.index-expression",
+   "argv": [],
+   "source": {
+    "path": "cases/scope-exit-trap.sh",
+    "sha256": "a75cbbb48d239d86697db1b159ffece006c3230112f80c736c88921cabe2f55b"
+   },
+   "fixtures": {},
+   "effects": [],
+   "stderr": "presence"
+  },
+  {
+   "id": "scope-errexit",
+   "invocation": "script",
+   "role": "feature",
+   "feature": "array.index-expression",
+   "argv": [],
+   "source": {
+    "path": "cases/scope-errexit.sh",
+    "sha256": "187ea50ca6b229e7e69e137b53cdc275751944286869edc0f4f5c394b99c5ede"
+   },
+   "fixtures": {},
+   "effects": [],
+   "stderr": "presence"
+  },
+  {
+   "id": "scope-count-nounset",
+   "invocation": "script",
+   "role": "feature",
+   "feature": "array.indexed-nounset",
+   "argv": [],
+   "source": {
+    "path": "cases/scope-count-nounset.sh",
+    "sha256": "24ce4effcfb09b3b0a17a2eb56c47e672d4c7b90801644f907aa7434400f1eaa"
+   },
+   "fixtures": {},
+   "effects": [],
+   "stderr": "presence"
+  },
+  {
+   "id": "nounset-element0-unbound",
+   "invocation": "script",
+   "role": "feature",
+   "feature": "array.indexed-nounset",
+   "argv": [],
+   "source": {
+    "path": "cases/nounset-element0-unbound.sh",
+    "sha256": "62adab8a4db1b096d446b2c01352e441df15854950dd4fdc03971395fb0e0d2c"
+   },
+   "fixtures": {},
+   "effects": [],
+   "stderr": "presence"
+  },
+  {
+   "id": "nounset-element1-unbound",
+   "invocation": "script",
+   "role": "feature",
+   "feature": "array.indexed-nounset",
+   "argv": [],
+   "source": {
+    "path": "cases/nounset-element1-unbound.sh",
+    "sha256": "423aa88f9800ffd4b5d89c9c31ecb8889a5868026a8376d9c7055e22bfda446a"
+   },
+   "fixtures": {},
+   "effects": [],
+   "stderr": "presence"
+  },
+  {
+   "id": "nounset-scalar-unbound",
+   "invocation": "script",
+   "role": "feature",
+   "feature": "array.indexed-nounset",
+   "argv": [],
+   "source": {
+    "path": "cases/nounset-scalar-unbound.sh",
+    "sha256": "ff1ddb5ac9fa7b7263c3efbaaede6f46d5768bb2c5cd665a5f4412c3ff356e20"
+   },
+   "fixtures": {},
+   "effects": [],
+   "stderr": "presence"
+  },
+  {
+   "id": "nounset-length-unbound",
+   "invocation": "script",
+   "role": "feature",
+   "feature": "array.indexed-nounset",
+   "argv": [],
+   "source": {
+    "path": "cases/nounset-length-unbound.sh",
+    "sha256": "5701db78fa0423f470509246eab95f07fa1c5068eb6daf1f498173a7638168f5"
+   },
+   "fixtures": {},
+   "effects": [],
+   "stderr": "presence"
+  },
+  {
+   "id": "nounset-length-element-unbound",
+   "invocation": "script",
+   "role": "feature",
+   "feature": "array.indexed-nounset",
+   "argv": [],
+   "source": {
+    "path": "cases/nounset-length-element-unbound.sh",
+    "sha256": "02826586c8aef40a68f90302fee58300f3166529ca7a367e9aab089f689d20f1"
+   },
+   "fixtures": {},
+   "effects": [],
+   "stderr": "presence"
+  },
+  {
+   "id": "nounset-whole-unbound",
+   "invocation": "script",
+   "role": "feature",
+   "feature": "array.indexed-nounset",
+   "argv": [],
+   "source": {
+    "path": "cases/nounset-whole-unbound.sh",
+    "sha256": "548b09c0e934111f4ea0ba9054e4f24ec49d26522e56b586445e012ae85b6590"
+   },
+   "fixtures": {},
+   "effects": [],
+   "stderr": "presence"
+  }
+ ]
+}
