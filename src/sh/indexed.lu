@@ -314,8 +314,8 @@ fn view_fill(e: Ext, mut x: ShExt) {
         v = x.view.len - 1
     }
     let at = x.view[v].binding
-    if at < 0 || x.view[v].whole || kind == VK_COUNT { return }
-    if kind == VK_WHOLE {
+    if at < 0 || x.view[v].whole { return }
+    if kind == VK_WHOLE || kind == VK_ELEMENT || kind == VK_COUNT {
         view_copy_all(e, real, mut x.indexed[at].slots)
         x.view[v].whole = true
         return
