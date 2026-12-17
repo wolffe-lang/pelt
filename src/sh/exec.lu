@@ -1820,7 +1820,7 @@ fn fast_shadow(sh: Sh, a: Ast, n: int, nowait: bool, bg: bool, mut t: Sh) -> Fas
     if a.nodes[n].redirs.len > 0 {
         let rds = redirs_of(a, n)
         if !apply_redirs(mut t, rds) || t.bail {
-            close_opened(t)
+            close_opened(t.rs_open)
             return slow()
         }
         if t.sstk.len > 0 {
@@ -1831,19 +1831,19 @@ fn fast_shadow(sh: Sh, a: Ast, n: int, nowait: bool, bg: bool, mut t: Sh) -> Fas
     r.kind = R_DONE
     r.enc = enc_text(enc)
     if fields.len == 0 {
-        close_opened(t)
+        close_opened(t.rs_open)
         r.reads = t.dir_reads
         return r
     }
     if bk == B_FLOW && fields[0] == "exit" && sh.jc_on {
         // `exit` reads the job table (stopped jobs), which the shadow
         // has none of
-        close_opened(t)
+        close_opened(t.rs_open)
         return slow()
     }
     if bk == B_FLOW || bk == B_SHIFT {
         let st = builtin(mut t, fields)
-        close_opened(t)
+        close_opened(t.rs_open)
         if t.bail || t.out.len > 0 {
             return slow()
         }
@@ -1865,7 +1865,7 @@ fn fast_shadow(sh: Sh, a: Ast, n: int, nowait: bool, bg: bool, mut t: Sh) -> Fas
             let eq = f.find("=") else -1
             let name = if eq >= 0 then f[0..eq] else f
             if !is_name(name) || eq >= 0 && is_ronly(sh, name) {
-                close_opened(t)
+                close_opened(t.rs_open)
                 return slow()
             }
             put_op(mut enc, 'L', name, "")
@@ -1874,7 +1874,7 @@ fn fast_shadow(sh: Sh, a: Ast, n: int, nowait: bool, bg: bool, mut t: Sh) -> Fas
             }
             k += 1
         }
-        close_opened(t)
+        close_opened(t.rs_open)
         r.enc = enc_text(enc)
         r.reads = t.dir_reads
         return r
@@ -1882,16 +1882,16 @@ fn fast_shadow(sh: Sh, a: Ast, n: int, nowait: bool, bg: bool, mut t: Sh) -> Fas
     if bk == B_PURE {
         let st = builtin(mut t, fields)
         if t.bail || t.flow != F_NONE {
-            close_opened(t)
+            close_opened(t.rs_open)
             return slow()
         }
-        let h = fd_get(t, 1)
+        let h = fd_in(t.fds, 1)
         if is_cap(h) {
             // the shadow's own capture list: it began empty
             flush(mut t)
         } else if t.out.len > 0 {
             if h < 0 {
-                close_opened(t)
+                close_opened(t.rs_open)
                 return slow()
             }
             var went = true
@@ -1900,11 +1900,11 @@ fn fast_shadow(sh: Sh, a: Ast, n: int, nowait: bool, bg: bool, mut t: Sh) -> Fas
             }
             if !went {
                 // the ordinary path writes again and says what failed
-                close_opened(t)
+                close_opened(t.rs_open)
                 return slow()
             }
         }
-        close_opened(t)
+        close_opened(t.rs_open)
         r.status = st
         r.reads = t.dir_reads
         if t.cap_data.len > 0 {
@@ -1938,14 +1938,14 @@ fn fast_shadow(sh: Sh, a: Ast, n: int, nowait: bool, bg: bool, mut t: Sh) -> Fas
     if sh.jc_build >= 0 {
         let bj = sh.jc_build
         if !nowait || slot_pgid(sh, bj) < -1 {
-            close_opened(t)
+            close_opened(t.rs_open)
             return slow()
         }
         jgroup = slot_pgid(sh, bj)
         jtty = if jgroup >= 0 then sh.jc_give else -1
     } else if !nowait && jc_here(sh) {
         if jobs_live(sh) || sh.sig_mine & m_child() != 0 || sh.stash_h.len > 0 {
-            close_opened(t)
+            close_opened(t.rs_open)
             return slow()
         }
         jgroup = 0
@@ -1962,9 +1962,9 @@ fn fast_shadow(sh: Sh, a: Ast, n: int, nowait: bool, bg: bool, mut t: Sh) -> Fas
             path = hash_get(sh, cmd)
         }
         if path.len == 0 || own {
-            path = find_in(mut t, search_path(t, names, values), cmd)
+            path = find_in(mut t, search_path_in(t.vals, names, values), cmd)
             if path.len == 0 {
-                close_opened(t)
+                close_opened(t.rs_open)
                 return slow()
             }
             if !own && !bg {
@@ -1989,7 +1989,7 @@ fn fast_shadow(sh: Sh, a: Ast, n: int, nowait: bool, bg: bool, mut t: Sh) -> Fas
         } else {
             let (pr, pw) = os_pipe() else (-1, -1)
             if pr < 0 {
-                close_opened(t)
+                close_opened(t.rs_open)
                 return slow()
             }
             cap_r = pr
@@ -1997,7 +1997,7 @@ fn fast_shadow(sh: Sh, a: Ast, n: int, nowait: bool, bg: bool, mut t: Sh) -> Fas
             to = pw
         }
     }
-    sync_env_fast(sh, t)
+    sync_env_fast(sh, t.vals, t.exported)
     var k = 0
     while k < names.len {
         env_set(names[k], values[k]) else |_| {}
@@ -2008,13 +2008,13 @@ fn fast_shadow(sh: Sh, a: Ast, n: int, nowait: bool, bg: bool, mut t: Sh) -> Fas
         hd = os_spawn_job(
             path,
             fields[1..fields.len],
-            map_to(t, to),
+            map_to(t.fds, to),
             jgroup,
             jtty,
             jc_defaults(sh),
         ) else -1
     } else {
-        hd = os_spawn_fds(path, fields[1..fields.len], map_to(t, to)) else -1
+        hd = os_spawn_fds(path, fields[1..fields.len], map_to(t.fds, to)) else -1
     }
     if cap_w >= 0 {
         fs_close(cap_w) else |_| {}
@@ -2047,11 +2047,11 @@ fn fast_shadow(sh: Sh, a: Ast, n: int, nowait: bool, bg: bool, mut t: Sh) -> Fas
         st = code
         sig = signo
     }
-    env_back_fast(sh, t, names)
+    env_back_fast(sh, t.vals, t.exported, names)
     // The simple command's descriptor 2, while its redirections still
     // exist (pelt#53); a subshell's parent notice stays outside them.
     if signal_spoken(sig) && sh.sub == 0 {
-        if is_cap(fd_get(t, 2)) {
+        if is_cap(fd_in(t.fds, 2)) {
             for b in "pelt: {signal_words(sig)}\n".bytes() {
                 (mut got).push(b)
             }
@@ -2059,7 +2059,7 @@ fn fast_shadow(sh: Sh, a: Ast, n: int, nowait: bool, bg: bool, mut t: Sh) -> Fas
             report_signal(mut t, sig)
         }
     }
-    close_opened(t)
+    close_opened(t.rs_open)
     if hd < 0 {
         return slow()
     }
@@ -2089,11 +2089,11 @@ fn fast_shadow(sh: Sh, a: Ast, n: int, nowait: bool, bg: bool, mut t: Sh) -> Fas
 
 /// A child's descriptor map (`[os.proc.fds]`) for the shadow's table:
 /// as `child_map`, with every capture marker going to `to`.
-fn map_to(sh: Sh, to: int) -> List[int] {
+fn map_to(fds: List[int], to: int) -> List[int] {
     var map = List[int]()
     var k = 0
-    while k < sh.fds.len {
-        let h = sh.fds[k]
+    while k < fds.len {
+        let h = fds[k]
         if h == FD_CLOSED {
             if k <= 2 {
                 (mut map).push(k)
@@ -2945,7 +2945,12 @@ fn find_in_path(mut sh: Sh, name: str) -> str {
 /// The `PATH` a command searches: its own assignment to `PATH` when it
 /// has one (`PATH=dir cmd` searches `dir`, as dash), else the shell's.
 fn search_path(sh: Sh, names: List[str], values: List[str]) -> str {
-    var path = sh.vals["PATH"] else ""
+    search_path_in(sh.vals, names, values)
+}
+
+/// `search_path` from the variables alone.
+fn search_path_in(vals: Map[str, str], names: List[str], values: List[str]) -> str {
+    var path = vals["PATH"] else ""
     var k = 0
     while k < names.len {
         if names[k] == "PATH" {
@@ -3054,44 +3059,44 @@ fn sync_env(sh: Sh) {
 /// Whether the fast path's shadow `t` hands `k` to a program: exported
 /// by the shadow's own table (`set -a` in this command) or else by the
 /// real state's, and set in the shadow.
-fn fast_wants(sh: Sh, t: Sh, k: str) -> bool {
-    let on = t.exported[k] else {
+fn fast_wants(sh: Sh, tvals: Map[str, str], texported: Map[str, bool], k: str) -> bool {
+    let on = texported[k] else {
         sh.exported[k] else false
     }
-    on && has_var(t, k) && environment_scalar(sh, k)
+    on && has_in(tvals, k) && environment_scalar(sh, k)
 }
 
 /// `sync_env` for a program the fast path starts: the shadow `t` holds
 /// only the exports this command made, so the real state's are read too.
-fn sync_env_fast(sh: Sh, t: Sh) {
+fn sync_env_fast(sh: Sh, tvals: Map[str, str], texported: Map[str, bool]) {
     region scratch {
         for kv in env_vars() {
             let eq = kv.find("=") else -1
             if eq > 0 {
                 let k = kv[0..eq]
-                if !fast_wants(sh, t, k) {
+                if !fast_wants(sh, tvals, texported, k) {
                     env_unset(k) else |_| {}
                 }
             }
         }
         for k in sh.exported.keys() {
-            if fast_wants(sh, t, k) {
-                env_set(k, t.vals[k] else "") else |_| {}
+            if fast_wants(sh, tvals, texported, k) {
+                env_set(k, tvals[k] else "") else |_| {}
             }
         }
-        for k in t.exported.keys() {
-            if fast_wants(sh, t, k) {
-                env_set(k, t.vals[k] else "") else |_| {}
+        for k in texported.keys() {
+            if fast_wants(sh, tvals, texported, k) {
+                env_set(k, tvals[k] else "") else |_| {}
             }
         }
     }
 }
 
 /// `env_back` for a program the fast path started (`sync_env_fast`).
-fn env_back_fast(sh: Sh, t: Sh, names: List[str]) {
+fn env_back_fast(sh: Sh, tvals: Map[str, str], texported: Map[str, bool], names: List[str]) {
     for n in names {
-        if fast_wants(sh, t, n) {
-            env_set(n, value_of(t, n)) else |_| {}
+        if fast_wants(sh, tvals, texported, n) {
+            env_set(n, tvals[n] else "") else |_| {}
         } else {
             env_unset(n) else |_| {}
         }

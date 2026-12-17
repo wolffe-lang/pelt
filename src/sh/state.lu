@@ -1296,10 +1296,15 @@ fn names_handle(fds: List[int], h: int) -> bool {
 
 /// The handle behind shell descriptor `fd`, or `FD_CLOSED`.
 fn fd_get(sh: Sh, fd: int) -> int {
-    if fd < 0 || fd >= sh.fds.len {
+    fd_in(sh.fds, fd)
+}
+
+/// `fd_get` from the descriptor table alone.
+fn fd_in(fds: List[int], fd: int) -> int {
+    if fd < 0 || fd >= fds.len {
         return FD_CLOSED
     }
-    sh.fds[fd]
+    fds[fd]
 }
 
 fn fd_set(mut sh: Sh, fd: int, h: int) {
@@ -1315,9 +1320,14 @@ fn fd_set(mut sh: Sh, fd: int, h: int) {
 // ------------------------------------------------------------ variables
 
 fn has_var(sh: Sh, name: str) -> bool {
+    has_in(sh.vals, name)
+}
+
+/// `has_var` from the variables alone.
+fn has_in(vals: Map[str, str], name: str) -> bool {
     // the map's own lookup: `std.map`'s `has` builds a list of the
     // pairs per call (measured)
-    let _v = sh.vals[name] else {
+    let _v = vals[name] else {
         return false
     }
     true

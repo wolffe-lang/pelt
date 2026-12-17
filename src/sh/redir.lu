@@ -249,8 +249,8 @@ fn end_redirs(mut sh: Sh) {
 
 /// Close every handle the frames opened, without putting anything back:
 /// the shadow state's end (`sh.fast`), whose table is a copy.
-fn close_opened(sh: Sh) {
-    for h in sh.rs_open {
+fn close_opened(rs_open: List[int]) {
+    for h in rs_open {
         if h >= 3 {
             fs_close(h) else |_| {}
         }
