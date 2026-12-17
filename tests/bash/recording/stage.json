@@ -1,0 +1,172 @@
+{
+ "schema": 1,
+ "id": "bash-array-view",
+ "surface": "bash-core-1",
+ "cases": [
+  {
+   "id": "smoke-script",
+   "invocation": "script",
+   "role": "harness",
+   "argv": [
+    "",
+    "two words"
+   ],
+   "source": {
+    "path": "cases/harness-smoke.sh",
+    "sha256": "b86c7a2273c6659946b7dd7eaa284d53214d1fa2b5e7b93b768bc526a0378f58"
+   },
+   "fixtures": {
+    "input.txt": {
+     "path": "fixtures/input.txt",
+     "sha256": "3f8dd593e3ec71a271aa5ffac1d6951c2fa3e2e053cee622fe1f717e8e627f09"
+    }
+   },
+   "expectation": {
+    "path": "expected/harness-smoke.json",
+    "sha256": "20fe7eda02b46dd70efd6614cc98b114d36cac48129827725598cba57a8496ea"
+   },
+   "effects": [
+    "result"
+   ],
+   "stderr": "bytes"
+  },
+  {
+   "id": "smoke-command",
+   "invocation": "command",
+   "role": "harness",
+   "argv": [
+    "",
+    "two words"
+   ],
+   "source": {
+    "path": "cases/harness-smoke.sh",
+    "sha256": "b86c7a2273c6659946b7dd7eaa284d53214d1fa2b5e7b93b768bc526a0378f58"
+   },
+   "fixtures": {
+    "input.txt": {
+     "path": "fixtures/input.txt",
+     "sha256": "3f8dd593e3ec71a271aa5ffac1d6951c2fa3e2e053cee622fe1f717e8e627f09"
+    }
+   },
+   "expectation": {
+    "path": "expected/harness-smoke.json",
+    "sha256": "20fe7eda02b46dd70efd6614cc98b114d36cac48129827725598cba57a8496ea"
+   },
+   "effects": [
+    "result"
+   ],
+   "stderr": "bytes"
+  },
+  {
+   "id": "smoke-stream",
+   "invocation": "stream",
+   "role": "harness",
+   "argv": [
+    "",
+    "two words"
+   ],
+   "source": {
+    "path": "cases/harness-smoke.sh",
+    "sha256": "b86c7a2273c6659946b7dd7eaa284d53214d1fa2b5e7b93b768bc526a0378f58"
+   },
+   "fixtures": {
+    "input.txt": {
+     "path": "fixtures/input.txt",
+     "sha256": "3f8dd593e3ec71a271aa5ffac1d6951c2fa3e2e053cee622fe1f717e8e627f09"
+    }
+   },
+   "expectation": {
+    "path": "expected/harness-smoke.json",
+    "sha256": "20fe7eda02b46dd70efd6614cc98b114d36cac48129827725598cba57a8496ea"
+   },
+   "effects": [
+    "result"
+   ],
+   "stderr": "bytes"
+  },
+  {
+   "id": "array-view-twice",
+   "invocation": "script",
+   "role": "feature",
+   "feature": "array.element",
+   "argv": [],
+   "source": {
+    "path": "cases/array-view-twice.sh",
+    "sha256": "791730c13997e1b961c455d39d7120aa66b09afc4e76da45ec49f56a32102320"
+   },
+   "fixtures": {},
+   "effects": [],
+   "stderr": "bytes"
+  },
+  {
+   "id": "array-view-write",
+   "invocation": "script",
+   "role": "feature",
+   "feature": "array.element",
+   "argv": [],
+   "source": {
+    "path": "cases/array-view-write.sh",
+    "sha256": "b65bee5ef954a6bfb0e666b90c798a44a5a4a89ba0aad75b2e708a7c7d1d1c19"
+   },
+   "fixtures": {},
+   "effects": [],
+   "stderr": "bytes"
+  },
+  {
+   "id": "array-view-local",
+   "invocation": "script",
+   "role": "feature",
+   "feature": "array.element",
+   "argv": [],
+   "source": {
+    "path": "cases/array-view-local.sh",
+    "sha256": "aa021c73aac1ec449a533fb50076c2d67497f7d21e09308af168ee2e80035e59"
+   },
+   "fixtures": {},
+   "effects": [],
+   "stderr": "bytes"
+  },
+  {
+   "id": "array-view-unset",
+   "invocation": "script",
+   "role": "feature",
+   "feature": "array.indexed-nounset",
+   "argv": [],
+   "source": {
+    "path": "cases/array-view-unset.sh",
+    "sha256": "0303e64ab368335f097b22c046571a772ab1c25b37054b5a3595da8ed142ee45"
+   },
+   "fixtures": {},
+   "effects": [],
+   "stderr": "presence"
+  },
+  {
+   "id": "array-view-sparse",
+   "invocation": "script",
+   "role": "feature",
+   "feature": "array.indexed-slice",
+   "argv": [],
+   "source": {
+    "path": "cases/array-view-sparse.sh",
+    "sha256": "376aee21d954679c2678443c7f92903d585ef18665e2696b2395a7281f77f59d"
+   },
+   "fixtures": {},
+   "effects": [],
+   "stderr": "bytes"
+  },
+  {
+   "id": "array-view-index",
+   "invocation": "script",
+   "role": "feature",
+   "feature": "array.index-expression",
+   "argv": [],
+   "source": {
+    "path": "cases/array-view-index.sh",
+    "sha256": "a86bbe71dd569ac9f16b3325c36a7eaaa749914f7be4722d680c5ddcb662fbcc"
+   },
+   "fixtures": {},
+   "effects": [],
+   "stderr": "bytes"
+  }
+ ]
+}
