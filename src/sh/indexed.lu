@@ -306,7 +306,7 @@ fn indexed_slice(mut sh: Sh, name: str, star: bool, spec: str, dq: bool, ns: boo
     let colon = slice_separator(spec)
     var offset = slice_number(mut sh, spec[0..colon])
     if sh.flow != F_NONE { return }
-    if offset < 0 { offset = indexed_max(sh, name) + (offset + 1) }
+    if offset < 0 { offset += indexed_count(sh, name) }
     var count = -1
     if colon < spec.len {
         count = slice_number(mut sh, spec[colon + 1..spec.len])
