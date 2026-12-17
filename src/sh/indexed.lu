@@ -519,11 +519,14 @@ fn indexed_expand(
     let test = ch(suffix, if colon then 1 else 0)
     let guard = test == '-' || test == '+' || test == '?' || test == '='
     let slice = colon && !guard
+    // `${a[i]#word}` and its three siblings: one element trimmed as a
+    // scalar is (Bash 5.3 manual 3.5.3); a whole list's trims wait
+    let trim = (ch(suffix, 0) == '#' || ch(suffix, 0) == '%') && raw != "@" && raw != "*"
     if (raw == "@" || raw == "*") && (test == '+' || test == '-') {
         indexed_list_guard(mut sh, name, raw == "*", suffix, dq, ns, mut o)
         return
     }
-    if suffix.len > 0 && !slice && (!guard || raw == "@" || raw == "*") {
+    if suffix.len > 0 && !slice && !trim && (!guard || raw == "@" || raw == "*") {
         fatal(mut sh, "{name}: invalid indexed expansion", 1)
         return
     }
@@ -560,6 +563,17 @@ fn indexed_expand(
     }
     if !present && sh.opt_u {
         unset_error(mut sh, name)
+        return
+    }
+    if trim {
+        let side = ch(suffix, 0)
+        let longest = ch(suffix, 1) == side
+        let from = if longest then 2 else 1
+        let word = suffix[from..suffix.len]
+        var po = buf()
+        xw(mut sh, word, 0, word.len, X_TILDE, mut po)
+        if sh.flow != F_NONE { return }
+        emit_val(mut o, trim_pattern(value, pattern_of(text(po)), side == '#', longest), dq)
         return
     }
     if slice {
