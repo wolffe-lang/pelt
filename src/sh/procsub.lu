@@ -64,7 +64,7 @@ fn procsub_take(mut sh: Sh, at: int, mark: int) -> bool {
 }
 
 fn procsub_start(mut sh: Sh, node: int, input: bool) -> str {
-    if !fork_usable(sh) {
+    if !fork_usable(sh) || sh.proc_node >= -1 {
         fatal(mut sh, "process substitution requires a fork-capable host", 2)
         return ""
     }
