@@ -29,6 +29,17 @@ def fds(pid):
     return sorted(os.listdir(f'/proc/{pid}/fd'))
 
 
+def fd_targets(pid):
+    target = Path(f'/proc/{pid}/fd')
+    result = {}
+    for fd in fds(pid):
+        try:
+            result[fd] = os.readlink(target / fd)
+        except FileNotFoundError:
+            continue
+    return result
+
+
 def children(pid):
     return {int(x) for x in Path(f'/proc/{pid}/task/{pid}/children').read_text().split()}
 
@@ -50,7 +61,7 @@ def quiescent(pid, slots):
     end = time.monotonic() + 5
     while True:
         left = children(pid)
-        opened = fds(pid)
+        opened = fd_targets(pid)
         adopted = children(os.getpid()) - {pid}
         if not left and not adopted and opened == slots:
             return len(opened)
@@ -138,24 +149,27 @@ def control(root):
     print('PASS procsub census detects an open fd and an unreaped child', flush=True)
 
 
-def run(binpath, root):
+def initialize(p):
+    # Warm the existing shell SIGCHLD listener before taking the snapshot.
+    p.say("trap ':' CHLD; printf 'ready\\n'", 'ready')
+    pid = p.proc.pid
+    require(not children(pid), 'initial shell has children')
+    return pid, fd_targets(pid)
+
+
+def idle(binpath, root):
+    root.mkdir()
     os.mkfifo(root / 'release', 0o600)
-    os.mkfifo(root / 'ack', 0o600)
     with Session([str(binpath), FLAG, '-s'], root) as p:
-        pid = p.proc.pid
-        # Warm the shell's ordinary SIGCHLD listener before the baseline;
-        # the witness checks process substitution adds no persistent fds.
-        p.say("trap ':' CHLD; printf 'ready\\n'", 'ready')
-        slots = fds(pid)
-        require(not children(pid), 'initial shell has children')
+        pid, slots = initialize(p)
         p.send(": <(IFS= read -r ack < release; [ \"$ack\" = go ] || exit 71; printf 'discarded\\n'); printf 'held=%s\\n' \"$!\"")
         key = p.line()
         child = int(key.removeprefix('held=')) if key.startswith('held=') else 0
         require(child > 0 and child in children(pid), 'unopened-path worker not owned by shell')
-        require(fds(pid) == slots, 'unopened-path operand still owned by foreground shell')
+        opened = fd_targets(pid)
+        # Release even if a parent endpoint was retained, so that the
+        # independent idle-reap report can still be collected.
         event = os.pidfd_open(child)
-        # Open only after the parent prints its marker. The hold test
-        # would time out if expansion or the no-open command waited.
         fifo = os.open(root / 'release', os.O_RDWR | os.O_NONBLOCK)
         try:
             os.write(fifo, b'go\n')
@@ -164,19 +178,42 @@ def run(binpath, root):
         finally:
             os.close(fifo)
             os.close(event)
-        print('PASS procsub idle owner reaps an unopened-path worker without wait', flush=True)
         quiescent(pid, slots)
-        cases = {
-            'input': "IFS= read -r line < <(printf 'token\\n') || exit 72; [ \"$line\" = token ] || exit 73",
-            'output': "printf 'token\\n' > >(IFS= read -r got; printf '%s\\n' \"$got\" > ack) || exit 74; IFS= read -r line < ack || exit 75; [ \"$line\" = token ] || exit 76",
-        }
-        for name, command in cases.items():
-            p.say('count=0; printf \'reset\\n\'', 'reset')
-            for end in POINTS:
+        p.end()
+        require(not children(os.getpid()), 'processes orphaned by idle witness shell')
+        require(opened == slots, f'unopened-path parent fd targets changed: baseline={slots}, held={opened}')
+    print('PASS procsub idle owner reaps an unopened-path worker without wait', flush=True)
+
+
+def measure(binpath, root, name, command, report):
+    root.mkdir()
+    os.mkfifo(root / 'ack', 0o600)
+    with Session([str(binpath), FLAG, '-s'], root) as p:
+        pid, slots = initialize(p)
+        p.say("count=0; printf 'reset\\n'", 'reset')
+        for i, end in enumerate(POINTS):
+            try:
                 p.say(f'while [ "$count" -lt {end} ]; do {command}; count=$((count + 1)); done; printf "checkpoint=%s\\n" "$count"',
                       f'checkpoint={end}', wait=120)
+            except (OSError, AssertionError) as exc:
+                report.append((name, end, str(exc)))
+                for pending in POINTS[i + 1:]:
+                    report.append((name, pending, 'unmeasured: prior command failed or blocked'))
+                return
+            try:
                 count = quiescent(pid, slots)
+            except AssertionError as exc:
+                report.append((name, end, str(exc)))
+            else:
                 print(f'CENSUS procsub {name} count={end} fds={count} children=0 zombies=0', flush=True)
+        p.end()
+        require(not children(os.getpid()), 'processes orphaned by census shell')
+
+
+def nested(binpath, root):
+    root.mkdir()
+    with Session([str(binpath), FLAG, '-s'], root) as p:
+        pid, slots = initialize(p)
         p.say("case <(true) in /dev/fd/*) printf 'bare\\n';; *) exit 77;; esac", 'bare')
         for n in range(100):
             p.send("cat <(printf 'a\\n') <(cat <(printf 'b\\n'); wait \"$!\")")
@@ -185,7 +222,31 @@ def run(binpath, root):
         count = quiescent(pid, slots)
         print(f'CENSUS procsub nested count=100 fds={count} children=0 zombies=0', flush=True)
         p.end()
-        require(not children(os.getpid()), 'processes orphaned by the witness shell')
+        require(not children(os.getpid()), 'processes orphaned by nested witness shell')
+
+
+def run(binpath, root):
+    report = []
+    try:
+        idle(binpath, root / 'idle')
+    except (OSError, ValueError, AssertionError, subprocess.TimeoutExpired) as exc:
+        report.append(('idle', 1, str(exc)))
+    cases = {
+        'input': "IFS= read -r line < <(printf 'token\\n') || exit 72; [ \"$line\" = token ] || exit 73",
+        'output': "printf 'token\\n' > >(IFS= read -r got; printf '%s\\n' \"$got\" > ack) || exit 74; IFS= read -r line < ack || exit 75; [ \"$line\" = token ] || exit 76",
+    }
+    for name, command in cases.items():
+        try:
+            measure(binpath, root / name, name, command, report)
+        except (OSError, ValueError, AssertionError, subprocess.TimeoutExpired) as exc:
+            report.append((name, 0, str(exc)))
+    try:
+        nested(binpath, root / 'nested')
+    except (OSError, ValueError, AssertionError, subprocess.TimeoutExpired) as exc:
+        report.append(('nested', 100, str(exc)))
+    for group, point, detail in report:
+        print(f'FAIL procsub resource {group} checkpoint={point}: {detail}', flush=True)
+    require(not report, 'resource checkpoints failed; see all rows above')
     print('PASS procsub each direction 10000 unawaited uses without descriptor or process growth', flush=True)
 
 
