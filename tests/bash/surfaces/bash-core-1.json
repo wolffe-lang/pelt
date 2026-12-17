@@ -445,6 +445,18 @@
       ]
     },
     {
+      "id": "array.indexed-slice",
+      "family": "array",
+      "summary": "Slice sparse indexed values by key and count or take a substring of one element",
+      "status": "planned",
+      "rows": [
+        "array-sparse-slice",
+        "array-element-slice",
+        "array-slice-error"
+      ],
+      "evidence": []
+    },
+    {
       "id": "array.associative",
       "family": "array",
       "summary": "Associative arrays with string keys, no empty key, kind errors, scope",
@@ -555,8 +567,6 @@
       "summary": "Slices ${a[@]:off:len} and element-string slices; whole associative slices recorded as manual-undefined",
       "status": "planned",
       "rows": [
-        "array-sparse-slice",
-        "array-element-slice",
         "assoc-undefined-slice-classification"
       ],
       "evidence": []

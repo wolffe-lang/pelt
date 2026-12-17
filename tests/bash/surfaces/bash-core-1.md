@@ -61,6 +61,7 @@ The manifest holds exactly these entries, once each. A change that adds, removes
 | `array.indexed-keys` | Enumerate indexed keys in numeric order | implemented |
 | `array.index-operators` | Evaluate scalar updates, comma, exponentiation and base-qualified integers in indexed subscripts | implemented |
 | `conditional.indexed-elements` | Expand indexed elements in conditional operands and skip unevaluated subscripts | implemented |
+| `array.indexed-slice` | Slice sparse indexed values by key and count or take a substring of one element | planned |
 | `array.associative` | Associative arrays with string keys, no empty key, kind errors, scope | planned |
 | `array.subscript-arith` | Arithmetic inside subscripts and slice offsets: side effects, radix, errors | planned |
 | `array.compound-list` | Compound assignment lists, explicit indices and keys, alternating key and value lists | planned |
