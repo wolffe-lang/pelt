@@ -545,7 +545,8 @@
         "nounset-scalar-unbound",
         "nounset-length-unbound",
         "nounset-length-element-unbound",
-        "nounset-whole-unbound"
+        "nounset-whole-unbound",
+        "array-list-nounset"
       ],
       "evidence": [
         "array-nounset",
@@ -559,7 +560,8 @@
         "nounset-scalar-unbound",
         "nounset-length-unbound",
         "nounset-length-element-unbound",
-        "nounset-whole-unbound"
+        "nounset-whole-unbound",
+        "array-list-nounset"
       ]
     },
     {
@@ -582,10 +584,12 @@
       "summary": "Keep the export attribute on the binding without handing an indexed array to programs",
       "status": "implemented",
       "rows": [
-        "array-export"
+        "array-export",
+        "array-list-attributes"
       ],
       "evidence": [
-        "array-export"
+        "array-export",
+        "array-list-attributes"
       ]
     },
     {
@@ -635,7 +639,8 @@
         "array-declare-infer-function",
         "array-infer-words",
         "array-infer-restore",
-        "array-infer-errors"
+        "array-infer-errors",
+        "array-list-fields"
       ],
       "evidence": [
         "array-local-infer",
@@ -645,7 +650,8 @@
         "array-declare-infer-function",
         "array-infer-words",
         "array-infer-restore",
-        "array-infer-errors"
+        "array-infer-errors",
+        "array-list-fields"
       ]
     },
     {
@@ -781,13 +787,15 @@
         "array-declare",
         "array-local-declare",
         "array-context",
-        "array-declare-errors"
+        "array-declare-errors",
+        "array-list-nested"
       ],
       "evidence": [
         "array-declare",
         "array-local-declare",
         "array-context",
-        "array-declare-errors"
+        "array-declare-errors",
+        "array-list-nested"
       ]
     },
     {

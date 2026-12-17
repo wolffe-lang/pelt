@@ -4094,6 +4094,78 @@
         "path": "expected/conditional-rematch-many.json",
         "sha256": "b3912e77eee496666bdd1bcad6904dcec51c757ec0034e37c03c6f074ea28c46"
       }
+    },
+    {
+      "id": "array-list-nested",
+      "invocation": "script",
+      "role": "feature",
+      "feature": "array.declare-a",
+      "argv": [],
+      "source": {
+        "path": "cases/array-list-nested.sh",
+        "sha256": "932c2af38d00199746009c2a21d4a63ce188d2899274254f1e3b7531c03a55e4"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "presence",
+      "expectation": {
+        "path": "expected/array-list-nested.json",
+        "sha256": "a042eed3de7f59f0bc6a30628ede60b73333600bc05357ebcdf5b28e09038357"
+      }
+    },
+    {
+      "id": "array-list-attributes",
+      "invocation": "script",
+      "role": "feature",
+      "feature": "array.indexed-export",
+      "argv": [],
+      "source": {
+        "path": "cases/array-list-attributes.sh",
+        "sha256": "174a64c0a59cf9e0107fd5ce1c2ecac4389eb818067129b1edc908b644d85b15"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "presence",
+      "expectation": {
+        "path": "expected/array-list-attributes.json",
+        "sha256": "e6596a97fce157f97ba31c70bb6988fb8174b9ab046deff2d428afb89c9f5b35"
+      }
+    },
+    {
+      "id": "array-list-nounset",
+      "invocation": "script",
+      "role": "feature",
+      "feature": "array.indexed-nounset",
+      "argv": [],
+      "source": {
+        "path": "cases/array-list-nounset.sh",
+        "sha256": "580b242f028c4c805ed4c89b7bf24ea0dc1d9f24eb52997e24f23042c9403051"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "presence",
+      "expectation": {
+        "path": "expected/array-list-nounset.json",
+        "sha256": "9a9a1115f151fca9d4a1e3d8285d13897c7c16f88e6b02748d063b055026b46f"
+      }
+    },
+    {
+      "id": "array-list-fields",
+      "invocation": "script",
+      "role": "feature",
+      "feature": "array.implicit-declaration",
+      "argv": [],
+      "source": {
+        "path": "cases/array-list-fields.sh",
+        "sha256": "0a71ead5b1310690f9e8267b0cbf9f20899610727c110bc48ed71c16f7fa3b08"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "presence",
+      "expectation": {
+        "path": "expected/array-list-fields.json",
+        "sha256": "7b1f8b7251a2cf3b4d9d6cffef29453d5e964457706cf9172129c516a64fd5b5"
+      }
     }
   ]
 }
