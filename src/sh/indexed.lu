@@ -381,7 +381,7 @@ fn view_seed(sh: Sh, a: Ast, n: int, from: int, to: int, mut x: ShExt) -> int {
         seed_word(sh, a.nodes[n].words[k], mut seeds)
         k += 1
     }
-    if seeds.len > VIEW_TRIES { return 0 }
+    if seeds.len >= 0 { return 0 }
     var filled = 0
     for s in seeds {
         if !view_covers(x, s.name, s.kind, s.lo, s.n) {
