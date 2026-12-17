@@ -53,6 +53,7 @@ REQUIRED = [
     "array.indexed-unset",
     "array.indexed-nounset",
     "array.indexed-readonly",
+    "array.indexed-export",
     "conditional.scalar-arithmetic",
 ]
 

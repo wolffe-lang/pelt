@@ -1743,6 +1743,24 @@
         "path": "expected/array-readonly-unset.json",
         "sha256": "44953d2ab1ec6f8d1d50d08c7bd61941788d0890755eab2863f3648bc2d13366"
       }
+    },
+    {
+      "id": "array-export",
+      "invocation": "script",
+      "role": "feature",
+      "feature": "array.indexed-export",
+      "argv": [],
+      "source": {
+        "path": "cases/array-export.sh",
+        "sha256": "bff49ab5eebc088090ac862c704c4dd71d508d3438a484eef2482b534b811698"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "bytes",
+      "expectation": {
+        "path": "expected/array-export.json",
+        "sha256": "8d8d42dc932079db4455790d350ea1457388e91ac3d650b106634266474e0524"
+      }
     }
   ]
 }
