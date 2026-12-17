@@ -793,6 +793,19 @@ fn indexed_declaration(mut sh: Sh, command: str, args: List[str], node: int) -> 
     // Only a parser-attached list implies the indexed type. A scalar
     // expansion whose value resembles a list is never reparsed as one.
     let inferred = node >= 0 && !protect && (command == "local" || command == "declare")
+    // BASH_SOURCE is read from the frames: declaring it, scalar or not,
+    // succeeds and changes nothing (Bash 5.3, recorded)
+    var only_source = command == "declare" && !array && !inferred && i < args.len
+    var k = i
+    while only_source && k < args.len {
+        let eq = args[k].find("=") else -1
+        let operand = if eq >= 0 then args[k][0..eq] else args[k]
+        only_source = operand == "BASH_SOURCE"
+        k += 1
+    }
+    if only_source {
+        return 0
+    }
     if !array && !inferred || i >= args.len {
         diag(mut sh, "{command}: expected -a or a compound assignment")
         return 1
