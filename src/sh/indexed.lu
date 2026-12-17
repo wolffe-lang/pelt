@@ -1080,6 +1080,12 @@ fn indexed_expand(
     // In the recording a missing element measures zero under -u, but
     // reading its value still fails. Count of a missing binding is above.
     if op == '#' {
+        if !present && sh.opt_u && indexed_find(sh.ext, name) < 0 && !has_var(sh, name) {
+            // a name with no binding at all is unset; a missing member
+            // of an array measures zero (Bash 5.3, both recorded)
+            unset_error(mut sh, name)
+            return
+        }
         emit_val(mut o, "{value.len}", dq)
         return
     }
