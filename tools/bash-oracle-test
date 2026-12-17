@@ -223,6 +223,21 @@ class Checks:
                 (root / path).write_bytes(b"stale")
                 refuses(lambda: check(root, stage, execution, surface), path)
                 (root / path).write_bytes(files[path])
+            def staged(**fields):
+                return dict(stage, cases=[dict(case, **fields)])
+            refuses(lambda: check(root, staged(invocation="terminal"), execution, surface), "invocation")
+            refuses(lambda: check(root, staged(stderr="ignored"), execution, surface), "stderr policy")
+        # The arguments each invocation passes, from the one helper the
+        # recorder and the replay share.
+        arguments = self.oracle.shell_arguments
+        source = b"printf ok\n"
+        assert arguments(dict(invocation="script"), source) == (["../case.sh"], b"", {})
+        assert arguments(dict(invocation="command"), source) == (["-c", "printf ok\n", "case.sh"], b"", {})
+        assert arguments(dict(invocation="stream"), source) == (["-s", "--"], source, {})
+        refuses(lambda: arguments(dict(invocation="terminal"), source), "unknown invocation")
+        for name in ("bash-oracle-inner", "lib_bash_replay.py"):
+            text = (TOOLS / name).read_text()
+            assert "shell_arguments(case, source)" in text and '"-s", "--"' not in text, name
         self.committed_stage()
 
     def committed_stage(self):
@@ -295,6 +310,7 @@ class Checks:
             assert "stderr" in compare(good, run(err="one"), "presence")
             assert not compare(run(err="one"), run(err="two"), "presence")
             assert "stderr" in compare(run(err="one"), run(err="two"), "bytes")
+        refuses(lambda: compare(outcome(), outcome(), "terminal"), "unknown stderr comparison")
 
     def census(self):
         fixture = load(DATA / "selftest/census.json")

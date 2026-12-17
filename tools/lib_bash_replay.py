@@ -12,7 +12,7 @@ sys.path.insert(0, str(TOOLS))
 
 from lib_bash_accounting import check_outcome
 from lib_bash_oracle import (Refused, check_stage, checked_path, clean_environment, compare,
-                             execute, local_path, materialize_expectation, sha256)
+                             execute, local_path, materialize_expectation, sha256, shell_arguments)
 import lib_oracle
 
 DATA = TOOLS.parent / "tests/bash"
@@ -45,19 +45,14 @@ def replay_case(binary, case, expected, *, flag=FLAG, as_sh=False, loader=None, 
             alias.symlink_to(binary)
             binary = alias
         source = checked_path(DATA, case["source"]).read_bytes()
-        argv = [str(binary), *([flag] if flag else [])]
-        stdin = b""
+        arguments, stdin, extra = shell_arguments(case, source)
         if case["invocation"] == "script":
             (root / "case.sh").write_bytes(source)
-            argv += ["../case.sh"]
-        elif case["invocation"] == "command":
-            argv += ["-c", source.decode("utf-8"), "case.sh"]
-        else:
-            argv += ["-s", "--"]
-            stdin = source
+        argv = [str(binary), *([flag] if flag else []), *arguments]
         if loader is not None:
             argv = [str(loader), "--library-path", str(loader.parent), *argv]
-        actual = execute([*argv, *case["argv"]], stdin, work, clean_environment(home), 5, case["effects"])
+        actual = execute([*argv, *case["argv"]], stdin, work, dict(clean_environment(home), **extra), 5,
+                         case["effects"])
     expected = materialize_expectation(case, expected, home)
     changes = compare(expected, actual, case["stderr"])
     if changes:
