@@ -3223,6 +3223,24 @@
         "path": "expected/array-view-index.json",
         "sha256": "e8566c0b0ed0685c464af03fafe9a44d0f0e3b6f1dfcabcbc87e71a11b2ee06b"
       }
+    },
+    {
+      "id": "array-view-once-2",
+      "invocation": "script",
+      "role": "feature",
+      "feature": "array.element",
+      "argv": [],
+      "source": {
+        "path": "cases/array-view-once-2.sh",
+        "sha256": "e1817bc028ad08448b55283f70d27e3f5eb0a071c564f37eb559179666531258"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "bytes",
+      "expectation": {
+        "path": "expected/array-view-once-2.json",
+        "sha256": "ad60fd2032a097eee3fde04681a79e4053cd494db4b37fc53509682f4bfca90e"
+      }
     }
   ]
 }
