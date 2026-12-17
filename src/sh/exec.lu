@@ -2777,9 +2777,6 @@ fn call_body(mut sh: Sh, body: int, base: int) -> int {
     sh.loops = 0
     var st = run(mut sh, body)
     sh.loops = saved_loops
-    if frame >= 0 {
-        source_pop(mut sh, frame)
-    }
     if sh.flow == F_RETURN {
         sh.flow = F_NONE
         st = sh.status

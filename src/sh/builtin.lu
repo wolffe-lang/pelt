@@ -753,9 +753,6 @@ fn bi_dot(mut sh: Sh, name: str, args: List[str]) -> int {
     sh.dots += 1
     let frame = if bash then source_push(mut sh, element) else -1
     var status = eval_input(mut sh, src)
-    if frame >= 0 {
-        source_pop(mut sh, frame)
-    }
     sh.dots -= 1
     if with_args {
         pos_pop(mut sh, base)
