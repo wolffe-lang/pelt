@@ -1023,6 +1023,19 @@ fn bash_slice(mut sh: Sh, name: str, raw: str, dq: bool, ns: bool, mut o: Buf) {
         unset_error(mut sh, name)
         return
     }
+    bash_slice_value(mut sh, positions, name == "*", value, raw, dq, ns, mut o)
+}
+
+fn bash_slice_value(
+    mut sh: Sh,
+    positions: bool,
+    star: bool,
+    value: str,
+    raw: str,
+    dq: bool,
+    ns: bool,
+    mut o: Buf,
+) {
     let width = if positions then sh.pos.len + 1 else value.len
     let colon = slice_separator(raw)
     var first = slice_number(mut sh, raw[0..colon])
@@ -1047,7 +1060,7 @@ fn bash_slice(mut sh: Sh, name: str, raw: str, dq: bool, ns: bool, mut o: Buf) {
         }
     }
     if positions {
-        emit_pos_slice(sh, first, limit, name == "*", dq, ns, mut o)
+        emit_pos_slice(sh, first, limit, star, dq, ns, mut o)
     } else {
         emit_val(mut o, value[first..limit], dq)
     }
@@ -1175,7 +1188,7 @@ fn brace_param(mut sh: Sh, inner: str, dq: bool, ns: bool, mut o: Buf) {
         if ch(inner, start) == '[' && is_name(inner[1..start]) {
             let name = inner[1..start]
             let raw = inner[start + 1..inner.len - 1]
-            indexed_expand(mut sh, name, raw, ch(inner, 0), dq, ns, mut o)
+            indexed_expand(mut sh, name, raw, "", ch(inner, 0), dq, ns, mut o)
             return
         }
     }
@@ -1233,12 +1246,12 @@ fn brace_param(mut sh: Sh, inner: str, dq: bool, ns: bool, mut o: Buf) {
         emit_val(mut o, v, dq)
         return
     }
-    if bash_core_1(sh.mode) &&
-        ch(rest, 0) == '[' &&
-        ch(rest, rest.len - 1) == ']' &&
-        is_name(name) {
-        indexed_expand(mut sh, name, rest[1..rest.len - 1], '\0', dq, ns, mut o)
-        return
+    if bash_core_1(sh.mode) && ch(rest, 0) == '[' && is_name(name) {
+        let end = indexed_close(rest, 0)
+        if end > 0 {
+            indexed_expand(mut sh, name, rest[1..end], rest[end + 1..rest.len], '\0', dq, ns, mut o)
+            return
+        }
     }
     if bash_core_1(sh.mode) && ch(rest, 0) == '/' && is_name(name) {
         bash_replace(mut sh, name, rest[1..rest.len], dq, mut o)

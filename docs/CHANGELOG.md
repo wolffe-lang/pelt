@@ -6,6 +6,7 @@ change, in the history at c34932e) and in the README's status.
 
 ## Unreleased
 
+- **Selected Bash mode:** Slice indexed arrays by key and populated member count.
 - **Selected Bash mode:** The indexed tests now cover scalar updates,
   comma, power and bases in subscripts, plus explicit array expansions in `[[ ]]`.
 - **Selected Bash mode:** List indexed keys and count members and bytes.

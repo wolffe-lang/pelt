@@ -448,13 +448,17 @@
       "id": "array.indexed-slice",
       "family": "array",
       "summary": "Slice sparse indexed values by key and count or take a substring of one element",
-      "status": "planned",
+      "status": "implemented",
       "rows": [
         "array-sparse-slice",
         "array-element-slice",
         "array-slice-error"
       ],
-      "evidence": []
+      "evidence": [
+        "array-sparse-slice",
+        "array-element-slice",
+        "array-slice-error"
+      ]
     },
     {
       "id": "array.associative",
