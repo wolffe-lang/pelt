@@ -436,7 +436,8 @@ fn indexed_list_guard(
     let at = if colon then 1 else 0
     let alternate = ch(suffix, at) == '+'
     let count = indexed_count(sh, name)
-    let usable = count > 0 && (!colon || indexed_list_nonempty(sh, name, count, star && dq))
+    let usable = count > 0 &&
+        (!colon || alternate && !star || indexed_list_nonempty(sh, name, count, star && dq))
     if alternate == usable {
         word_in(mut sh, suffix[at + 1..suffix.len], dq, ns, mut o)
     } else if !alternate {
