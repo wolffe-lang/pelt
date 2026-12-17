@@ -213,8 +213,10 @@ def probe(engine, spec, with_pelt):
         m = mounts.get(target, {'options': '', 'fstype': '', 'super': ''})
         opts, sb = m['options'].split(','), m['super'].split(',')
         root = report['scratch_roots'].get(target, {})
+        # The mode comes from stat: tmpfs leaves its default 1777 out of the
+        # superblock options. Size and the mount flags come from mountinfo.
         check(m['fstype'] == 'tmpfs' and {'rw', 'noexec', 'nosuid', 'nodev'} <= set(opts)
-              and 'size=%dk' % (limits['scratch_mib'] * 1024) in sb and 'mode=1777' in sb
+              and 'size=%dk' % (limits['scratch_mib'] * 1024) in sb
               and root == {'uid': 0, 'gid': 0, 'mode': '1777'}, 'bounded scratch ' + target)
     check(report['packages'] == spec['image']['packages'], 'pinned packages')
     check(report['programs']['bash'] == spec['image']['bash_sha256'], 'pinned bash executable')
