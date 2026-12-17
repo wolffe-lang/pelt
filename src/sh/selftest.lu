@@ -995,6 +995,85 @@ fn want_views(mut bad: List[str]) {
     }
 }
 
+/// pelt#296: the view is seeded before the first try with what the words
+/// plainly ask for, and with nothing for a subscript that has side
+/// effects or is not a plain number, a name without an indexed binding,
+/// an unset variable, an operator after the subscript, `set -u`, or more
+/// than `VIEW_TRIES` reads. A seeded command expands in one try.
+fn want_seeds(mut bad: List[str]) {
+    var sh = view_shell()
+    let _z = set_var(mut sh, "z", "05")
+    let _e = set_var(mut sh, "e", "1+4")
+    let _s = set_var(mut sh, "s", "str")
+    let srcs = [
+        "show \"${{a[@]}}\" ${{a[*]}} \"${{!a[@]}}\"",
+        "show \"${{#a[@]}}\" \"${{#a[*]}}\"",
+        "show \"${{a[5]}}\" \"${{#a[1000]}}\" \"${{a[i]}}\" \"${{a[$i]}}\" \"${{a[${{i}}]}}\"",
+        "show \"${{a[@]:1:2}}\" \"${{a[@]:i}}\" \"${{a[*]:1000}}\"",
+        "v=${{a[i]}} w=${{#a[@]}}",
+        "show \"${{a[i++]}}\" \"${{a[i=2]}}\" \"${{a[i+1]}}\"",
+        "show \"${{a[$(echo 5)]}}\" \"${{a[`echo 5`]}}\" \"${{a[$((i))]}}\" \"${{a[${{x:=5}}]}}\"",
+        "show \"${{a[RANDOM]}}\" \"${{a[SECONDS]}}\" \"${{a[LINENO]}}\" \"${{a[$RANDOM]}}\"",
+        "show \"${{a[z]}}\" \"${{a[e]}}\" \"${{a[u]}}\" \"${{a[$u]}}\" \"${{a[-1]}}\" \"${{a[0]}}\"",
+        "show \"${{nope[5]}}\" \"${{#nope[@]}}\" \"${{nope[@]}}\" \"${{s[5]}}\" \"${{s[@]}}\"",
+        "show \"${{a[5]-x}}\" \"${{a[5]:=x}}\" \"${{a[5]#f}}\" \"${{!a[5]}}\" \"${{a[@]: -1}}\" \"${{a[@]:1:-1}}\"",
+        "show '${{a[5]}}' \\${{a[5]}} \"\\${{a[5]}}\"",
+        "show ${{a[1]}} ${{a[2]}} ${{a[3]}} ${{a[4]}} ${{a[5]}} ${{a[6]}} ${{a[7]}} ${{a[8]}} ${{a[9]}}",
+    ]
+    let wants = [1, 1, 2, 2, 1, 0, 0, 0, 0, 0, 0, 0, 0]
+    var k = 0
+    while k < srcs.len {
+        let n = simple_in(mut sh.ast, srcs[k], 1, ShellMode.BashCore1)
+        var got = -1
+        var view = view_new()
+        if n >= 0 {
+            var to = sh.ast.nodes[n].ints[0]
+            if to == 0 { to = sh.ast.nodes[n].words.len }
+            got = view_seed(sh, sh.ast, n, 0, to, mut view[0])
+        }
+        if got != wants[k] {
+            (mut bad).push("seed: {srcs[k]} seeded {got}, want {wants[k]}")
+        }
+        // the seeded commands expand in one try, as the real state does
+        if k < 4 && n >= 0 {
+            var t = shadow_read(sh)
+            t.ext = Ext.Present(view)
+            let seen = joined(expand_command(mut t, copy sh.ast.nodes[n].words))
+            let real = joined(expand_command(mut sh, copy sh.ast.nodes[n].words))
+            if t.bail || seen != real {
+                (mut bad).push("seed: {srcs[k]} needed another try")
+            }
+        }
+        k += 1
+    }
+    let one = simple_in(mut sh.ast, "v=${{a[i]}}", 1, ShellMode.BashCore1)
+    var seeded = view_new()
+    if one >= 0 {
+        let _one = view_seed(sh, sh.ast, one, 0, 1, mut seeded[0])
+    }
+    var t = shadow_read(sh)
+    t.ext = Ext.Present(seeded)
+    let value = expand_one(mut t, "${{a[i]}}", X_TILDE | X_ASSIGN)
+    if t.bail || value != "five" {
+        (mut bad).push("seed: v=${{a[i]}} needed another try or gave {escaped(value)}")
+    }
+    sh.opt_u = true
+    let held = simple_in(mut sh.ast, "show \"${{a[5]}}\" \"${{#a[@]}}\"", 1, ShellMode.BashCore1)
+    var under = view_new()
+    var under_u = -1
+    if held >= 0 {
+        under_u = view_seed(sh, sh.ast, held, 0, 3, mut under[0])
+    }
+    if under_u != 0 {
+        (mut bad).push("seed: set -u seeded {under_u}, want 0")
+    }
+    if value_of(sh, "i") != "5" ||
+        has_var(sh, "x") ||
+        indexed_members(sh.ext, indexed_find(sh.ext, "a")) != 3 {
+        (mut bad).push("seed: a scan wrote the real state")
+    }
+}
+
 /// Table-check failures; empty when all pass.
 pub fn self_test() -> List[str] {
     var bad = List[str]()
@@ -1003,6 +1082,7 @@ pub fn self_test() -> List[str] {
     want_temp_files(mut bad)
     want_job_slots(mut bad)
     want_views(mut bad)
+    want_seeds(mut bad)
     want_colour(mut bad)
     want_words(mut bad)
     want_prompt(mut bad)

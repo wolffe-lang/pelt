@@ -357,6 +357,15 @@ fn view_copy_all(e: Ext, n: int, mut slots: List[IndexedSlot]) {
     }
 }
 
+/// Copy into the view `x`, before a command's first try, what the words
+/// `from` to `to` of node `n` plainly ask for, so that most commands
+/// expand once (pelt#296). Not yet: nothing is seeded.
+fn view_seed(sh: Sh, a: Ast, n: int, from: int, to: int, mut x: ShExt) -> int {
+    x.need_kind = 0
+    if sh.opt_u || from >= to || n >= a.nodes.len { return 0 }
+    0
+}
+
 fn indexed_get(sh: Sh, name: str, key: int) -> (str, bool) {
     if key == 0 { return (value_of(sh, name), has_var(sh, name)) }
     let n = indexed_find(sh.ext, name)

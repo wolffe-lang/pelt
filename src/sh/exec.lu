@@ -2673,7 +2673,9 @@ fn view_new() -> List[ShExt] {
 /// the words have asked for, copied from the real bindings. A word that
 /// needs more notes it and bails; the need is copied in (`view_fill`,
 /// reading the real state) and the words are expanded again from the
-/// start, at most `VIEW_TRIES` more times, then the ordinary route. Each
+/// start, at most `VIEW_TRIES` more times, then the ordinary route. What
+/// the words plainly ask for is copied in before the first try
+/// (`view_seed`), so most commands expand once. Each
 /// try is a new shadow and only a try that ends without bailing is kept:
 /// what a try could change outside its shadow (a variable, `RANDOM`, a
 /// diagnostic, a substitution) bails before it does, so no try leaves
@@ -2686,6 +2688,7 @@ fn pre_expand_viewed(sh: Sh, a: Ast, n: int, na: int) -> Pre {
         i += 1
     }
     var view = view_new()
+    let _seeded = view_seed(sh, a, n, na, a.nodes[n].words.len, mut view[0])
     var tries = 0
     loop {
         var t = shadow_read(sh)
@@ -2727,6 +2730,7 @@ fn pre_assign(sh: Sh, a: Ast, n: int, na: int) -> Pre {
         k += 1
     }
     var view = view_new()
+    let _seeded = view_seed(sh, a, n, 0, na, mut view[0])
     var tries = 0
     loop {
         var t = shadow_read(sh)
