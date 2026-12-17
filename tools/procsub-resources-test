@@ -323,6 +323,116 @@ def outlives(binpath, root):
             os.close(release)
 
 
+STATUS_WORKER = r"""#!/bin/sh
+printf '%s\n' "$$" > ready || exit 65
+IFS= read -r release < release || exit 66
+[ "$release" = go ] || exit 67
+exit "$1"
+"""
+STATUS_NODES = (
+    ('builtin-input', ': {inp}'),
+    ('builtin-output', ': {out}'),
+    ('external-input', '/bin/true {inp}'),
+    ('external-output', '/bin/true {out}'),
+    ('readonly-comparison', '! test sentinel = {inp}'),
+    ('while-condition', 'while : {inp}; do break; done'),
+    ('for-list', 'for p in {inp}; do case "$p" in /dev/fd/*) :;; *) exit 71;; esac; done'),
+    ('case-word', 'case {inp} in /dev/fd/*) :;; *) exit 72;; esac'),
+    ('case-pattern', 'case sentinel in {inp}) exit 73;; *) :;; esac'),
+    ('assignment', 'p={inp}; case "$p" in /dev/fd/*) :;; *) exit 74;; esac'),
+    ('assignment-prefix', 'p={out} /bin/true'),
+    ('redirect-input', ': < {inp}'),
+    ('redirect-output', ': > {out}'),
+    ('array-element', 'a[3]={inp}; case "${{a[3]}}" in /dev/fd/*) :;; *) exit 75;; esac'),
+    ('array-keyed-list', 'a=([3]={out}); case "${{a[3]}}" in /dev/fd/*) :;; *) exit 76;; esac'),
+    ('array-word-list', 'a=({inp}); case "${{a[0]}}" in /dev/fd/*) :;; *) exit 77;; esac'),
+    ('conditional-word', '[[ {inp} == /dev/fd/* ]]'),
+)
+SHORTCUT_RED = {'builtin-input', 'builtin-output', 'readonly-comparison', 'while-condition', 'case-pattern'}
+
+
+def status_case(binary, root, term, exit_code):
+    root.mkdir()
+    (root / 'status-worker.sh').write_text(STATUS_WORKER)
+    os.mkfifo(root / 'ready', 0o600)
+    os.mkfifo(root / 'release', 0o600)
+    held = os.open(root / 'ready', os.O_RDWR | os.O_NONBLOCK)
+    release = os.open(root / 'release', os.O_RDWR | os.O_NONBLOCK)
+    event = -1
+    try:
+        with Session([str(binary), FLAG, '-s'], root) as p:
+            parent, _fds = initialize(p)
+            inn = f'exec /bin/sh ./status-worker.sh {exit_code}'
+            command = term.format(inp=f'<({inn})', out=f'>({inn})')
+            # Foreground operation and status output share one -s line.
+            # Neither asks for $!. The worker cannot finish until release.
+            p.say(command + "; printf 'foreground=%s\\n' \"$?\"", 'foreground=0')
+            require(children(parent), 'no worker after foreground')
+            ready(held, time.monotonic() + 5)
+            line = os.read(held, 64)
+            require(re.fullmatch(rb'[1-9][0-9]*\n', line), f'invalid worker PID marker: {line!r}')
+            worker = int(line)
+            require(worker in children(parent), 'exec worker not owned by foreground shell')
+            event = os.pidfd_open(worker)
+            os.write(release, b'go\n')
+            ready(event, time.monotonic() + 5)
+            absent(worker)
+            # The first $! expansion is after this exact pid has exited
+            # and the idle shell has already reaped it, not just after ACK.
+            p.send("pid=$!; printf 'worker=%s\\n' \"$pid\"; wait \"$pid\"; printf 'wait=%s\\n' \"$?\"")
+            got = (p.line(), p.line())
+            require(got == (f'worker={worker}', f'wait={exit_code}'), f'worker identity/status after reap: {got!r}')
+            p.end()
+    finally:
+        # Release a non-finishing failed fixture before its namespace ends.
+        try:
+            os.write(release, b'go\n')
+        except BlockingIOError:
+            pass
+        if event >= 0:
+            os.close(event)
+        os.close(release)
+        os.close(held)
+
+
+def status_matrix(binary, root, old):
+    failed, wrong = set(), set()
+    for offset, (name, term) in enumerate(STATUS_NODES):
+        try:
+            status_case(binary, root / name, term, 17 + offset)
+        except (AssertionError, OSError, subprocess.TimeoutExpired) as exc:
+            failed.add(name)
+            if not old or name not in SHORTCUT_RED or str(exc) != 'no worker after foreground':
+                print(f'FAIL procsub expansion {name}: {exc}', flush=True)
+                wrong.add(name)
+                continue
+            print(f'RED procsub expansion {name}: no worker after foreground', flush=True)
+        else:
+            print(f'PASS procsub expansion {name}', flush=True)
+    expect = SHORTCUT_RED if old else set()
+    require(failed == expect and not wrong, f'procsub expansion rows: expected {sorted(expect)}, found {sorted(failed)}, wrong reasons {sorted(wrong)}')
+    if old:
+        print('PASS procsub shortcut precorrection exact red count=5', flush=True)
+    else:
+        print(f'PASS procsub expansion and retained status exact count={len(STATUS_NODES)}', flush=True)
+
+
+def status_off(red, green, root):
+    words = {name: term.format(inp='<(exec /bin/true)', out='>(exec /bin/true)') for name, term in STATUS_NODES}
+    words['quoted-controls'] = "printf '%s\\n' '<(exec /bin/true)' '>(exec /bin/true)'"
+    for mode in ('default', 'posix', 'sh'):
+        argv = ['sh' if mode == 'sh' else 'pelt', *(['--posix'] if mode == 'posix' else []), '-s']
+        for name, content in words.items():
+            got = []
+            for binary in (red, green):
+                p = subprocess.run(argv, executable=str(binary), cwd=root, env=environment(root),
+                                   input=(content + '\n').encode(), capture_output=True, timeout=5)
+                got.append((p.returncode, p.stdout, p.stderr))
+            require(got[0] == got[1], f'mode-off {mode}/{name}: {got!r}')
+            print(f'PASS procsub mode-off {mode}/{name}', flush=True)
+    print(f'PASS procsub shortcut mode-off exact count={3 * len(words)}', flush=True)
+
+
 def measure(binpath, root, name, command, report):
     root.mkdir()
     os.mkfifo(root / 'ack', 0o600)
@@ -398,11 +508,16 @@ if __name__ == '__main__':
     parser.add_argument('--self-test', action='store_true')
     parser.add_argument('--io-test', action='store_true')
     parser.add_argument('--idle-trace', type=Path)
+    parser.add_argument('--status-only', action='store_true')
+    parser.add_argument('--expect-shortcut-red', action='store_true')
+    parser.add_argument('--status-off', type=Path, nargs=2, metavar=('BASE', 'CANDIDATE'))
     args = parser.parse_args()
-    if sum((args.self_test, args.io_test, bool(args.pelt))) != 1:
-        parser.error('give one of a compiled pelt, --self-test or --io-test')
-    if args.idle_trace and not args.pelt:
-        parser.error('--idle-trace requires a compiled pelt')
+    if sum((args.self_test, args.io_test, bool(args.pelt), bool(args.status_off))) != 1:
+        parser.error('give one of a compiled pelt, --self-test, --io-test or --status-off')
+    if (args.idle_trace or args.status_only) and not args.pelt:
+        parser.error('specialized witnesses require a compiled pelt')
+    if args.expect_shortcut_red and not args.status_only:
+        parser.error('--expect-shortcut-red requires --status-only')
     with tempfile.TemporaryDirectory(prefix='pelt-procsub-') as tmp:
         root = Path(tmp).resolve()
         if args.io_test:
@@ -412,11 +527,16 @@ if __name__ == '__main__':
                 session.end()
             print('PASS procsub handshake driver positive control')
             trace_controls(root)
+        elif args.status_off:
+            red, green = (binary.resolve(strict=True) for binary in args.status_off)
+            status_off(red, green, root)
         else:
             require(subreaper(), 'Linux descendant subreaper required')
             if args.self_test:
                 control(root)
             elif args.idle_trace:
                 idle(args.pelt.resolve(strict=True), root / 'idle', args.idle_trace.resolve())
+            elif args.status_only:
+                status_matrix(args.pelt.resolve(strict=True), root, args.expect_shortcut_red)
             else:
                 run(args.pelt.resolve(strict=True), root)
