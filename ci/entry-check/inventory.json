@@ -1,0 +1,485 @@
+{
+  "base": "210b579b098ae66aa193983eb298d48177b0d4ab",
+  "revisions": {
+    "wolffe-lang/wolf-interp": "2c8aa5ec48552e3b2fd4039cad1f23aca50f3bdd",
+    "wolffe-lang/pax": "7dc781f00d0ff681ca9fa9d301e65be135cfa9de",
+    "wolffe-lang/den": "9b4da000c9ca9f5a4d4dcf013b4e5bf7cc01b470",
+    "wolffe-lang/wolf-lang": "14ed91f12f5ba6201442e78a571b9e786fdc0e25"
+  },
+  "blobs": {
+    "wolffe-lang/wolf-interp": {
+      "ci/test-shards.sh": "150cf719fa78fc5462d75a101842f1447edda232",
+      "ci/glibc-floor.sh": "04284d3c85c25b5a2bcc7fa4423c0f9159f86cb0",
+      "ci/musl-check.sh": "1b4d3aeb5b6616e6d5e4a7d977112e389237873e",
+      "ci/assert-shard-coverage.sh": "4b84c41ba59e0d0acebcdfd4e75e23afed280150"
+    },
+    "wolffe-lang/pax": {
+      "tests/expect-serial-selftest": "2db7ef6f6d31274d710020a3089006dc048545f4",
+      "tests/kernel-as.d/fake-as": "09d20949ff28a3c53efc13de65854e6140db7375",
+      "tests/mpx3-screen.d/v4-strip": "0e4f58b90b062aa3933f445ea334e42279d2ab4e",
+      "tests/mpx6-triage.d/mask": "464c58311706a913d4309e70de45af42493a4f69",
+      "tests/mpx3-screen.d/v4-selftest.sh": "ec190bf576e367482cada4e0abb3f9870b873248",
+      "tests/mpx6-triage.d/selftest.sh": "5bf8e7a3719dc7997b361d7069ef47558c3289bc",
+      "tests/mpx6-entropy.d/qemu-default": "943a0c4d8f70e7ff8f31f9399fa9123d5fe04b12",
+      "tests/mpx6-fsck.d/engine-late-stderr": "69ae6a64e283960f4c9b364795612117b23a0b2d",
+      "tools/build-kernel": "146d946a90af06f61a1dc4c772d20908d7f7b876",
+      "tools/qemu-fault": "7ff0afdebfafefe92268ca303060bcdcbe1bf62d",
+      "tools/qemu-halt": "75dcfabc89a4d5e155866d9b289c5e8666bc3a9f",
+      "tools/qemu-run": "c04b76aee98d43f1b307e44ff460fa6e15a35fcf",
+      "tests/mpx3-screen.d/selftest/differ-clock.a": "0b5e072ed2f6d2cb5f1392f031c586b0ca43e5d6",
+      "tests/mpx3-screen.d/selftest/differ-clock.b": "2db02239d8e7ea5245df146389539ffb9341028e",
+      "tests/mpx3-screen.d/selftest/differ-line.a": "0b5e072ed2f6d2cb5f1392f031c586b0ca43e5d6",
+      "tests/mpx3-screen.d/selftest/differ-line.b": "cb1a09fcb505eb6414f24320fc7e3c04558dc8d5",
+      "tests/mpx3-screen.d/selftest/differ-second-counter.a": "0b5e072ed2f6d2cb5f1392f031c586b0ca43e5d6",
+      "tests/mpx3-screen.d/selftest/differ-second-counter.b": "e4e556b1f2b3a3255118eda66a5221c37729c767",
+      "tests/mpx3-screen.d/selftest/differ-undocumented.a": "0b5e072ed2f6d2cb5f1392f031c586b0ca43e5d6",
+      "tests/mpx3-screen.d/selftest/differ-undocumented.b": "24eeea0e773845580b0e2557dd93767a27527c28",
+      "tests/mpx3-screen.d/selftest/same-calibration-ci.a": "a7d44b17c54630949396e8cf265997b15fe6fbf1",
+      "tests/mpx3-screen.d/selftest/same-calibration-ci.b": "0b5e072ed2f6d2cb5f1392f031c586b0ca43e5d6",
+      "tests/mpx3-screen.d/selftest/same-no-agreement.a": "0b5e072ed2f6d2cb5f1392f031c586b0ca43e5d6",
+      "tests/mpx3-screen.d/selftest/same-no-agreement.b": "a9452a215a9c6fb6bdc273e93a1aeda3eda4acca",
+      "tests/mpx3-screen.d/selftest/same-set-aside.a": "0b5e072ed2f6d2cb5f1392f031c586b0ca43e5d6",
+      "tests/mpx3-screen.d/selftest/same-set-aside.b": "7d477057487af4ce267ad78d9aef4de2830426dd",
+      "tests/mpx6-triage.d/selftest/differ-clock.a": "9114b7a3e26e0cb59d18d3d8e808f9bd544e74f4",
+      "tests/mpx6-triage.d/selftest/differ-clock.b": "9fde951b0c584d1e12e356fa83e8064a87e3b40a",
+      "tests/mpx6-triage.d/selftest/differ-forced.a": "e0af3f1670d3817bd8f2ad2a3a5d27a612db38f6",
+      "tests/mpx6-triage.d/selftest/differ-forced.b": "e84489d095dcb894ec157be4d17e732ec36d47fa",
+      "tests/mpx6-triage.d/selftest/differ-line.a": "9114b7a3e26e0cb59d18d3d8e808f9bd544e74f4",
+      "tests/mpx6-triage.d/selftest/differ-line.b": "34dbd1c77db8d88e1fa2c0d654867277b34faa10",
+      "tests/mpx6-triage.d/selftest/differ-probe-or-forced.a": "9114b7a3e26e0cb59d18d3d8e808f9bd544e74f4",
+      "tests/mpx6-triage.d/selftest/differ-probe-or-forced.b": "e0af3f1670d3817bd8f2ad2a3a5d27a612db38f6",
+      "tests/mpx6-triage.d/selftest/differ-second-counter.a": "9114b7a3e26e0cb59d18d3d8e808f9bd544e74f4",
+      "tests/mpx6-triage.d/selftest/differ-second-counter.b": "aa6c0a842de5720fa5523ef7356bc3242dfa87eb",
+      "tests/mpx6-triage.d/selftest/differ-undocumented.a": "9114b7a3e26e0cb59d18d3d8e808f9bd544e74f4",
+      "tests/mpx6-triage.d/selftest/differ-undocumented.b": "24035beb3c3c89f6bcb47054633a272c451e67fe",
+      "tests/mpx6-triage.d/selftest/same-calibration.a": "9114b7a3e26e0cb59d18d3d8e808f9bd544e74f4",
+      "tests/mpx6-triage.d/selftest/same-calibration.b": "359110b95512ebad04862f6b816ca32b069056c6",
+      "tests/mpx6-triage.d/selftest/same-no-agreement.a": "9114b7a3e26e0cb59d18d3d8e808f9bd544e74f4",
+      "tests/mpx6-triage.d/selftest/same-no-agreement.b": "e8046493c7fe999f82b5a2be0c10f28009874e08",
+      "tests/mpx6-triage.d/selftest/same-probe-ci.a": "9114b7a3e26e0cb59d18d3d8e808f9bd544e74f4",
+      "tests/mpx6-triage.d/selftest/same-probe-ci.b": "0ddff6f8dd277cf93cd8f02a3e51f0f8d3937f4b",
+      "tests/mpx6-triage.d/selftest/same-set-aside.a": "9114b7a3e26e0cb59d18d3d8e808f9bd544e74f4",
+      "tests/mpx6-triage.d/selftest/same-set-aside.b": "823246f074fac7aedc3320c0177328b98130bb63",
+      "tools/expect-serial": "559a52a7c8d475f883fff134cdd7bd94026fb427",
+      "tools/lib.sh": "92c9d5aca67048d5ea1045df807436c0b06ab3c1"
+    },
+    "wolffe-lang/den": {
+      "tools/gate-record": "da57739cbee4c22cf556a31a700d869338e068f9"
+    },
+    "wolffe-lang/wolf-lang": {
+      "ci/r42/lock-budget.sh": "c0fb953a2a8ae92411e63ac342c2366fce8ea7ab"
+    }
+  },
+  "test_names": [
+    "tests/adapter_cast_is79.rs",
+    "tests/anchor_admission.rs",
+    "tests/argv_is84.rs",
+    "tests/binder_variant_s282.rs",
+    "tests/binding_headers.rs",
+    "tests/build_stamp.rs",
+    "tests/byte_copy_ledger.rs",
+    "tests/byte_domain.rs",
+    "tests/byte_scalar.rs",
+    "tests/byte_surface.rs",
+    "tests/cast_matrix.rs",
+    "tests/char_scalar.rs",
+    "tests/cli.rs",
+    "tests/conc_machine.rs",
+    "tests/conformance.rs",
+    "tests/copy_read_before_claim.rs",
+    "tests/core_is77.rs",
+    "tests/cores_s137.rs",
+    "tests/corpus_harness.rs",
+    "tests/corpus_workers.rs",
+    "tests/cwd_r41.rs",
+    "tests/diagnostics_sweep_s289.rs",
+    "tests/differ_cli.rs",
+    "tests/divergence.rs",
+    "tests/doc_truth.rs",
+    "tests/editor_calls_is79.rs",
+    "tests/exec_s225.rs",
+    "tests/exec_sigpipe_r41e.rs",
+    "tests/explore_corpus.rs",
+    "tests/explore_machine.rs",
+    "tests/export.rs",
+    "tests/fault_snapshots.rs",
+    "tests/fork_is79.rs",
+    "tests/front_end_rulings_s288.rs",
+    "tests/frontend_snapshots.rs",
+    "tests/fs_change_s230.rs",
+    "tests/fs_family.rs",
+    "tests/fs_offset.rs",
+    "tests/fuzz_smoke.rs",
+    "tests/group_s241.rs",
+    "tests/hostname_mirror.rs",
+    "tests/ids_s236.rs",
+    "tests/index_origin.rs",
+    "tests/index_store.rs",
+    "tests/int_truth_s220.rs",
+    "tests/iter_str_assert.rs",
+    "tests/job_refused_is76.rs",
+    "tests/job_s219.rs",
+    "tests/job_wait_s242.rs",
+    "tests/json_dup_s224.rs",
+    "tests/let_group_locus.rs",
+    "tests/lex_corpus.rs",
+    "tests/lint_is61.rs",
+    "tests/list_copy_within_is435.rs",
+    "tests/literal_pattern_s285.rs",
+    "tests/mirror_is81.rs",
+    "tests/mirror_is82.rs",
+    "tests/mode_read_iteration.rs",
+    "tests/net_accept_race.rs",
+    "tests/net_error_is76.rs",
+    "tests/net_family.rs",
+    "tests/net_s141.rs",
+    "tests/net_unix.rs",
+    "tests/nofollow_boundary_is83.rs",
+    "tests/os_mirror_is83.rs",
+    "tests/os_mirror_target_is83.rs",
+    "tests/os_process.rs",
+    "tests/os_random_is80.rs",
+    "tests/place_trace.rs",
+    "tests/pool_places.rs",
+    "tests/private_types.rs",
+    "tests/proc_fd_s215.rs",
+    "tests/protocol_fixtures.rs",
+    "tests/prov_machine.rs",
+    "tests/pty_s292.rs",
+    "tests/qualified_type_args.rs",
+    "tests/read_param_escape.rs",
+    "tests/ready_s290.rs",
+    "tests/region_copyout.rs",
+    "tests/region_machine.rs",
+    "tests/region_scalar_is79.rs",
+    "tests/repl_edit_pty.rs",
+    "tests/repl_session.rs",
+    "tests/resolve_ambient.rs",
+    "tests/rows_option.rs",
+    "tests/rule_registry.rs",
+    "tests/rulings_eg00.rs",
+    "tests/rulings_is58.rs",
+    "tests/rulings_is59.rs",
+    "tests/rulings_is60.rs",
+    "tests/rulings_is62.rs",
+    "tests/rulings_is63.rs",
+    "tests/rulings_is65.rs",
+    "tests/rulings_is67.rs",
+    "tests/rulings_is68.rs",
+    "tests/rulings_is69.rs",
+    "tests/rulings_is70.rs",
+    "tests/rulings_is73.rs",
+    "tests/rulings_is74.rs",
+    "tests/rulings_s182.rs",
+    "tests/rulings_s208.rs",
+    "tests/rulings_s213.rs",
+    "tests/run_corpus.rs",
+    "tests/session_s290.rs",
+    "tests/shift_is76.rs",
+    "tests/signal_listen_is77.rs",
+    "tests/signal_one_is77.rs",
+    "tests/signal_shell_s232.rs",
+    "tests/signal_text_is77.rs",
+    "tests/silent_answers_l1.rs",
+    "tests/snapshot_exemplar.rs",
+    "tests/spec_extract.rs",
+    "tests/standard_stream_writes.rs",
+    "tests/static_wrapping_is79.rs",
+    "tests/std_root.rs",
+    "tests/str_append_d62.rs",
+    "tests/str_escape_code.rs",
+    "tests/str_layout_d74.rs",
+    "tests/term_editor_s234.rs",
+    "tests/to_int_range.rs",
+    "tests/try_row_inclusion.rs",
+    "tests/type_shape_is79.rs",
+    "tests/ub_coverage.rs",
+    "tests/use_scope.rs",
+    "tests/variadic_is81.rs",
+    "tests/wrapping_count_is79.rs"
+  ],
+  "leaves": [
+    "prune-preflight",
+    "prune-test",
+    "runner-test",
+    "planner",
+    "oracle-image",
+    "oracle-inputs",
+    "local-gate-routing",
+    "public-text-self-test",
+    "public-text",
+    "fetch-toolchain",
+    "fetch-oracle",
+    "format",
+    "build",
+    "progress",
+    "newest-wolf",
+    "wire",
+    "http",
+    "housekeeping",
+    "blame",
+    "stash",
+    "revision",
+    "history",
+    "refs",
+    "merge",
+    "replay",
+    "diff-units",
+    "hash-checked",
+    "tls-local",
+    "corpus",
+    "packed-read",
+    "packed-write",
+    "codec",
+    "objects",
+    "config",
+    "index",
+    "ignore",
+    "worktree",
+    "everyday",
+    "submodule",
+    "status-speed",
+    "commit",
+    "delta",
+    "rename",
+    "diff-corpus",
+    "binary-reviewed",
+    "binary-strict-native",
+    "binary-strict-release",
+    "oracle-selftest",
+    "oracle",
+    "oracle-negative",
+    "static",
+    "collect-evidence",
+    "evidence-modes"
+  ],
+  "cases": [
+    {
+      "id": "018",
+      "kind": "positive",
+      "repo": "wolffe-lang/wolf-interp",
+      "argv": [
+        "ci/test-shards.sh",
+        "plan"
+      ],
+      "env": {},
+      "sha256": "b169d7400fe7f1641374aecf3e796e02c29f46ac29f1fa1ee1c806fb5458b421"
+    },
+    {
+      "id": "013",
+      "kind": "positive",
+      "repo": "wolffe-lang/wolf-interp",
+      "argv": [
+        "ci/glibc-floor.sh",
+        "/usr/bin/true",
+        "99"
+      ],
+      "env": {},
+      "sha256": "095091412f2b58155e0ef2f56820505703a89161b9c32adab2877b393ef44e60"
+    },
+    {
+      "id": "015",
+      "kind": "positive",
+      "repo": "wolffe-lang/wolf-interp",
+      "argv": [
+        "ci/musl-check.sh",
+        "/fixtures/static-exec"
+      ],
+      "env": {},
+      "sha256": "2adeabca8beea76a930d23b516bee33dde15fba0e9e24dbe86280c1d49c42d28"
+    },
+    {
+      "id": "041",
+      "kind": "positive",
+      "repo": "wolffe-lang/pax",
+      "argv": [
+        "tests/expect-serial-selftest"
+      ],
+      "env": {},
+      "sha256": "2e33f80c7057785b0fdd0a67838bfff4298332da29892604c333c4ab346ace54"
+    },
+    {
+      "id": "045",
+      "kind": "positive",
+      "repo": "wolffe-lang/pax",
+      "argv": [
+        "tests/kernel-as.d/fake-as",
+        "-o",
+        "/out/start.o",
+        "sample/boot/start.S"
+      ],
+      "env": {
+        "KAS_FAKE": "start-garbage"
+      },
+      "sha256": "9752961cf2ae4e60e5a63a1901cff1cc7fc99456fa7eb74c52cb62806066e9a8"
+    },
+    {
+      "id": "065",
+      "kind": "positive",
+      "repo": "wolffe-lang/pax",
+      "argv": [
+        "tests/mpx3-screen.d/v4-strip",
+        "/fixtures/screen.log"
+      ],
+      "env": {},
+      "sha256": "f0c82e1e18aea1181b546ee60596a872eb355c1215f37387a69cf791bc6ab6db"
+    },
+    {
+      "id": "150",
+      "kind": "positive",
+      "repo": "wolffe-lang/pax",
+      "argv": [
+        "tests/mpx6-triage.d/mask",
+        "/fixtures/console.log"
+      ],
+      "env": {},
+      "sha256": "e52e87b9b9959452eeb8ba65f1d5793e4645969f9c7c5b546e83fa073900fadb"
+    },
+    {
+      "id": "064",
+      "kind": "positive",
+      "repo": "wolffe-lang/pax",
+      "argv": [
+        "tests/mpx3-screen.d/v4-selftest.sh"
+      ],
+      "env": {},
+      "sha256": "a582e71e89788544b89c47fc04fa95dded746a11f39b8b0d2c951a2ef86e27a5"
+    },
+    {
+      "id": "151",
+      "kind": "positive",
+      "repo": "wolffe-lang/pax",
+      "argv": [
+        "tests/mpx6-triage.d/selftest.sh"
+      ],
+      "env": {},
+      "sha256": "61076449050d9a3865e7444feb2f707c5df3bc6dda4cce9a02b5fcf4003b3400"
+    },
+    {
+      "id": "119",
+      "kind": "fixture",
+      "repo": "wolffe-lang/pax",
+      "argv": [
+        "tests/mpx6-entropy.d/qemu-default",
+        "<%s>\\n",
+        "-cpu",
+        "model",
+        "two words",
+        "",
+        "tail"
+      ],
+      "env": {
+        "PAX_QEMU_REAL": "/usr/bin/printf"
+      },
+      "sha256": "8189a1d00ac98191924be34f735db3ba6a4e7f54e7287b4d5190c25d9d44c752"
+    },
+    {
+      "id": "128",
+      "kind": "fixture",
+      "repo": "wolffe-lang/pax",
+      "argv": [
+        "tests/mpx6-fsck.d/engine-late-stderr",
+        "late:%s\\n",
+        "a b"
+      ],
+      "env": {
+        "PAX_ENGINE_REAL": "/usr/bin/printf"
+      },
+      "sha256": "bb476a68b232dad9a17e64cec36ba8821da522935665e34d462f499ba9b41529"
+    },
+    {
+      "id": "332",
+      "kind": "positive",
+      "repo": "wolffe-lang/den",
+      "argv": [
+        "tools/gate-record",
+        "--plan"
+      ],
+      "env": {},
+      "sha256": "d5a4283987d3960cfc9d1d0863a44b33b39129d268411d8cedf0c54506538f15"
+    },
+    {
+      "id": "007",
+      "kind": "challenge",
+      "repo": "wolffe-lang/wolf-lang",
+      "argv": [
+        "ci/r42/lock-budget.sh",
+        "plan",
+        "1000",
+        "1300"
+      ],
+      "env": {},
+      "sha256": "d874d07bdf8c2caf8f6fcc24f83f0e0833d06a5020cb8958ac979f8faa6bd8dc"
+    },
+    {
+      "id": "012",
+      "kind": "challenge",
+      "repo": "wolffe-lang/wolf-interp",
+      "argv": [
+        "ci/assert-shard-coverage.sh",
+        "self-test",
+        "/fixtures/artifacts"
+      ],
+      "env": {
+        "SHARD_OSES": "ubuntu"
+      },
+      "sha256": "89f70804b148368bd31d50ab3465d72ef55a7b5bdf876d4a2811485811c11e4b"
+    },
+    {
+      "id": "161",
+      "kind": "challenge",
+      "repo": "wolffe-lang/pax",
+      "argv": [
+        "tools/build-kernel",
+        "--help"
+      ],
+      "env": {
+        "PAX_BUILD": "/out/build",
+        "PAX_CACHE": "/out/cache"
+      },
+      "sha256": "e3a47fb6207332b710fc766e45a81cb57c7fc2977d638b4632bfa490b789bd8e"
+    },
+    {
+      "id": "257",
+      "kind": "challenge",
+      "repo": "wolffe-lang/pax",
+      "argv": [
+        "tools/qemu-fault",
+        "--help"
+      ],
+      "env": {
+        "PAX_BUILD": "/out/build",
+        "PAX_CACHE": "/out/cache"
+      },
+      "sha256": "0b3846fc3b2d23844cfb1606e8ca05425abbf41209aa630a0b047a25a4c0d60f"
+    },
+    {
+      "id": "259",
+      "kind": "challenge",
+      "repo": "wolffe-lang/pax",
+      "argv": [
+        "tools/qemu-halt",
+        "--help"
+      ],
+      "env": {
+        "PAX_BUILD": "/out/build",
+        "PAX_CACHE": "/out/cache"
+      },
+      "sha256": "2a1fc500f24b60831a4b7c1c97fecee490bb1bc817c2b4c601471ba6d30e7f04"
+    },
+    {
+      "id": "261",
+      "kind": "challenge",
+      "repo": "wolffe-lang/pax",
+      "argv": [
+        "tools/qemu-run",
+        "--help"
+      ],
+      "env": {
+        "PAX_BUILD": "/out/build",
+        "PAX_CACHE": "/out/cache"
+      },
+      "sha256": "4d34c6d8c3a396c57074dffc8c172e699793e57687fd236bb41b114bc849760e"
+    }
+  ]
+}
