@@ -129,7 +129,7 @@ concurrency:
 
 jobs:
   record-bash-procsub:
-    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/bash-procsub-joined-recording'
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/bash-procsub-audit-recording'
     env:
       REGISTRY_AUTH_FILE: ${{ github.workspace }}/.github/anonymous-registry.json
     permissions:
@@ -165,7 +165,7 @@ jobs:
         timeout-minutes: 1
         uses: actions/upload-artifact@v4
         with:
-          name: default-bash-procsub-joined-recording
+          name: default-bash-procsub-audit-recording
           path: |
             ${{ runner.temp }}/record/verify.json
             ${{ runner.temp }}/record/record.json
@@ -180,7 +180,7 @@ jobs:
   # so a run's log says why it has the jobs it has. The planner's own proof
   # runs first: a planner that cannot say no plans nothing.
   plan:
-    if: github.ref != 'refs/heads/bash-procsub-joined-recording'
+    if: github.ref != 'refs/heads/bash-procsub-audit-recording'
     name: plan
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -627,7 +627,7 @@ jobs:
   # verdict). The merge audit reads this job's name and conclusion.
   tier:
     name: tier ${{ needs.plan.outputs.tier || 'unplanned' }}
-    if: ${{ github.ref != 'refs/heads/bash-procsub-joined-recording' && (github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'full-matrix') || contains(github.event.pull_request.labels.*.name, 'ci') || contains(github.event.pull_request.labels.*.name, 'release-matrix')) && (!cancelled()) }}
+    if: ${{ github.ref != 'refs/heads/bash-procsub-audit-recording' && (github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'full-matrix') || contains(github.event.pull_request.labels.*.name, 'ci') || contains(github.event.pull_request.labels.*.name, 'release-matrix')) && (!cancelled()) }}
     needs:
       - plan
       - gauntlet
