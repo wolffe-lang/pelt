@@ -73,7 +73,13 @@ const FK_PROCSUB: int = 5
 /// Whether a shape may fork: not on a host that answered `unsupported`,
 /// and never from the shadow state (`sh.exec`'s fast path).
 fn fork_usable(sh: Sh) -> bool {
-    sh.fork_ok != 0 && !sh.shadow
+    fork_usable_in(sh.fork_ok, sh.shadow)
+}
+
+/// `fork_usable` from the two fields it reads, for a caller holding the
+/// state to write it (pelt#295).
+fn fork_usable_in(fork_ok: int, shadow: bool) -> bool {
+    fork_ok != 0 && !shadow
 }
 
 /// The node under the lists that hold it alone: a list of one command

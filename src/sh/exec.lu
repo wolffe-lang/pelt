@@ -122,7 +122,7 @@ fn run_procsub_scope(mut sh: Sh, n: int, k: int, redir: bool) -> int {
 
 fn run_redir_node(mut sh: Sh, n: int, k: int) -> int {
     sh.line = sh.ast.nodes[n].line
-    if fork_usable(sh) && paren_alone(sh.ast, n) {
+    if fork_usable_in(sh.fork_ok, sh.shadow) && paren_alone(sh.ast, n) {
         let st = run_paren_redir(mut sh, n)
         if st != RUN_HERE {
             return node_end(mut sh, K_SUBSHELL, st)
@@ -1030,7 +1030,17 @@ fn run_simple(mut sh: Sh, n: int) -> int {
     sh.fk_mode = FK_NONE
     let fk_keep = sh.fk_keep
     sh.fk_keep = false
-    if n != sh.exec_last && fast_ok(sh) && (!nowait || stage_fast(sh) || last || bg) {
+    if n != sh.exec_last &&
+        fast_ok_in(
+            sh.opt_x,
+            sh.shadow,
+            sh.ast.procsub,
+            sh.proc_fds.len,
+            sh.proc_children.len,
+            sh.caps.len,
+            sh.fds,
+        ) &&
+        (!nowait || stage_fast(sh.stage_w, sh.stage_cap, sh.caps.len) || last || bg) {
         flush(mut sh)
         let r = copy region turn {
             run_fast(sh, sh.ast, n, nowait || last, bg)
@@ -1042,7 +1052,7 @@ fn run_simple(mut sh: Sh, n: int) -> int {
             return commit_fast(mut sh, r)
         }
     }
-    if fk != FK_NONE && fork_usable(sh) {
+    if fk != FK_NONE && fork_usable_in(sh.fork_ok, sh.shadow) {
         let st = fork_shape(mut sh, n, fk, false, fk_keep, true, n)
         if st != RUN_HERE {
             if fk == FK_WAIT || fk == FK_CAP {
@@ -1149,22 +1159,42 @@ fn slow() -> Fast {
 }
 
 fn fast_ok(sh: Sh) -> bool {
-    !sh.opt_x &&
-        !sh.shadow &&
-        (!sh.ast.procsub || sh.proc_fds.len == 0 && sh.proc_children.len == 0) &&
-        caps_fast(sh)
+    fast_ok_in(
+        sh.opt_x,
+        sh.shadow,
+        sh.ast.procsub,
+        sh.proc_fds.len,
+        sh.proc_children.len,
+        sh.caps.len,
+        sh.fds,
+    )
+}
+
+/// `fast_ok` from the fields it reads. A caller that holds the state to
+/// write it passes these: handing it the whole state by reading would
+/// build a copy of every field first, once per command (pelt#295).
+fn fast_ok_in(
+    opt_x: bool,
+    shadow: bool,
+    procsub: bool,
+    nfds: int,
+    nchildren: int,
+    ncaps: int,
+    fds: List[int],
+) -> bool {
+    !opt_x && !shadow && (!procsub || nfds == 0 && nchildren == 0) && caps_fast(ncaps, fds)
 }
 
 /// Whether the fast path can serve the captures that are open: none
 /// is, or every descriptor that names one names the innermost (a
 /// substitution's body, a pipeline stage). An outer capture still named
 /// would need the ordinary path's temporary files.
-fn caps_fast(sh: Sh) -> bool {
-    if sh.caps.len == 0 {
+fn caps_fast(ncaps: int, fds: List[int]) -> bool {
+    if ncaps == 0 {
         return true
     }
-    let inner = cap_mark(sh.caps.len)
-    for h in sh.fds {
+    let inner = cap_mark(ncaps)
+    for h in fds {
         if is_cap(h) && h != inner {
             return false
         }
@@ -1175,8 +1205,8 @@ fn caps_fast(sh: Sh) -> bool {
 /// A pipeline stage the fast path can start without waiting: its
 /// capture is the innermost, and the stage's pipe is open
 /// (`run_pipeline`). An asynchronous list (`&`) is not one.
-fn stage_fast(sh: Sh) -> bool {
-    sh.stage_w >= 0 && sh.stage_cap == sh.caps.len
+fn stage_fast(stage_w: int, stage_cap: int, ncaps: int) -> bool {
+    stage_w >= 0 && stage_cap == ncaps
 }
 
 /// The built-ins whose only effect is the flow they leave (a `return`,
