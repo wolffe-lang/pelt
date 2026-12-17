@@ -35,7 +35,7 @@ def shell_arguments(case, source):
     if kind == "stream":
         return ["-s", "--"], source, {}
     if kind == "i-pipe":
-        return ["-i", "-s", "--"], source, {"PS1": "", "PS2": ""}
+        return ["-s", "--"], source, {"PS1": "", "PS2": ""}
     raise Refused(f"unknown invocation: {kind}")
 
 
@@ -45,7 +45,7 @@ def location(stderr_hex):
     Bash writes "FILE: line N: ..."; pelt writes the same after its own name.
     """
     match = LOCATION.match(bytes.fromhex(stderr_hex).split(b"\n", 1)[0])
-    return (match[1], int(match[2])) if match else None
+    return match[1] if match else None
 
 
 def verify_identity(pin, observed):
