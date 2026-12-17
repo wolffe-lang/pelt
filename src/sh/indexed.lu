@@ -294,6 +294,10 @@ fn indexed_rhs(mut sh: Sh, raw: str) -> str {
 fn indexed_assign(mut sh: Sh, w: str, end: int) {
     let start = w.find("[") else 0
     let name = w[0..start]
+    if name == "BASH_SOURCE" && !is_ronly(sh, name) && indexed_find(sh, name) < 0 {
+        // read from the frames and never stored: no effect (Bash 5.3, recorded)
+        return
+    }
     let key = indexed_number(mut sh, name, w[start + 1..end], true)
     if sh.flow != F_NONE { return }
     let append = ch(w, end + 1) == '+'
@@ -599,6 +603,10 @@ fn indexed_next(key: int) -> int {
 fn indexed_list(mut sh: Sh, name: str, node: int, append: bool, scoped: bool) {
     if is_ronly(sh, name) {
         fatal(mut sh, "{name}: is read-only", 1)
+        return
+    }
+    if name == "BASH_SOURCE" && indexed_find(sh, name) < 0 {
+        // read from the frames and never stored: no effect (Bash 5.3, recorded)
         return
     }
     var pending = List[IndexedSlot]()

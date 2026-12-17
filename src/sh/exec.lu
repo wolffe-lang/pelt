@@ -2546,6 +2546,11 @@ fn run_assign_only(mut sh: Sh, n: int, na: int) -> int {
             return sh.status
         }
         if !set_var(mut sh, name, v) {
+            if bash_core_1(sh.mode) && name == "BASH_SOURCE" {
+                diag(mut sh, "{name}: readonly variable")
+                sh.status = 1
+                return 1
+            }
             let code = if bash_core_1(sh.mode) && indexed_find(sh, name) >= 0 then 1 else 2
             fatal(mut sh, "{name}: is read-only", code)
             return code

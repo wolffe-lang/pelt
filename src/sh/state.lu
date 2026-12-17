@@ -1357,6 +1357,11 @@ fn set_var(mut sh: Sh, name: str, value: str) -> bool {
     if is_ronly(sh, name) {
         return false
     }
+    if name.len == 11 && name == "BASH_SOURCE" && bash_core_1(sh.mode) {
+        // read from the frames and never stored: an assignment has no
+        // effect and succeeds (Bash 5.3, recorded)
+        return true
+    }
     if name == "PATH" {
         // a new `PATH`, even the same value, forgets what was found
         // (dash, black-box: `PATH=$PATH; hash` lists nothing)
