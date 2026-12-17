@@ -212,6 +212,10 @@ def probe(spec):
             packages[name] = version
     children = [run(dict(spec, argv=argv, dirs=[])) for argv in spec['children']]
     programs = {p: digest('/usr/bin/' + p) for p in spec['programs']}
+    scratch = {}
+    for mount, _prefix in spec['roots']:
+        info = os.stat(mount)
+        scratch[mount] = {'uid': info.st_uid, 'gid': info.st_gid, 'mode': '%04o' % stat.S_IMODE(info.st_mode)}
     return {
         'uid': os.getuid(), 'euid': os.geteuid(), 'gid': os.getgid(), 'groups': os.getgroups(),
         'status': {k: fields.get(k) for k in ('Uid', 'Gid', 'Groups', 'CapInh', 'CapPrm', 'CapEff', 'CapBnd',
@@ -220,7 +224,7 @@ def probe(spec):
                    ('cpu.max', 'memory.max', 'memory.swap.max', 'pids.max')},
         'affinity': sorted(os.sched_getaffinity(0)), 'rlimits': limits,
         'mounts': mounts(), 'network': network, 'interfaces': interfaces, 'hostname': socket.gethostname(),
-        'masked_present': masked, 'packages': packages, 'programs': programs,
+        'masked_present': masked, 'packages': packages, 'programs': programs, 'scratch_roots': scratch,
         'pelt': digest('/opt/pelt/pelt'), 'child': children,
     }
 
