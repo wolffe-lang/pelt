@@ -1017,7 +1017,12 @@
       "summary": "BASH_REMATCH, filled by =~",
       "status": "planned",
       "rows": [
-        "conditional-rematch"
+        "conditional-rematch",
+        "conditional-rematch-optional",
+        "conditional-rematch-replace",
+        "conditional-rematch-scope",
+        "conditional-rematch-ambiguous",
+        "conditional-rematch-many"
       ],
       "evidence": []
     },
@@ -1085,7 +1090,21 @@
       "summary": "=~ as ERE search, status 2 for an invalid expression, quoted parts literal",
       "status": "planned",
       "rows": [
-        "conditional-regex"
+        "conditional-regex",
+        "conditional-regex-anchors",
+        "conditional-regex-group-alt",
+        "conditional-regex-brackets",
+        "conditional-regex-interval",
+        "conditional-regex-quote-variable",
+        "conditional-regex-quote-mixed",
+        "conditional-regex-escape",
+        "conditional-regex-empty",
+        "conditional-regex-newline",
+        "conditional-regex-status",
+        "conditional-regex-invalid-logic",
+        "conditional-regex-skip",
+        "conditional-regex-numeric-guard",
+        "conditional-regex-bounded"
       ],
       "evidence": []
     },

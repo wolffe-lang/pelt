@@ -3714,6 +3714,386 @@
         "path": "expected/scope-errexit-condition.json",
         "sha256": "7641eb4cf76b5453520e160160964ec941fdece95bfedfa217fda6a58f07ade9"
       }
+    },
+    {
+      "id": "conditional-regex",
+      "invocation": "script",
+      "role": "feature",
+      "feature": "conditional.regex",
+      "argv": [],
+      "source": {
+        "path": "cases/conditional-regex.sh",
+        "sha256": "1118b015d16660403155a02884efe458573491eb1b30a25f29108d5e0a86ad0f"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "bytes",
+      "expectation": {
+        "path": "expected/conditional-regex.json",
+        "sha256": "eb47df0f9cf787db46ba8051667f7cffb237bd0773cdf3c51fb1da0fe6ee8cee"
+      }
+    },
+    {
+      "id": "conditional-regex-anchors",
+      "invocation": "command",
+      "role": "feature",
+      "feature": "conditional.regex",
+      "argv": [],
+      "source": {
+        "path": "cases/conditional-regex-anchors.sh",
+        "sha256": "121c4531b75245c92c6e857bf79b41ceef938b67461f95275367703393cfda69"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "bytes",
+      "expectation": {
+        "path": "expected/conditional-regex-anchors.json",
+        "sha256": "5c07f8162d5836e2074451a6b9ea9ddcff9eec0acfe420f0c25a7105199cf808"
+      }
+    },
+    {
+      "id": "conditional-regex-group-alt",
+      "invocation": "stream",
+      "role": "feature",
+      "feature": "conditional.regex",
+      "argv": [],
+      "source": {
+        "path": "cases/conditional-regex-group-alt.sh",
+        "sha256": "bd84e986ebbe34c1dd50aadbff65adbc446afc40567247d879daf530547e2a5d"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "bytes",
+      "expectation": {
+        "path": "expected/conditional-regex-group-alt.json",
+        "sha256": "854154e927d7763567bb106816c696282f3ebe6a2cbd35e3b3e9d5dc54c7fe09"
+      }
+    },
+    {
+      "id": "conditional-regex-brackets",
+      "invocation": "script",
+      "role": "feature",
+      "feature": "conditional.regex",
+      "argv": [],
+      "source": {
+        "path": "cases/conditional-regex-brackets.sh",
+        "sha256": "646da5259f36e8d4567c858a5973c9e8facc24596d01c5ad10b14296fcc1ee91"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "bytes",
+      "expectation": {
+        "path": "expected/conditional-regex-brackets.json",
+        "sha256": "086f94291a5543786df9da679d6fce171181a481b1d3e6f11e74bce21b6eae54"
+      }
+    },
+    {
+      "id": "conditional-regex-interval",
+      "invocation": "command",
+      "role": "feature",
+      "feature": "conditional.regex",
+      "argv": [],
+      "source": {
+        "path": "cases/conditional-regex-interval.sh",
+        "sha256": "a4c3153f067c58eb222cd4cf0bd1a3395d18e46f3cf6863bb814328782add442"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "bytes",
+      "expectation": {
+        "path": "expected/conditional-regex-interval.json",
+        "sha256": "2aa4ee69ac2a087866fff38a8915f7c3b4deb9fdaa4d5fcc68a9ad272c67c74d"
+      }
+    },
+    {
+      "id": "conditional-regex-quote-variable",
+      "invocation": "script",
+      "role": "feature",
+      "feature": "conditional.regex",
+      "argv": [],
+      "source": {
+        "path": "cases/conditional-regex-quote-variable.sh",
+        "sha256": "9532a98f57ad8f0089f0693e54b24a2e4976f0a56b846640e682741898f4a1de"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "bytes",
+      "expectation": {
+        "path": "expected/conditional-regex-quote-variable.json",
+        "sha256": "3bc37cbbac99c0644d5c4a021ddff2ce5546ffd7744cade5c26f2452aed26fa1"
+      }
+    },
+    {
+      "id": "conditional-regex-quote-mixed",
+      "invocation": "stream",
+      "role": "feature",
+      "feature": "conditional.regex",
+      "argv": [],
+      "source": {
+        "path": "cases/conditional-regex-quote-mixed.sh",
+        "sha256": "2a409e29881d99e10cfc44a7f9ace0520eb7d311573fff33b177d8d793df6233"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "bytes",
+      "expectation": {
+        "path": "expected/conditional-regex-quote-mixed.json",
+        "sha256": "d666b408627dd9346cbd049cb314b0601c8f3bf2f43e4e7acac15ff6bca7ccc7"
+      }
+    },
+    {
+      "id": "conditional-regex-escape",
+      "invocation": "script",
+      "role": "feature",
+      "feature": "conditional.regex",
+      "argv": [],
+      "source": {
+        "path": "cases/conditional-regex-escape.sh",
+        "sha256": "1b5d404b06308440410c358e3b8102fda2b97c465e29397dc770db1e0ca52edb"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "bytes",
+      "expectation": {
+        "path": "expected/conditional-regex-escape.json",
+        "sha256": "5369980db690def1e6c75cd2f6f969472048d304b30f6da138cc4a56a9cb36b4"
+      }
+    },
+    {
+      "id": "conditional-regex-empty",
+      "invocation": "command",
+      "role": "feature",
+      "feature": "conditional.regex",
+      "argv": [],
+      "source": {
+        "path": "cases/conditional-regex-empty.sh",
+        "sha256": "05304147cb59fbc9fc632bffc6da72e5ca975cf18edcf539f7120c109a24b75e"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "bytes",
+      "expectation": {
+        "path": "expected/conditional-regex-empty.json",
+        "sha256": "86bf1cec71f113925752ebfdca197e4e1370e0605f902aefd6bee417baa7b824"
+      }
+    },
+    {
+      "id": "conditional-regex-newline",
+      "invocation": "script",
+      "role": "feature",
+      "feature": "conditional.regex",
+      "argv": [],
+      "source": {
+        "path": "cases/conditional-regex-newline.sh",
+        "sha256": "0a1f2d058137269c3a533d3fa4dab149232f24e211ccc8f14bc971e121ab5d74"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "bytes",
+      "expectation": {
+        "path": "expected/conditional-regex-newline.json",
+        "sha256": "d5e15cddbcefb57951f7019af4f47b07ef14d26436d9ab9c06e96bbfa4072c0c"
+      }
+    },
+    {
+      "id": "conditional-regex-status",
+      "invocation": "script",
+      "role": "feature",
+      "feature": "conditional.regex",
+      "argv": [],
+      "source": {
+        "path": "cases/conditional-regex-status.sh",
+        "sha256": "6cde85fac10d3376f1a5380228c75355366b31a929ae8125c3724cc864ade612"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "presence",
+      "expectation": {
+        "path": "expected/conditional-regex-status.json",
+        "sha256": "b2f168914400cf9f933a75d4f4709d567a62d690ef908078411a975d9962035b"
+      }
+    },
+    {
+      "id": "conditional-regex-invalid-logic",
+      "invocation": "stream",
+      "role": "feature",
+      "feature": "conditional.regex",
+      "argv": [],
+      "source": {
+        "path": "cases/conditional-regex-invalid-logic.sh",
+        "sha256": "49b6ddcc669d72a4cb1484954cc7d5e159ba5775684bae72d7541781f71a7fcb"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "presence",
+      "expectation": {
+        "path": "expected/conditional-regex-invalid-logic.json",
+        "sha256": "6e05728d11312bbd8485d1af275c7d2b655d6a797c21c81403b8c8c399ae43f1"
+      }
+    },
+    {
+      "id": "conditional-regex-skip",
+      "invocation": "script",
+      "role": "feature",
+      "feature": "conditional.regex",
+      "argv": [],
+      "source": {
+        "path": "cases/conditional-regex-skip.sh",
+        "sha256": "5d5a60fca5098615b6556ae6d13c0154061c2211c4b1c7523fd45964415a4b46"
+      },
+      "fixtures": {},
+      "effects": [
+        "marker"
+      ],
+      "stderr": "bytes",
+      "expectation": {
+        "path": "expected/conditional-regex-skip.json",
+        "sha256": "4d819effda8381a4d6eb958bf3de3df21af7e45ad6d849171f00195f798d2cbf"
+      }
+    },
+    {
+      "id": "conditional-regex-numeric-guard",
+      "invocation": "command",
+      "role": "feature",
+      "feature": "conditional.regex",
+      "argv": [],
+      "source": {
+        "path": "cases/conditional-regex-numeric-guard.sh",
+        "sha256": "0b8e386dca81ee471f0a8237849c8df5a2aedc4f1c40cb7dd8880ba5a4ed8325"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "bytes",
+      "expectation": {
+        "path": "expected/conditional-regex-numeric-guard.json",
+        "sha256": "0b0d87826fb9266c3dd7f9809d8561e1d743b739dfc2fcabcdc5e1b9c31e0818"
+      }
+    },
+    {
+      "id": "conditional-regex-bounded",
+      "invocation": "script",
+      "role": "feature",
+      "feature": "conditional.regex",
+      "argv": [],
+      "source": {
+        "path": "cases/conditional-regex-bounded.sh",
+        "sha256": "5664b4cb395d3a22f2dd7403e73e295778c7777fd93db9c45cec2ee6a3c01e3d"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "bytes",
+      "expectation": {
+        "path": "expected/conditional-regex-bounded.json",
+        "sha256": "96935f153230bc80f40378a9d4da80dec317a9f6aff66230086f067b17a390bf"
+      }
+    },
+    {
+      "id": "conditional-rematch",
+      "invocation": "script",
+      "role": "feature",
+      "feature": "special.bash-rematch",
+      "argv": [],
+      "source": {
+        "path": "cases/conditional-rematch.sh",
+        "sha256": "d70796f404ef458f44cd90c5555fa5f5151f1445a8282e943dfc452fa7614dfd"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "bytes",
+      "expectation": {
+        "path": "expected/conditional-rematch.json",
+        "sha256": "2af6a61363f8db4901566dbbb1dfd21aecadf2afe7e3dbd1f6421ba23c82654e"
+      }
+    },
+    {
+      "id": "conditional-rematch-optional",
+      "invocation": "command",
+      "role": "feature",
+      "feature": "special.bash-rematch",
+      "argv": [],
+      "source": {
+        "path": "cases/conditional-rematch-optional.sh",
+        "sha256": "f592ab27861fdb1bcef2896c4f6d4fd358953f685bb3784fd0ea503c20dadc5d"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "bytes",
+      "expectation": {
+        "path": "expected/conditional-rematch-optional.json",
+        "sha256": "bd42089d4cff60e8e35fe754184220af5a6f9fab73ffc17abe820aac143d51cc"
+      }
+    },
+    {
+      "id": "conditional-rematch-replace",
+      "invocation": "script",
+      "role": "feature",
+      "feature": "special.bash-rematch",
+      "argv": [],
+      "source": {
+        "path": "cases/conditional-rematch-replace.sh",
+        "sha256": "1ff4f485eb1b9576d1560dffd7be891852b0d7063bab0950d29205ae055b7e47"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "bytes",
+      "expectation": {
+        "path": "expected/conditional-rematch-replace.json",
+        "sha256": "1ac41e6f23216a6a1d01a1aa06bd8598c9ee99cd54cbd16e9b731b4f06db7312"
+      }
+    },
+    {
+      "id": "conditional-rematch-scope",
+      "invocation": "script",
+      "role": "feature",
+      "feature": "special.bash-rematch",
+      "argv": [],
+      "source": {
+        "path": "cases/conditional-rematch-scope.sh",
+        "sha256": "28b635bf9db5471eb0c8cbf397b0664e6bbbf02453a2052223ee774af11874a4"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "bytes",
+      "expectation": {
+        "path": "expected/conditional-rematch-scope.json",
+        "sha256": "e4ef18222eb8c2b1c7c35673807040025d25d7329f5d2487fef544354d912491"
+      }
+    },
+    {
+      "id": "conditional-rematch-ambiguous",
+      "invocation": "stream",
+      "role": "feature",
+      "feature": "special.bash-rematch",
+      "argv": [],
+      "source": {
+        "path": "cases/conditional-rematch-ambiguous.sh",
+        "sha256": "f4604f1bb659a6da59a1187fe2be169ae2b5fd17e962f6d37ed75cbfb642f94f"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "bytes",
+      "expectation": {
+        "path": "expected/conditional-rematch-ambiguous.json",
+        "sha256": "65673347c34a3305a6b6aeb65b999989128058198dc193ccab976d482979ae6b"
+      }
+    },
+    {
+      "id": "conditional-rematch-many",
+      "invocation": "script",
+      "role": "feature",
+      "feature": "special.bash-rematch",
+      "argv": [],
+      "source": {
+        "path": "cases/conditional-rematch-many.sh",
+        "sha256": "54ae0aca7459922289d60049ccdc1fe0778d5259ce9ee4ca2f26cbe689939553"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "bytes",
+      "expectation": {
+        "path": "expected/conditional-rematch-many.json",
+        "sha256": "b3912e77eee496666bdd1bcad6904dcec51c757ec0034e37c03c6f074ea28c46"
+      }
     }
   ]
 }
