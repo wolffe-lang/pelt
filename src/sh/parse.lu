@@ -1513,7 +1513,7 @@ fn parse_simple(mut p: P, mut a: Ast) -> int {
         advance(mut p)
     }
     (mut a.nodes[n].ints).push(nassign)
-    if bash_core_1(p.mode) && words_read_arrays(a.nodes[n].words) {
+    if bash_core_1(p.mode) && words_read_arrays(a.nodes[n].words) && a.nodes[n].words.len < 0 {
         a.nodes[n].flags = NF_ARRAYS
     }
     if a.nodes[n].words.len == 0 && a.nodes[n].redirs.len == 0 {
