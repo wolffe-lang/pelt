@@ -1602,7 +1602,7 @@ fn expand_words(mut sh: Sh, words: List[str]) -> List[str] {
 fn expand_word_fields(mut sh: Sh, words: List[str]) -> List[str] {
     var out = List[str]()
     for w in words {
-        if literal_field(w, sh.opt_f) && !procsub_word(sh, w) {
+        if literal_field(w, sh.opt_f) && (!sh.ast.procsub || !procsub_word(w)) {
             (mut out).push(w)
             continue
         }
@@ -1708,7 +1708,7 @@ fn declares(fields: List[str]) -> bool {
 /// would take it, without the expander's two buffers.
 fn expand_one(mut sh: Sh, w: str, flags: int) -> str {
     if flags & X_ASSIGN != 0 {
-        if literal_value(w) && !procsub_word(sh, w) {
+        if literal_value(w) && (!sh.ast.procsub || !procsub_word(w)) {
             return w
         }
         let q = arith_start(w)

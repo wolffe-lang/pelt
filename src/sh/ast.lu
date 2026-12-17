@@ -101,6 +101,8 @@ struct Ast {
     /// substitutes them (`sh.parse`'s `alias_at`); `alias` and `unalias`
     /// write them through the state's journal (`sh.state`'s `J_ALIAS`).
     aliases: Map[str, str],
+    /// Set only once the Bash lexer sees an unquoted process substitution.
+    procsub: bool,
 }
 
 fn new_ast() -> Ast {
@@ -111,6 +113,7 @@ fn new_ast() -> Ast {
         dtop: 0,
         pin: 0,
         aliases: Map[str, str](),
+        procsub: false,
     }
 }
 

@@ -329,6 +329,7 @@ fn redir_one(mut sh: Sh, rd: Rd, framed: bool) -> bool {
     // a literal or a lone parameter is its own expansion, built
     // nowhere (`sh.exec`'s `plain_word`; a redirection's word is neither
     // split nor globbed); anything else is expanded (pelt#39)
+    let mark = sh.proc_fds.len
     let (plain, pv) = plain_word(sh, rd.word)
     let target = if plain then pv else expand_one(mut sh, rd.word, X_TILDE)
     if sh.flow != F_NONE {
@@ -357,6 +358,21 @@ fn redir_one(mut sh: Sh, rd: Rd, framed: bool) -> bool {
         // the ordinary path takes the command before anything is opened
         sh.bail = true
         return false
+    }
+    let path_end = procsub_index(sh, target)
+    if path_end >= 0 {
+        let endp = copy sh.proc_fds[path_end]
+        let read = op == "<"
+        let write = op == ">" || op == ">|" || op == ">>"
+        if !(read && endp.input || write && !endp.input) {
+            diag(mut sh, "{target}: wrong direction for process substitution")
+            return false
+        }
+        if procsub_take(mut sh, path_end, mark) {
+            opened(mut sh, endp.resource, framed)
+        }
+        install(mut sh, fd, endp.resource, framed)
+        return true
     }
     var h = -1
     if op == "<" {

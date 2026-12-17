@@ -266,7 +266,7 @@ fn lex_one(mut p: P, mut a: Ast) {
         read_docs(mut p, mut a)
         return
     }
-    if is_meta(c) && !scan_procsub(p) {
+    if is_meta(c) && !scan_procsub(p, c) {
         lex_op(mut p)
         return
     }
@@ -368,8 +368,7 @@ fn lex_op(mut p: P) {
     }
 }
 
-fn scan_procsub(p: P) -> bool {
-    let c = at(p, p.pos)
+fn scan_procsub(p: P, c: char) -> bool {
     (c == '<' || c == '>') && bash_core_1(p.mode) && at(p, p.pos + 1) == '('
 }
 
@@ -377,7 +376,8 @@ fn scan_word(mut p: P, mut a: Ast, mut quoted: bool) {
     while p.pos < p.src.len {
         let c = at(p, p.pos)
         if is_meta(c) {
-            if !scan_procsub(p) { return }
+            if !scan_procsub(p, c) { return }
+            a.procsub = true
             scan_cmdsub(mut p, mut a)
             if p.err.len > 0 { return }
             continue

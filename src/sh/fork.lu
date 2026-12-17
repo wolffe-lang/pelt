@@ -293,9 +293,7 @@ fn fork_shape(
         if slow {
             sh.exec_last = node
             sh.proc_node = node
-            let before = sh.proc_fds.len
             st = run_slow(mut sh, node, false)
-            if sh.proc_fds.len > before { procsub_drop(mut sh, before) }
         } else {
             st = child_body(mut sh, node)
         }

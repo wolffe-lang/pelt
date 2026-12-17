@@ -94,55 +94,61 @@ fn builtin_names() -> List[str] {
 /// Run node `n`; answers the status, which is also left in `sh.status`.
 /// A compound command's redirections are applied around it.
 fn run(mut sh: Sh, n: int) -> int {
-    if !bash_core_1(sh.mode) { return run_in(mut sh, n) }
-    let before = sh.proc_fds.len
-    let parent = sh.proc_node
-    sh.proc_node = n
-    let st = run_in(mut sh, n)
-    sh.proc_node = parent
-    if sh.proc_fds.len > before { procsub_drop(mut sh, before) }
-    if sh.proc_children.len > 0 { procsub_reap(mut sh) }
-    st
-}
-
-fn run_in(mut sh: Sh, n: int) -> int {
     // `set -n` takes effect within this tree too, before expansion,
     // redirection, function definition or process creation (pelt#71).
     if n < 0 || sh.flow != F_NONE || sh.opt_n {
         return sh.status
     }
     let k = sh.ast.nodes[n].kind
-    if sh.ast.nodes[n].redirs.len > 0 && k != K_SIMPLE && k != K_FUNC {
-        sh.line = sh.ast.nodes[n].line
-        if fork_usable(sh) && paren_alone(sh.ast, n) {
-            let st = run_paren_redir(mut sh, n)
-            if st != RUN_HERE {
-                return node_end(mut sh, K_SUBSHELL, st)
-            }
-        }
-        begin_frame(mut sh)
-        var ri = 0
-        var applied = true
-        while ri < sh.ast.nodes[n].redirs.len {
-            let rd = rd_of(sh.ast, sh.ast.nodes[n].redirs[ri])
-            if !redir_one(mut sh, rd, true) {
-                applied = false
-                break
-            }
-            ri += 1
-        }
-        if !applied {
-            end_redirs(mut sh)
-            if sh.flow == F_NONE {
-                sh.status = 2
-            }
-            return sh.status
-        }
-        let st = run_node(mut sh, n, k)
-        end_redirs(mut sh)
-        return st
+    let redir = sh.ast.nodes[n].redirs.len > 0 && k != K_SIMPLE && k != K_FUNC
+    if sh.ast.procsub &&
+        (redir || k == K_SIMPLE || k == K_FOR || k == K_CASE || k == K_CONDITIONAL) {
+        return run_procsub_scope(mut sh, n, k, redir)
     }
+    if redir { return run_redir_node(mut sh, n, k) }
     run_node(mut sh, n, k)
+}
+
+fn run_procsub_scope(mut sh: Sh, n: int, k: int, redir: bool) -> int {
+    let before = sh.proc_fds.len
+    let parent = sh.proc_node
+    sh.proc_node = n
+    let st = if redir then run_redir_node(mut sh, n, k) else run_node(mut sh, n, k)
+    sh.proc_node = parent
+    if sh.proc_fds.len > before { procsub_drop(mut sh, before) }
+    if sh.proc_children.len > 0 { procsub_reap(mut sh) }
+    st
+}
+
+fn run_redir_node(mut sh: Sh, n: int, k: int) -> int {
+    sh.line = sh.ast.nodes[n].line
+    if fork_usable(sh) && paren_alone(sh.ast, n) {
+        let st = run_paren_redir(mut sh, n)
+        if st != RUN_HERE {
+            return node_end(mut sh, K_SUBSHELL, st)
+        }
+    }
+    begin_frame(mut sh)
+    var ri = 0
+    var applied = true
+    while ri < sh.ast.nodes[n].redirs.len {
+        let rd = rd_of(sh.ast, sh.ast.nodes[n].redirs[ri])
+        if !redir_one(mut sh, rd, true) {
+            applied = false
+            break
+        }
+        ri += 1
+    }
+    if !applied {
+        end_redirs(mut sh)
+        if sh.flow == F_NONE {
+            sh.status = 2
+        }
+        return sh.status
+    }
+    let st = run_node(mut sh, n, k)
+    end_redirs(mut sh)
+    st
 }
 
 fn run_node(mut sh: Sh, n: int, k: int) -> int {
@@ -572,7 +578,7 @@ fn plain_lit(w: str) -> bool {
 
 /// A `case` word's value when it is plain (`case_plain`).
 fn plain_word(sh: Sh, w: str) -> (bool, str) {
-    if plain_lit(w) && !procsub_word(sh, w) {
+    if plain_lit(w) && (!sh.ast.procsub || !procsub_word(w)) {
         return (true, w)
     }
     var inner = w
@@ -1134,7 +1140,10 @@ fn slow() -> Fast {
 }
 
 fn fast_ok(sh: Sh) -> bool {
-    !sh.opt_x && !sh.shadow && sh.proc_fds.len == 0 && sh.proc_children.len == 0 && caps_fast(sh)
+    !sh.opt_x &&
+        !sh.shadow &&
+        (!sh.ast.procsub || sh.proc_fds.len == 0 && sh.proc_children.len == 0) &&
+        caps_fast(sh)
 }
 
 /// Whether the fast path can serve the captures that are open: none
@@ -1200,6 +1209,7 @@ fn is_pure_builtin(name: str) -> bool {
 /// substitution) sets `bail` instead.
 fn shadow_of(sh: Sh) -> Sh {
     var t = new_sh_in(sh.name, sh.mode)
+    t.ast.procsub = sh.ast.procsub
     t.seconds_on = sh.seconds_on
     t.seconds_ns = sh.seconds_ns
     t.seconds_value = sh.seconds_value
@@ -1252,6 +1262,7 @@ fn shadow_of(sh: Sh) -> Sh {
 /// only a command reads. It refuses every write (`defer_ok` off).
 fn shadow_read(sh: Sh) -> Sh {
     var t = new_sh_in(sh.name, sh.mode)
+    t.ast.procsub = sh.ast.procsub
     t.seconds_on = sh.seconds_on
     t.seconds_ns = sh.seconds_ns
     t.seconds_value = sh.seconds_value
@@ -1464,6 +1475,8 @@ fn run_fast(sh: Sh, a: Ast, n: int, nowait: bool, bg: bool) -> Fast {
     // and its readonly table stays empty: with any name readonly in the
     // real state, the shadow keeps no assignment an expansion makes
     // (`defer_ok` off), so the ordinary path makes it and checks it.
+    var local_ast = new_ast()
+    local_ast.procsub = a.procsub
     var t = Sh {
         mode: copy sh.mode,
         trace_mode: false,
@@ -1472,7 +1485,7 @@ fn run_fast(sh: Sh, a: Ast, n: int, nowait: bool, bg: bool) -> Fast {
         seconds_value: sh.seconds_value,
         random_on: sh.random_on,
         random_state: sh.random_state,
-        ast: new_ast(),
+        ast: local_ast,
         vals: copy sh.vals,
         indexed: List[Indexed](),
         index_undo: List[IndexedUndo](),
@@ -1540,7 +1553,7 @@ fn run_fast(sh: Sh, a: Ast, n: int, nowait: bool, bg: bool) -> Fast {
         rs_open: List[int](),
         rs_frames: List[int](),
         proc_node: -1,
-        proc_fds: List[int](),
+        proc_fds: List[ProcFd](),
         proc_children: List[ProcChild](),
         proc_pid: 0,
         proc_status: PR_RUN,
@@ -3305,7 +3318,11 @@ fn run_external(
         env_set(names[k], values[k]) else |_| {}
         k += 1
     }
-    if in_place && sh.caps.len == 0 && !names_cap(sh.fds) && !traps_act(sh) {
+    if in_place &&
+        sh.proc_children.len == 0 &&
+        sh.caps.len == 0 &&
+        !names_cap(sh.fds) &&
+        !traps_act(sh) {
         // the program takes the forked child's place, as dash's last
         // command of a subshell does: the same process, its descriptor
         // table as the map; a refusal (a script the kernel will not run,

@@ -8,46 +8,59 @@ struct ProcChild {
     pid: int,
 }
 
-fn procsub_word(sh: Sh, word: str) -> bool {
-    bash_core_1(sh.mode) && (word.contains("<(") || word.contains(">("))
+/// `number` names a child OS descriptor; `resource` is the Wolf handle.
+/// They live in different namespaces. Only an explicit spawn map relates
+/// them; a shell builtin must not try to reopen a Wolf handle by pathname.
+struct ProcFd {
+    number: int,
+    resource: int,
+    input: bool,
 }
 
-/// Keep the actual open number as the path in this process (builtins
-/// and redirections use it directly). A child's explicit map also
-/// installs that number. Neither should alias a command's user fd.
-fn procsub_collision(sh: Sh, fd: int) -> bool {
-    if fd <= 2 || fd_get(sh, fd) != FD_CLOSED { return true }
-    let n = sh.proc_node
-    if n >= 0 {
-        for i in sh.ast.nodes[n].redirs {
-            if sh.ast.nodes[i].ints[0] == fd { return true }
+fn procsub_word(word: str) -> bool {
+    word.contains("<(") || word.contains(">(")
+}
+
+fn procsub_number(sh: Sh) -> int {
+    var fd = 64
+    while fd < 1024 {
+        var free = fd_get(sh, fd) == FD_CLOSED
+        let n = sh.proc_node
+        if n >= 0 {
+            for i in sh.ast.nodes[n].redirs {
+                if sh.ast.nodes[i].ints[0] == fd { free = false }
+            }
         }
+        for endp in sh.proc_fds {
+            if endp.number == fd { free = false }
+        }
+        if free { return fd }
+        fd += 1
+    }
+    -1
+}
+
+fn procsub_index(sh: Sh, path: str) -> int {
+    if sh.proc_fds.len == 0 || !path.starts_with("/dev/fd/") { return -1 }
+    let suffix = path[8..path.len]
+    let fd = to_int(suffix) else -1
+    if fd < 64 || "{fd}" != suffix { return -1 }
+    var k = sh.proc_fds.len - 1
+    while k >= 0 {
+        if sh.proc_fds[k].number == fd && fd_get(sh, fd) == FD_CLOSED { return k }
+        k -= 1
+    }
+    -1
+}
+
+fn procsub_take(mut sh: Sh, at: int, mark: int) -> bool {
+    // Exactly the operand expanded for this redirection; an outer
+    // command's pathname remains a borrow, valid for its whole scope.
+    if at == mark && sh.proc_fds.len == mark + 1 {
+        let _e = (mut sh.proc_fds).pop() else ProcFd { number: -1, resource: -1, input: false }
+        return true
     }
     false
-}
-
-/// Prove that this live pipe endpoint is reopenable, not merely that
-/// /dev/fd exists. On a logical-fd collision keep duplicates live until
-/// one has an available number, then drop all the temporary duplicates.
-fn procsub_fd(sh: Sh, original: int, input: bool) -> int {
-    let path = "/dev/fd/{original}"
-    var temps = List[int]()
-    var chosen = -1
-    while temps.len < 64 {
-        let fd = if input then (fs_open(path) else -1) else (fs_open_mode(path, 2) else -1)
-        if fd < 0 { break }
-        if !procsub_collision(sh, original) {
-            fs_close(fd) else |_| {}
-            return original
-        }
-        if !procsub_collision(sh, fd) {
-            chosen = fd
-            break
-        }
-        (mut temps).push(fd)
-    }
-    for fd in temps { fs_close(fd) else |_| {} }
-    chosen
 }
 
 fn procsub_start(mut sh: Sh, node: int, input: bool) -> str {
@@ -55,20 +68,22 @@ fn procsub_start(mut sh: Sh, node: int, input: bool) -> str {
         fatal(mut sh, "process substitution requires a fork-capable host", 2)
         return ""
     }
+    if !fs_is_dir("/dev/fd") {
+        fatal(mut sh, "process substitution requires /dev/fd", 2)
+        return ""
+    }
+    let number = procsub_number(sh)
+    if number < 0 {
+        fatal(mut sh, "process substitution: no free pathname descriptor", 2)
+        return ""
+    }
     let (r, w) = os_pipe() else (-1, -1)
     if r < 0 {
         fatal(mut sh, "process substitution: cannot open pipe", 2)
         return ""
     }
-    let original = if input then r else w
+    let fd = if input then r else w
     let worker = if input then w else r
-    let fd = procsub_fd(sh, original, input)
-    if fd != original { fs_close(original) else |_| {} }
-    if fd < 0 {
-        fs_close(worker) else |_| {}
-        fatal(mut sh, "process substitution: cannot reopen a pipe endpoint through /dev/fd", 2)
-        return ""
-    }
     let slot = if input then 1 else 0
     // Flush the current stdout before changing its virtual descriptor.
     flush(mut sh)
@@ -91,29 +106,29 @@ fn procsub_start(mut sh: Sh, node: int, input: bool) -> str {
         return ""
     }
     let pid = os_proc_pid(child) else 0
-    (mut sh.proc_fds).push(fd)
+    (mut sh.proc_fds).push(ProcFd { number: number, resource: fd, input: input })
     (mut sh.proc_children).push(ProcChild { proc_handle: child, pid: pid })
     sh.proc_pid = pid
     sh.proc_status = PR_RUN
     sh.last_bg = pid
     jc_listen(mut sh)
-    "/dev/fd/{fd}"
+    "/dev/fd/{number}"
 }
 
 fn procsub_drop(mut sh: Sh, mark: int) {
     while sh.proc_fds.len > mark {
-        let fd = (mut sh.proc_fds).pop() else -1
-        if fd >= 0 { fs_close(fd) else |_| {} }
+        let endp = (mut sh.proc_fds).pop() else ProcFd { number: -1, resource: -1, input: false }
+        if endp.resource >= 0 { fs_close(endp.resource) else |_| {} }
     }
 }
 
 fn procsub_map(sh: Sh, mut map: List[int]) {
-    for fd in sh.proc_fds {
+    for endp in sh.proc_fds {
         // A descendant's own redirection takes precedence over an outer
         // command's pathname descriptor.
-        if fd_get(sh, fd) == FD_CLOSED {
-            (mut map).push(fd)
-            (mut map).push(fd)
+        if fd_get(sh, endp.number) == FD_CLOSED {
+            (mut map).push(endp.number)
+            (mut map).push(endp.resource)
         }
     }
 }
