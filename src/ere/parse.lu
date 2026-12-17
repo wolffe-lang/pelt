@@ -1,0 +1,318 @@
+//! C-locale ERE syntax, with quote marks retained by the shell.
+//! The indexed tree, group frames and byte class predicates are adapted
+//! from scent at bc3be25a1a400cc0a384c500c5b413bd918d3007, carried by molt.
+//! The dialect follows POSIX XBD 9 and pinned Bash observations; neither
+//! a shell's source nor a libc implementation was used.
+
+use std.signal
+
+const CHAR: int = 1
+
+const ANY: int = 2
+
+const CLASS: int = 3
+
+const BOL: int = 4
+
+const EOL: int = 5
+
+const SPLIT: int = 6
+
+const SAVE: int = 7
+
+const ACCEPT: int = 8
+
+const EMPTY: int = 20
+
+const CAT: int = 21
+
+const ALT: int = 22
+
+const REPEAT: int = 23
+
+const GROUP: int = 24
+
+const QUOTED: int = 256
+
+/// Bad syntax, unsupported syntax, interruption, or a named resource bound.
+pub error Errors = {
+    invalid,
+    unsupported,
+    interrupted,
+    pattern_limit,
+    class_limit,
+    instruction_limit,
+    compile_limit,
+    capture_grid_limit,
+    capture_path_limit,
+}
+
+fn cancelled(mask: int, turn: int) -> bool {
+    if mask == 0 || turn & 1023 != 0 { return false }
+    (signal.poll(mask) else 0) != 0
+}
+
+struct Node {
+    op: int,
+    a: int,
+    b: int,
+    arg: int,
+    lower: int,
+    upper: int,
+}
+
+struct Frame {
+    cat: int,
+    alt: int,
+    group: int,
+}
+
+struct Parser {
+    at: int,
+    groups: int,
+    nodes: List[Node],
+    classes: List[bool],
+    frames: List[Frame],
+}
+
+fn symbol(raw: List[int], at: int) -> int {
+    if at < raw.len then raw[at] else -1
+}
+
+fn literal(s: int) -> int {
+    if s >= QUOTED then s - QUOTED else s
+}
+
+fn node(mut p: Parser, op: int, a: int, b: int, arg: int, lower: int, upper: int) -> int {
+    (mut p.nodes).push(Node { op: op, a: a, b: b, arg: arg, lower: lower, upper: upper })
+    p.nodes.len - 1
+}
+
+fn join(mut p: Parser, op: int, a: int, b: int) -> int {
+    if a < 0 { return b }
+    if b < 0 { return a }
+    node(mut p, op, a, b, 0, 0, 0)
+}
+
+fn append(mut p: Parser, atom: int) {
+    let at = p.frames.len - 1
+    let old = p.frames[at].cat
+    let root = join(mut p, CAT, old, atom)
+    p.frames[at].cat = root
+}
+
+fn finish_alt(mut p: Parser) {
+    let at = p.frames.len - 1
+    let old = copy p.frames[at]
+    let branch = if old.cat >= 0 then old.cat else node(mut p, EMPTY, 0, 0, 0, 0, 0)
+    let root = join(mut p, ALT, old.alt, branch)
+    p.frames[at].alt = root
+    p.frames[at].cat = -1
+}
+
+fn alpha(b: int) -> bool {
+    b >= 65 && b <= 90 || b >= 97 && b <= 122
+}
+
+fn digit(b: int) -> bool {
+    b >= 48 && b <= 57
+}
+
+fn named_member(name: str, b: int) -> bool {
+    let a = alpha(b)
+    let d = digit(b)
+    match name {
+        "alnum" => a || d,
+        "alpha" => a,
+        "blank" => b == 9 || b == 32,
+        "cntrl" => b < 32 || b == 127,
+        "digit" => d,
+        "graph" => b >= 33 && b <= 126,
+        "lower" => b >= 97 && b <= 122,
+        "print" => b >= 32 && b <= 126,
+        "punct" => b >= 33 && b <= 126 && !a && !d,
+        "space" => b == 32 || b >= 9 && b <= 13,
+        "upper" => b >= 65 && b <= 90,
+        _ => d || b >= 65 && b <= 70 || b >= 97 && b <= 102,
+    }
+}
+
+fn name_known(name: str) -> bool {
+    name == "alnum" ||
+        name == "alpha" ||
+        name == "blank" ||
+        name == "cntrl" ||
+        name == "digit" ||
+        name == "graph" ||
+        name == "lower" ||
+        name == "print" ||
+        name == "punct" ||
+        name == "space" ||
+        name == "upper" ||
+        name == "xdigit"
+}
+
+fn bracket(mut p: Parser, raw: List[int]) -> int ! Errors {
+    let base = p.classes.len
+    if base / 256 >= 4096 { return class_limit }
+    var b = 0
+    while b < 256 { (mut p.classes).push(false); b += 1 }
+    let negate = symbol(raw, p.at) == 94
+    if negate { p.at += 1 }
+    var first = true
+    loop {
+        let next = symbol(raw, p.at)
+        if next < 0 { return invalid }
+        if next == 93 && !first { break }
+        let tag = symbol(raw, p.at + 1)
+        if next == 91 {
+            if tag == 46 || tag == 61 { return unsupported }
+            if tag == 58 {
+                var chars = List[byte]()
+                p.at += 2
+                while alpha(symbol(raw, p.at)) {
+                    (mut chars).push(raw[p.at] as byte)
+                    p.at += 1
+                }
+                if symbol(raw, p.at) != 58 || symbol(raw, p.at + 1) != 93 { return invalid }
+                let name = str_from_utf8(chars) else { return invalid }
+                if !name_known(name) { return invalid }
+                b = 0
+                while b < 256 {
+                    if named_member(name, b) { p.classes[base + b] = true }
+                    b += 1
+                }
+                p.at += 2
+                first = false
+                continue
+            }
+        }
+        let lo = literal(next)
+        p.at += 1
+        var hi = lo
+        if symbol(raw, p.at) == 45 && symbol(raw, p.at + 1) >= 0 && symbol(raw, p.at + 1) != 93 {
+            if symbol(raw, p.at + 1) == 91 && symbol(raw, p.at + 2) == 58 { return invalid }
+            hi = literal(raw[p.at + 1])
+            if hi < lo { return invalid }
+            p.at += 2
+        }
+        b = lo
+        while b <= hi { p.classes[base + b] = true; b += 1 }
+        first = false
+    }
+    p.at += 1
+    if negate {
+        b = 0
+        while b < 256 { p.classes[base + b] = !p.classes[base + b]; b += 1 }
+    }
+    node(mut p, CLASS, 0, 0, base, 0, 0)
+}
+
+fn number(mut p: Parser, raw: List[int]) -> int ! Errors {
+    if !digit(symbol(raw, p.at)) { return invalid }
+    var n = 0
+    while digit(symbol(raw, p.at)) {
+        n = n * 10 + raw[p.at] - 48
+        if n > 32767 { return invalid }
+        p.at += 1
+    }
+    n
+}
+
+fn quantify(mut p: Parser, raw: List[int], atom: int) -> int ! Errors {
+    let op = symbol(raw, p.at)
+    if op != 42 && op != 43 && op != 63 && op != 123 { return atom }
+    if op == 123 && !digit(symbol(raw, p.at + 1)) { return atom }
+    if p.nodes[atom].op == BOL || p.nodes[atom].op == EOL { return invalid }
+    p.at += 1
+    var lo = 0
+    var hi = -1
+    if op == 43 { lo = 1 }
+    if op == 63 { hi = 1 }
+    if op == 123 {
+        lo = number(mut p, raw)?
+        hi = lo
+        if symbol(raw, p.at) == 44 {
+            p.at += 1
+            hi = -1
+            if digit(symbol(raw, p.at)) { hi = number(mut p, raw)? }
+        }
+        if symbol(raw, p.at) != 125 || hi >= 0 && hi < lo { return invalid }
+        p.at += 1
+    }
+    if symbol(raw, p.at) == 63 { return unsupported }
+    node(mut p, REPEAT, atom, 0, 0, lo, hi)
+}
+
+fn atom(mut p: Parser, raw: List[int], octet: int) -> int ! Errors {
+    if octet == 91 { return bracket(mut p, raw)? }
+    if octet == 46 { return node(mut p, ANY, 0, 0, 0, 0, 0) }
+    if octet == 94 { return node(mut p, BOL, 0, 0, 0, 0, 0) }
+    if octet == 36 { return node(mut p, EOL, 0, 0, 0, 0, 0) }
+    if octet == 42 || octet == 43 || octet == 63 || octet == 123 && digit(symbol(raw, p.at)) {
+        return invalid
+    }
+    var value = literal(octet)
+    if octet == 92 {
+        let next = symbol(raw, p.at)
+        if next < 0 { return invalid }
+        if next < QUOTED && (alpha(next) || digit(next) || next == 60 || next == 62) {
+            return unsupported
+        }
+        p.at += 1
+        value = literal(next)
+    }
+    node(mut p, CHAR, 0, 0, value, 0, 0)
+}
+
+fn parse(marked: str, mask: int) -> Parser ! Errors {
+    if marked.len > 65536 { return pattern_limit }
+    var raw = List[int]()
+    var quote = false
+    for b in marked.bytes() {
+        if quote {
+            (mut raw).push(b as int + QUOTED)
+            quote = false
+        } else if b as int == 1 {
+            quote = true
+        } else {
+            (mut raw).push(b as int)
+        }
+    }
+    if quote { return invalid }
+    var p = Parser {
+        at: 0,
+        groups: 0,
+        nodes: List[Node](),
+        classes: List[bool](),
+        frames: [Frame { cat: -1, alt: -1, group: 0 }],
+    }
+    var turns = 0
+    while p.at < raw.len {
+        if cancelled(mask, turns) { return interrupted }
+        turns += 1
+        let b = raw[p.at]
+        p.at += 1
+        if b == 40 {
+            if symbol(raw, p.at) == 63 { return unsupported }
+            p.groups += 1
+            (mut p.frames).push(Frame { cat: -1, alt: -1, group: p.groups })
+        } else if b == 124 {
+            finish_alt(mut p)
+        } else if b == 41 {
+            if p.frames.len == 1 { return invalid }
+            finish_alt(mut p)
+            let inner = (mut p.frames).pop() else { return invalid }
+            let group = node(mut p, GROUP, inner.alt, 0, inner.group, 0, 0)
+            let n = quantify(mut p, raw, group)?
+            append(mut p, n)
+        } else {
+            let a = atom(mut p, raw, b)?
+            let n = quantify(mut p, raw, a)?
+            append(mut p, n)
+        }
+    }
+    if p.frames.len != 1 { return invalid }
+    finish_alt(mut p)
+    p
+}

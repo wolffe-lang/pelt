@@ -1,0 +1,42 @@
+//! Standalone checks for the byte matcher, independent of shell expansion.
+
+use ere
+
+fn same(caps: List[int], want: List[int]) {
+    assert(caps.len == want.len, "capture slot count")
+    var i = 0
+    while i < caps.len {
+        assert(caps[i] == want[i], "capture offset {i}")
+        i += 1
+    }
+}
+
+fn main() {
+    same(ere.captures("a|aa", "xaaa") else List[int](), [1, 3])
+    same(ere.captures("(a|ab)(c|bcd)(d*)", "abcd") else List[int](), [0, 4, 0, 1, 1, 4, 4, 4])
+    same(ere.captures("^(a)?(b)(c*)$", "b") else List[int](), [0, 1, -1, -1, 0, 1, 1, 1])
+    same(ere.captures("^(ab)+$", "abab") else List[int](), [0, 4, 2, 4])
+    same(ere.captures("^a.b$", "a\nb") else List[int](), [0, 3])
+    same(ere.captures("^a{{2,3}}$", "aaa") else List[int](), [0, 3])
+    same(ere.captures("[[:digit:]]+", "x32y") else List[int](), [1, 3])
+    same(ere.captures("", "abc") else List[int](), [0, 0])
+    let none = ere.captures("x", "abc") else { assert(false, "valid miss"); return }
+    assert(none.len == 0, "empty list is a miss, not an empty match")
+    var error_kind = 0
+    let _bad = ere.captures("[", "") else |e| {
+        error_kind = match e {
+            invalid => 1,
+            _ => 2,
+        }
+        List[int]()
+    }
+    assert(error_kind == 1, "bad bracket")
+    let _extension = ere.captures("\\w", "x") else |e| {
+        error_kind = match e {
+            unsupported => 3,
+            _ => 2,
+        }
+        List[int]()
+    }
+    assert(error_kind == 3, "GNU extension is not reinterpreted as a literal")
+}

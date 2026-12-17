@@ -1,0 +1,123 @@
+//! The reverse-emitting Thompson compiler and its explicit continuation stack
+//! are adapted from scent bc3be25a1a400cc0a384c500c5b413bd918d3007. Unlike the
+//! grep program, this program always retains groups and has no line delimiter.
+
+struct Inst {
+    op: int,
+    x: int,
+    y: int,
+    arg: int,
+}
+
+struct Program {
+    code: List[Inst],
+    classes: List[bool],
+    start: int,
+    groups: int,
+}
+
+struct Task {
+    kind: int,
+    node: int,
+    next: int,
+    aux: int,
+    lower: int,
+    optional: int,
+}
+
+fn emit(mut code: List[Inst], op: int, x: int, y: int, arg: int) -> int {
+    (mut code).push(Inst { op: op, x: x, y: y, arg: arg })
+    code.len - 1
+}
+
+fn task(
+    mut todo: List[Task],
+    kind: int,
+    node: int,
+    next: int,
+    aux: int,
+    lower: int,
+    optional: int,
+) {
+    (mut todo).push(Task {
+        kind: kind,
+        node: node,
+        next: next,
+        aux: aux,
+        lower: lower,
+        optional: optional,
+    })
+}
+
+fn compile(take p: Parser, mask: int) -> Program ! Errors {
+    var code = List[Inst]()
+    let end = emit(mut code, ACCEPT, 0, 0, 0)
+    var todo = List[Task]()
+    task(mut todo, 0, p.frames[0].alt, end, 0, 0, 0)
+    var result = end
+    var steps = 0
+    while todo.len > 0 {
+        // Expanded intervals can be much larger than their source. Cap both
+        // program size and work, including nested repetitions of empty atoms.
+        if code.len > 65536 { return instruction_limit }
+        if steps >= 1048576 { return compile_limit }
+        if cancelled(mask, steps) { return interrupted }
+        steps += 1
+        let t = (mut todo).pop() else { return invalid }
+        if t.kind == 1 {
+            task(mut todo, 0, t.node, result, 0, 0, 0)
+        } else if t.kind == 2 {
+            task(mut todo, 3, t.node, result, 0, 0, 0)
+            task(mut todo, 0, t.node, t.next, 0, 0, 0)
+        } else if t.kind == 3 {
+            result = emit(mut code, SPLIT, t.next, result, 0)
+        } else if t.kind == 4 {
+            result = emit(mut code, SAVE, result, 0, t.aux)
+        } else if t.kind == 5 {
+            code[t.aux].x = result
+            result = t.aux
+            task(mut todo, 6, t.node, result, 0, t.lower, 0)
+        } else if t.kind == 6 {
+            result = t.next
+            if t.optional > 0 {
+                task(mut todo, 7, t.node, t.next, 0, t.lower, t.optional - 1)
+                task(mut todo, 0, t.node, t.next, 0, 0, 0)
+            } else if t.lower > 0 {
+                task(mut todo, 8, t.node, 0, 0, t.lower - 1, 0)
+                task(mut todo, 0, t.node, t.next, 0, 0, 0)
+            }
+        } else if t.kind == 7 {
+            result = emit(mut code, SPLIT, result, t.next, 0)
+            task(mut todo, 6, t.node, result, 0, t.lower, t.optional)
+        } else if t.kind == 8 {
+            task(mut todo, 6, t.node, result, 0, t.lower, 0)
+        } else {
+            let n = copy p.nodes[t.node]
+            if n.op == EMPTY {
+                result = t.next
+            } else if n.op == CAT {
+                task(mut todo, 1, n.a, 0, 0, 0, 0)
+                task(mut todo, 0, n.b, t.next, 0, 0, 0)
+            } else if n.op == ALT {
+                task(mut todo, 2, n.b, t.next, 0, 0, 0)
+                task(mut todo, 0, n.a, t.next, 0, 0, 0)
+            } else if n.op == GROUP {
+                let close = emit(mut code, SAVE, t.next, 0, 2 * n.arg + 1)
+                task(mut todo, 4, 0, 0, 2 * n.arg, 0, 0)
+                task(mut todo, 0, n.a, close, 0, 0, 0)
+            } else if n.op == REPEAT {
+                if n.upper < 0 {
+                    let split = emit(mut code, SPLIT, 0, t.next, 0)
+                    task(mut todo, 5, n.a, 0, split, n.lower, 0)
+                    task(mut todo, 0, n.a, split, 0, 0, 0)
+                } else {
+                    task(mut todo, 6, n.a, t.next, 0, n.lower, n.upper - n.lower)
+                }
+            } else {
+                result = emit(mut code, n.op, t.next, 0, n.arg)
+            }
+        }
+    }
+    if code.len > 65536 { return instruction_limit }
+    Program { code: code, classes: p.classes, start: result, groups: p.groups }
+}

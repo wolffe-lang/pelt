@@ -1,0 +1,222 @@
+//! The search frontier follows scent's C byte VM at
+//! bc3be25a1a400cc0a384c500c5b413bd918d3007: at one offset, the earliest
+//! origin reaching an instruction dominates all later origins. Only the
+//! shell's single pattern is needed, and matching may cross line feeds.
+
+struct Live {
+    pc: int,
+    origin: int,
+}
+
+struct Scan {
+    live: List[Live],
+    marks: List[int],
+    todo: List[int],
+    mask: int,
+    turns: int,
+}
+
+fn consumes(re: Program, inst: Inst, b: int) -> bool {
+    if inst.op == ANY { return b != 0 }
+    if inst.op == CLASS { return b != 0 && re.classes[inst.arg + b] }
+    inst.op == CHAR && b == inst.arg
+}
+
+fn assertion(op: int, offset: int, end: int) -> bool {
+    if op == BOL then offset == 0 else offset == end
+}
+
+fn closure(
+    re: Program,
+    mut s: Scan,
+    pc: int,
+    origin: int,
+    at: int,
+    end: int,
+    out: int,
+) -> int ! Errors {
+    var count = out
+    (mut s.todo).push(pc)
+    while s.todo.len > 0 {
+        if cancelled(s.mask, s.turns) { return interrupted }
+        s.turns += 1
+        let k = (mut s.todo).pop() else { break }
+        if s.marks[k] == at { continue }
+        s.marks[k] = at
+        let op = copy re.code[k]
+        if op.op == SPLIT {
+            (mut s.todo).push(op.y)
+            (mut s.todo).push(op.x)
+        } else if op.op == SAVE {
+            (mut s.todo).push(op.x)
+        } else if op.op == BOL || op.op == EOL {
+            if assertion(op.op, at, end) { (mut s.todo).push(op.x) }
+        } else {
+            s.live[count] = Live { pc: k, origin: origin }
+            count += 1
+        }
+    }
+    count
+}
+
+fn whole(re: Program, bytes: List[byte], mask: int) -> (int, int) ! Errors {
+    let width = re.code.len
+    var s = Scan { live: List[Live](), marks: List[int](), todo: List[int](), mask: mask, turns: 0 }
+    var i = 0
+    while i < width {
+        (mut s.marks).push(-1)
+        (mut s.live).push(Live { pc: 0, origin: 0 })
+        (mut s.live).push(Live { pc: 0, origin: 0 })
+        i += 1
+    }
+    var at = 0
+    var from = 0
+    var count = 0
+    var best = -1
+    var end = -1
+    while at <= bytes.len {
+        if cancelled(mask, at) { return interrupted }
+        if best < 0 {
+            let closed = closure(re, mut s, re.start, at, at, bytes.len, from + count)?
+            count = closed - from
+        }
+        i = 0
+        while i < count {
+            let hit = copy s.live[from + i]
+            if re.code[hit.pc].op == ACCEPT {
+                if best < 0 || hit.origin <= best {
+                    best = hit.origin
+                    end = at
+                }
+            }
+            i += 1
+        }
+        if at == bytes.len { break }
+        let to = width - from
+        var next = to
+        i = 0
+        while i < count {
+            let old = copy s.live[from + i]
+            let op = copy re.code[old.pc]
+            if best < 0 || old.origin <= best {
+                if consumes(re, op, bytes[at] as int) {
+                    next = closure(re, mut s, op.x, old.origin, at + 1, bytes.len, next)?
+                }
+            }
+            i += 1
+        }
+        count = next - to
+        if best >= 0 && count == 0 { break }
+        from = to
+        at += 1
+    }
+    (best, end)
+}
+
+struct Path {
+    pc: int,
+    at: int,
+    edge: int,
+}
+
+fn first_seen(mut seen: List[int], bit: int) -> bool {
+    let word = bit / 63
+    let mask = 1 << bit % 63
+    if seen[word] & mask != 0 { return false }
+    seen[word] = seen[word] | mask
+    true
+}
+
+/// At a fixed longest span, no admissible edge depends on capture history
+/// (there are no backreferences). Visit each (instruction, offset) once.
+/// The first accepting path uses the compiled branch order; SAVE is applied
+/// only to that path, so a discarded alternative cannot leak any registers.
+fn recover(
+    re: Program,
+    bytes: List[byte],
+    start: int,
+    end: int,
+    mut offsets: List[int],
+    mask: int,
+) -> bool ! Errors {
+    let width = re.code.len
+    // Bound scratch space before multiplying inputs. 2^25 vertices take
+    // about 4 MiB of bit storage; the active path also has a separate cap.
+    if end - start + 1 > 33554432 / width { return capture_grid_limit }
+    let words = ((end - start + 1) * width + 62) / 63
+    var seen = List[int]()
+    while seen.len < words {
+        if cancelled(mask, seen.len) { return interrupted }
+        (mut seen).push(0)
+    }
+    var path = List[Path]()
+    (mut path).push(Path { pc: re.start, at: start, edge: 0 })
+    let _new = first_seen(mut seen, re.start)
+    var turns = 0
+    while path.len > 0 {
+        if cancelled(mask, turns) { return interrupted }
+        turns += 1
+        let top = path.len - 1
+        let last = copy path[top]
+        let inst = copy re.code[last.pc]
+        if inst.op == ACCEPT && last.at == end {
+            for frame in path {
+                let tag = copy re.code[frame.pc]
+                if tag.op == SAVE { offsets[tag.arg] = frame.at }
+            }
+            return true
+        }
+        var pc = -1
+        var at = last.at
+        if last.edge == 0 {
+            path[top].edge = 1
+            if inst.op == SPLIT || inst.op == SAVE {
+                pc = inst.x
+            } else if inst.op == BOL || inst.op == EOL {
+                if assertion(inst.op, at, bytes.len) { pc = inst.x }
+            } else if at < end {
+                if consumes(re, inst, bytes[at] as int) {
+                    pc = inst.x
+                    at += 1
+                }
+            }
+        } else if inst.op == SPLIT && last.edge == 1 {
+            path[top].edge = 2
+            pc = inst.y
+        } else {
+            let _old = (mut path).pop() else { return invalid }
+        }
+        if pc >= 0 {
+            if first_seen(mut seen, (at - start) * width + pc) {
+                if path.len >= 524288 { return capture_path_limit }
+                (mut path).push(Path { pc: pc, at: at, edge: 0 })
+            }
+        }
+    }
+    // The whole-span search and this graph walk accept the same language.
+    invalid
+}
+
+/// Interleaved byte offsets for the whole match and every group. An empty
+/// list means no match. A nonparticipating group has two negative offsets.
+pub fn captures(marked: str, text: str) -> List[int] ! Errors {
+    captures_interruptible(marked, text, 0)?
+}
+
+/// Like captures, polling a nonzero mask only for the caller's untrapped
+/// terminal interrupt. The caller maps `interrupted` to its normal unwind.
+pub fn captures_interruptible(marked: str, text: str, mask: int) -> List[int] ! Errors {
+    let p = parse(marked, mask)?
+    let re = compile(take p, mask)?
+    let bytes = text.bytes()
+    let (start, end) = whole(re, bytes, mask)?
+    var offsets = List[int]()
+    if start < 0 { return offsets }
+    (mut offsets).push(start)
+    (mut offsets).push(end)
+    while offsets.len < 2 * (1 + re.groups) { (mut offsets).push(-1) }
+    if re.groups > 0 {
+        let _ok = recover(re, bytes, start, end, mut offsets, mask)?
+    }
+    offsets
+}
