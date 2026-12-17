@@ -2938,7 +2938,7 @@ fn find_readable_in_path(sh: Sh, name: str) -> str {
 /// has no array representation. In particular, do not leak element zero
 /// or an earlier scalar value when the same name is promoted.
 fn environment_scalar(sh: Sh, k: str) -> bool {
-    sh.indexed.len == 0 || indexed_find(sh, k) < 0
+    sh.indexed.len == 0 || indexed_find(sh, k) < 0 || has_var(sh, k)
 }
 
 /// Whether a child is handed variable `k`: exported, and set (XCU
