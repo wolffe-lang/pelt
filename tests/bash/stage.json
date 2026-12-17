@@ -4166,6 +4166,24 @@
         "path": "expected/array-list-fields.json",
         "sha256": "7b1f8b7251a2cf3b4d9d6cffef29453d5e964457706cf9172129c516a64fd5b5"
       }
+    },
+    {
+      "id": "array-list-writes",
+      "invocation": "script",
+      "role": "feature",
+      "feature": "array.declare-a",
+      "argv": [],
+      "source": {
+        "path": "cases/array-list-writes.sh",
+        "sha256": "2d9905aa0e14fbff88c8c30521299527c57fae2776bc4ccf84b55c1b97e9903e"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "presence",
+      "expectation": {
+        "path": "expected/array-list-writes.json",
+        "sha256": "c7d970ab1e7cd4c19309501586ebe1b14eb5580cb7a7e81425a22cdd68536e63"
+      }
     }
   ]
 }
