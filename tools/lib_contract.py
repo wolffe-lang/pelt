@@ -52,6 +52,7 @@ REQUIRED = [
     "array.indexed-slice",
     "array.indexed-unset",
     "array.indexed-nounset",
+    "array.indexed-readonly",
     "conditional.scalar-arithmetic",
 ]
 

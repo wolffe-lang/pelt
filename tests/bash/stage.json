@@ -1707,6 +1707,42 @@
         "path": "expected/array-declare-reuse.json",
         "sha256": "65b08b27e096491d5a706ea12ced9edbc63c218ef1fc76d5bb5c82c3e9172d38"
       }
+    },
+    {
+      "id": "array-readonly",
+      "invocation": "script",
+      "role": "feature",
+      "feature": "array.indexed-readonly",
+      "argv": [],
+      "source": {
+        "path": "cases/array-readonly.sh",
+        "sha256": "4e613dcc07c755ba5e05b508947352d668ba384fa678e614df048968f0f8b8f4"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "presence",
+      "expectation": {
+        "path": "expected/array-readonly.json",
+        "sha256": "336cb20508d3dcb10ca57ce9f4c50c6061fd130df9b44c3ddaa70f9b55921c76"
+      }
+    },
+    {
+      "id": "array-readonly-unset",
+      "invocation": "script",
+      "role": "feature",
+      "feature": "array.indexed-readonly",
+      "argv": [],
+      "source": {
+        "path": "cases/array-readonly-unset.sh",
+        "sha256": "77a8ff4ed7cb3bb791b626e05e2a82df810d931f17767ba07874b1ed43865a8b"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "presence",
+      "expectation": {
+        "path": "expected/array-readonly-unset.json",
+        "sha256": "44953d2ab1ec6f8d1d50d08c7bd61941788d0890755eab2863f3648bc2d13366"
+      }
     }
   ]
 }

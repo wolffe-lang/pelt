@@ -64,6 +64,7 @@ The manifest holds exactly these entries, once each. A change that adds, removes
 | `array.indexed-slice` | Slice sparse indexed values by key and count or take a substring of one element | implemented |
 | `array.indexed-unset` | Remove an indexed element, clear its siblings or unset the binding | implemented |
 | `array.indexed-nounset` | Distinguish missing from empty indexed elements under nounset and guard expansions | implemented |
+| `array.indexed-readonly` | Protect all members of indexed arrays with readonly -a or declare -ar | planned |
 | `array.associative` | Associative arrays with string keys, no empty key, kind errors, scope | planned |
 | `array.subscript-arith` | Arithmetic inside subscripts and slice offsets: side effects, radix, errors | planned |
 | `array.compound-list` | Compound assignment lists, explicit indices and keys, alternating key and value lists | planned |

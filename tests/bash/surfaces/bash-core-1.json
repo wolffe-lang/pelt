@@ -493,6 +493,17 @@
       ]
     },
     {
+      "id": "array.indexed-readonly",
+      "family": "array",
+      "summary": "Protect all members of indexed arrays with readonly -a or declare -ar",
+      "status": "planned",
+      "rows": [
+        "array-readonly",
+        "array-readonly-unset"
+      ],
+      "evidence": []
+    },
+    {
       "id": "array.associative",
       "family": "array",
       "summary": "Associative arrays with string keys, no empty key, kind errors, scope",
