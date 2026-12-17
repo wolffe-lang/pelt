@@ -369,12 +369,23 @@ fn parse_const(s: str) -> int ! {parse} {
 }
 
 /// Bash's radix-qualified constants. The ordinary C-style parser stays
-/// shared with POSIX arithmetic and numeric arguments to builtins.
+/// shared with POSIX arithmetic and numeric arguments to builtins. It
+/// goes first in Bash mode too: a `#` is never one of its digits, so the
+/// radix form is looked for only in a value it refuses, not on every
+/// read (pelt#295).
 fn arith_const(raw: str, bash: bool) -> int ! {parse} {
     if !bash { return parse_const(raw) }
+    let plain = parse_const(raw) else |_| {
+        return arith_radix(raw)
+    }
+    plain
+}
+
+/// `BASE#DIGITS`, after the C-style parser refused the value.
+fn arith_radix(raw: str) -> int ! {parse} {
     let t = raw.trim()
     let separator = t.find("#") else -1
-    if separator < 0 { return parse_const(t) }
+    if separator < 0 { return parse }
     let signed = ch(t, 0) == '-' || ch(t, 0) == '+'
     let start = if signed then 1 else 0
     if separator <= start || separator + 1 == t.len { return parse }
