@@ -405,6 +405,49 @@ fn indexed_guard(
     if sh.flow == F_NONE { emit_val(mut o, replacement, dq) }
 }
 
+/// The colon tests the expansion for nullness. Several members carry
+/// field boundaries even when all are empty, except when a quoted star
+/// joins them without a separator. Do not materialize a joined string.
+fn indexed_list_nonempty(sh: Sh, name: str, count: int, joined: bool) -> bool {
+    if count > 1 && !(joined && ifs(sh).len == 0) { return true }
+    if value_of(sh, name).len > 0 { return true }
+    let n = indexed_find(sh, name)
+    if n >= 0 {
+        for slot in sh.indexed[n].slots {
+            if slot.value.len > 0 { return true }
+        }
+    }
+    false
+}
+
+/// Expand only the chosen word, preserving its own quote and split
+/// markers. In particular, the inner quoted list in ${a[@]+"${a[@]}"}
+/// has one field per member even though the outer guard is unquoted.
+fn indexed_list_guard(
+    mut sh: Sh,
+    name: str,
+    star: bool,
+    suffix: str,
+    dq: bool,
+    ns: bool,
+    mut o: Buf,
+) {
+    let colon = ch(suffix, 0) == ':'
+    let at = if colon then 1 else 0
+    let alternate = ch(suffix, at) == '+'
+    let count = indexed_count(sh, name)
+    let usable = count > 0 && (!colon || indexed_list_nonempty(sh, name, count, star && dq))
+    if alternate == usable {
+        word_in(mut sh, suffix[at + 1..suffix.len], dq, ns, mut o)
+    } else if !alternate {
+        indexed_fields(sh, name, star, false, 0, -1, dq, ns, mut o)
+    } else if dq && !star && count == 0 {
+        // Suppress the empty field that a double-quoted empty word would
+        // otherwise introduce. A single empty member is not an empty list.
+        putb(mut o, AT0)
+    }
+}
+
 fn indexed_expand(
     mut sh: Sh,
     name: str,
@@ -426,6 +469,10 @@ fn indexed_expand(
     let test = ch(suffix, if colon then 1 else 0)
     let guard = test == '-' || test == '+' || test == '?' || test == '='
     let slice = colon && !guard
+    if (raw == "@" || raw == "*") && (test == '+' || test == '-') {
+        indexed_list_guard(mut sh, name, raw == "*", suffix, dq, ns, mut o)
+        return
+    }
     if suffix.len > 0 && !slice && (!guard || raw == "@" || raw == "*") {
         fatal(mut sh, "{name}: invalid indexed expansion", 1)
         return

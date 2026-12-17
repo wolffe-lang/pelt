@@ -522,7 +522,7 @@
       "id": "array.indexed-list-guards",
       "family": "array",
       "summary": "Use alternate and default words for indexed @ and * lists",
-      "status": "planned",
+      "status": "implemented",
       "rows": [
         "array-whole-guard",
         "array-guard-at-words",
@@ -537,7 +537,20 @@
         "array-guard-lifecycle",
         "array-guard-version"
       ],
-      "evidence": []
+      "evidence": [
+        "array-whole-guard",
+        "array-guard-at-words",
+        "array-guard-star-words",
+        "array-guard-at-default",
+        "array-guard-star-default",
+        "array-guard-at-alternate",
+        "array-guard-star-alternate",
+        "array-guard-splitting",
+        "array-guard-embedded",
+        "array-guard-lazy",
+        "array-guard-lifecycle",
+        "array-guard-version"
+      ]
     },
     {
       "id": "array.associative",

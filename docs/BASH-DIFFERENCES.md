@@ -28,6 +28,7 @@ The keys are `3 8 9`. There are three members, including the empty string at ind
 - `$a` reads index zero, not the first populated index. Assigning to `a[3]` preserves a previous scalar at zero. `a[i]+=word` appends text to one member, while `a+=(word)` adds a member after the highest index.
 - Subscripts use arithmetic. `-1` refers to the highest index. In `"${a[@]:4:2}"`, the offset is a key and the length counts members: the example yields the values at 8 and 9. `"${a[3]:1:2}"` instead takes a substring of one value.
 - `unset 'a[3]'` removes one member. The quotes prevent filename expansion. `unset a` removes the whole binding. With `set -u`, a missing element is an error when read directly. Use `"${a[3]-fallback}"` for a missing element or `"${a[3]:-fallback}"` for a missing or empty one.
+- Under `set -u`, macOS Bash 3.2 fails on `"${a[@]}"` when the array is empty. For portable scripts, use `${a[@]+"${a[@]}"}` to pass its members as separate arguments.
 - `declare -a` and `local -a` can introduce a function-local array. `declare -p a` prints a reusable declaration. `readonly -a` protects the whole binding. `export a` marks the array but does not pass its members to a new program.
 - `read -r -a fields < input` splits one line using `IFS`. `mapfile lines < input` and `readarray lines < input` keep the line endings. Add `-t` to remove the terminating newline from each line. Without a name both commands use `MAPFILE`.
 
