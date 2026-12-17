@@ -12,6 +12,10 @@ class Refused(ValueError):
     """The prerequisites or recording contract were not satisfied."""
 
 
+class CleanedDescendants(Refused):
+    """The case exited before its descendants; cleanup has completed."""
+
+
 def verify_identity(pin, observed):
     for name in ("package", "version", "package_sha256", "executable_sha256"):
         if not pin.get(name) or observed.get(name) != pin[name]:
@@ -126,7 +130,7 @@ def execute(argv, stdin, directory, env, timeout, effects, *, reap_tree=False):
                         raise Refused("case descendants were not reaped")
                     time.sleep(0.01)
                 if leaked and not timed_out:
-                    raise Refused("case left descendants after exit")
+                    raise CleanedDescendants("case left descendants after exit")
         out.seek(0)
         err.seek(0)
         stdout, stderr = read_bounded(out), read_bounded(err)
