@@ -640,7 +640,7 @@ fn bi_unset(mut sh: Sh, args: List[str]) -> int {
             // read from the frames: it cannot be unset (Bash 5.3, recorded)
             diag(mut sh, "unset: BASH_SOURCE: cannot unset")
             status = 1
-        } else if bash_core_1(sh.mode) && (n.contains("[") || indexed_find(sh, n) >= 0) {
+        } else if bash_core_1(sh.mode) && (n.contains("[") || indexed_find(sh.ext, n) >= 0) {
             if indexed_unset(mut sh, n) != 0 { status = 1 }
             if sh.flow != F_NONE { return sh.status }
         } else if !unset_var(mut sh, n) {
@@ -1316,7 +1316,7 @@ fn local_push(mut sh: Sh, name: str) {
     (mut sh.lvals).push(value_of(sh, name))
     (mut sh.lset).push(has_var(sh, name))
     (mut sh.lexp).push(is_exported(sh, name))
-    if sh.indexed.len > 0 { indexed_local_push(mut sh, name) }
+    if indexed_bindings(sh.ext) > 0 { indexed_local_push(mut sh, name) }
 }
 
 /// A bare declaration shadows an outer value, not a binding already
@@ -1351,7 +1351,7 @@ fn bi_local(mut sh: Sh, args: List[str]) -> int {
             diag(mut sh, "local: {name}: not a valid name")
             return 2
         }
-        if bash_core_1(sh.mode) && is_ronly(sh, name) && indexed_find(sh, name) >= 0 {
+        if bash_core_1(sh.mode) && is_ronly(sh, name) && indexed_find(sh.ext, name) >= 0 {
             diag(mut sh, "local: {name}: is read-only")
             return 1
         }

@@ -1528,8 +1528,7 @@ fn run_fast(sh: Sh, a: Ast, n: int, nowait: bool, bg: bool) -> Fast {
         random_state: sh.random_state,
         ast: local_ast,
         vals: copy sh.vals,
-        indexed: List[Indexed](),
-        index_undo: List[IndexedUndo](),
+        ext: Ext.Absent,
         exported: Map[str, bool](),
         ronly: Map[str, bool](),
         funcs: Map[str, int](),
@@ -2588,7 +2587,7 @@ fn run_assign_only(mut sh: Sh, n: int, na: int) -> int {
                 sh.status = 1
                 return 1
             }
-            let code = if bash_core_1(sh.mode) && indexed_find(sh, name) >= 0 then 1 else 2
+            let code = if bash_core_1(sh.mode) && indexed_find(sh.ext, name) >= 0 then 1 else 2
             fatal(mut sh, "{name}: is read-only", code)
             return code
         }
@@ -2834,7 +2833,7 @@ fn pop_locals(mut sh: Sh) {
         let was = (mut sh.lset).pop() else false
         let exp = (mut sh.lexp).pop() else false
         rdel(mut sh, name)
-        if sh.indexed.len > 0 { indexed_local_pop(mut sh, name, sh.lnames.len + 1) }
+        if indexed_bindings(sh.ext) > 0 { indexed_local_pop(mut sh, name, sh.lnames.len + 1) }
         if was {
             vset(mut sh, name, v)
             if exp {
@@ -2844,7 +2843,7 @@ fn pop_locals(mut sh: Sh) {
             }
         } else {
             vdel(mut sh, name)
-            if exp && indexed_find(sh, name) >= 0 {
+            if exp && indexed_find(sh.ext, name) >= 0 {
                 xset(mut sh, name, true)
             } else {
                 xdel(mut sh, name)
@@ -3024,7 +3023,7 @@ fn find_readable_in_path(sh: Sh, name: str) -> str {
 /// has no array representation. In particular, do not leak element zero
 /// or an earlier scalar value when the same name is promoted.
 fn environment_scalar(sh: Sh, k: str) -> bool {
-    sh.indexed.len == 0 || indexed_find(sh, k) < 0
+    indexed_find(sh.ext, k) < 0
 }
 
 /// Whether a child is handed variable `k`: exported, and set (XCU

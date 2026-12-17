@@ -37,39 +37,111 @@ fn source_bind(mut sh: Sh) -> int {
         (mut slots).push(IndexedSlot { key: k, value: view[k] })
         k += 1
     }
-    (mut sh.indexed).push(Indexed {
+    var l = match sh.ext {
+        Absent => ext_new(),
+        Present(l) => l,
+    }
+    (mut l[0].indexed).push(Indexed {
         name: "BASH_SOURCE",
         hidden_at: 0,
         assigned: true,
         slots: slots,
     })
-    sh.indexed.len - 1
+    let at = l[0].indexed.len - 1
+    sh.ext = Ext.Present(l)
+    at
 }
 
 /// Take away what `source_bind` bound at `at`.
 fn source_unbind(mut sh: Sh, at: int) {
     let _v = (mut sh.vals).remove("BASH_SOURCE") else ""
-    if at == sh.indexed.len - 1 {
-        let _b = (mut sh.indexed).pop() else Indexed {
+    var l = match sh.ext {
+        Absent => ext_new(),
+        Present(l) => l,
+    }
+    if at == l[0].indexed.len - 1 {
+        let _b = (mut l[0].indexed).pop() else Indexed {
             name: "",
             hidden_at: 0,
             assigned: false,
             slots: List[IndexedSlot](),
         }
-    } else if at < sh.indexed.len {
+    } else if at < l[0].indexed.len {
         // a subscript bound something after it: leave a nameless entry
-        sh.indexed[at].name = ""
+        l[0].indexed[at].name = ""
+    }
+    sh.ext = Ext.Present(l)
+}
+
+fn indexed_find(e: Ext, name: str) -> int {
+    match e {
+        Absent => -1,
+        Present(l) => indexed_find_in(l[0].indexed, name),
     }
 }
 
-fn indexed_find(sh: Sh, name: str) -> int {
+fn indexed_find_in(xs: List[Indexed], name: str) -> int {
     if name.len == 0 { return -1 }
-    var i = sh.indexed.len - 1
+    var i = xs.len - 1
     while i >= 0 {
-        if sh.indexed[i].hidden_at == 0 && sh.indexed[i].name == name { return i }
+        if xs[i].hidden_at == 0 && xs[i].name == name { return i }
         i -= 1
     }
     -1
+}
+
+/// How many bindings there are, live or not.
+fn indexed_bindings(e: Ext) -> int {
+    match e {
+        Absent => 0,
+        Present(l) => l[0].indexed.len,
+    }
+}
+
+/// How many undo records the frames hold.
+fn indexed_undos(e: Ext) -> int {
+    match e {
+        Absent => 0,
+        Present(l) => l[0].index_undo.len,
+    }
+}
+
+/// Binding `n`'s members: how many, where `key` would go, and each one's
+/// key and value. A negative `n` names no binding and has no members.
+fn indexed_members(e: Ext, n: int) -> int {
+    if n < 0 { return 0 }
+    match e {
+        Absent => 0,
+        Present(l) => l[0].indexed[n].slots.len,
+    }
+}
+
+fn indexed_lower_at(e: Ext, n: int, key: int) -> int {
+    match e {
+        Absent => 0,
+        Present(l) => indexed_lower(l[0].indexed[n].slots, key),
+    }
+}
+
+fn indexed_key_at(e: Ext, n: int, i: int) -> int {
+    match e {
+        Absent => -1,
+        Present(l) => l[0].indexed[n].slots[i].key,
+    }
+}
+
+fn indexed_value_at(e: Ext, n: int, i: int) -> str {
+    match e {
+        Absent => "",
+        Present(l) => l[0].indexed[n].slots[i].value,
+    }
+}
+
+fn indexed_assigned(e: Ext, n: int) -> bool {
+    match e {
+        Absent => false,
+        Present(l) => l[0].indexed[n].assigned,
+    }
 }
 
 /// First key at least `key`. Even a very large index costs one slot.
@@ -85,24 +157,42 @@ fn indexed_lower(slots: List[IndexedSlot], key: int) -> int {
 
 fn indexed_get(sh: Sh, name: str, key: int) -> (str, bool) {
     if key == 0 { return (value_of(sh, name), has_var(sh, name)) }
-    let n = indexed_find(sh, name)
+    let n = indexed_find(sh.ext, name)
     if n < 0 { return ("", false) }
-    let i = indexed_lower(sh.indexed[n].slots, key)
-    if i >= sh.indexed[n].slots.len || sh.indexed[n].slots[i].key != key { return ("", false) }
-    (sh.indexed[n].slots[i].value, true)
+    let i = indexed_lower_at(sh.ext, n, key)
+    if i >= indexed_members(sh.ext, n) || indexed_key_at(sh.ext, n, i) != key { return ("", false) }
+    (indexed_value_at(sh.ext, n, i), true)
 }
 
 /// One undo per changed member per in-process subshell. A key of -1
 /// undoes a new binding; -2 restores the name of a removed one.
 fn indexed_jot(mut sh: Sh, n: int, key: int, present: bool, value: str) {
     if sh.fr_top < 0 { return }
-    var i = sh.index_undo.len - 1
-    while i >= 0 && sh.index_undo[i].frame == sh.fr_top {
-        if sh.index_undo[i].binding == n && sh.index_undo[i].key == key { return }
+    let top = sh.fr_top
+    var l = match sh.ext {
+        Absent => ext_new(),
+        Present(l) => l,
+    }
+    indexed_jot_in(mut l[0].index_undo, top, n, key, present, value)
+    sh.ext = Ext.Present(l)
+}
+
+fn indexed_jot_in(
+    mut undo: List[IndexedUndo],
+    top: int,
+    n: int,
+    key: int,
+    present: bool,
+    value: str,
+) {
+    if top < 0 { return }
+    var i = undo.len - 1
+    while i >= 0 && undo[i].frame == top {
+        if undo[i].binding == n && undo[i].key == key { return }
         i -= 1
     }
-    (mut sh.index_undo).push(IndexedUndo {
-        frame: sh.fr_top,
+    (mut undo).push(IndexedUndo {
+        frame: top,
         binding: n,
         key: key,
         present: present,
@@ -136,44 +226,69 @@ fn indexed_remove(mut slots: List[IndexedSlot], key: int) {
 }
 
 fn indexed_restore(mut sh: Sh) {
-    while sh.index_undo.len > 0 {
-        if sh.index_undo[sh.index_undo.len - 1].frame != sh.fr_top { return }
-        let u = (mut sh.index_undo).pop() else { return }
+    let top = sh.fr_top
+    match sh.ext {
+        Absent => {
+            sh.ext = Ext.Absent
+        },
+        Present(l) => {
+            var m = l
+            indexed_restore_in(mut m[0], top)
+            sh.ext = Ext.Present(m)
+        },
+    }
+}
+
+fn indexed_restore_in(mut x: ShExt, top: int) {
+    while x.index_undo.len > 0 {
+        if x.index_undo[x.index_undo.len - 1].frame != top { return }
+        let u = (mut x.index_undo).pop() else { return }
         if u.key == -4 {
-            sh.indexed[u.binding].assigned = false
+            x.indexed[u.binding].assigned = false
         } else if u.key == -3 {
-            sh.indexed[u.binding].hidden_at = 0
+            x.indexed[u.binding].hidden_at = 0
         } else if u.key == -2 {
-            sh.indexed[u.binding].name = u.value
+            x.indexed[u.binding].name = u.value
         } else if u.key == -1 {
-            let _last = (mut sh.indexed).pop() else { return }
+            let _last = (mut x.indexed).pop() else { return }
         } else if u.present {
-            indexed_put(mut sh.indexed[u.binding].slots, u.key, u.value)
+            indexed_put(mut x.indexed[u.binding].slots, u.key, u.value)
         } else {
-            indexed_remove(mut sh.indexed[u.binding].slots, u.key)
+            indexed_remove(mut x.indexed[u.binding].slots, u.key)
         }
     }
 }
 
 fn indexed_bind(mut sh: Sh, name: str) -> int {
-    let n = indexed_find(sh, name)
+    let n = indexed_find(sh.ext, name)
     if n >= 0 { return n }
+    let assigned = has_var(sh, name)
+    let top = sh.fr_top
+    var l = match sh.ext {
+        Absent => ext_new(),
+        Present(l) => l,
+    }
+    let at = indexed_bind_in(mut l[0], name, assigned, top)
+    sh.ext = Ext.Present(l)
+    at
+}
+
+fn indexed_bind_in(mut x: ShExt, name: str, assigned: bool, top: int) -> int {
     // Recycle a cleared vector only when no frame could need it back.
-    if sh.fr_top < 0 {
+    if top < 0 {
         var i = 0
-        while i < sh.indexed.len {
-            if sh.indexed[i].name.len == 0 {
-                sh.indexed[i].name = name
-                sh.indexed[i].assigned = has_var(sh, name)
+        while i < x.indexed.len {
+            if x.indexed[i].name.len == 0 {
+                x.indexed[i].name = name
+                x.indexed[i].assigned = assigned
                 return i
             }
             i += 1
         }
     }
-    let next = sh.indexed.len
-    indexed_jot(mut sh, next, -1, false, "")
-    let assigned = has_var(sh, name)
-    (mut sh.indexed).push(Indexed {
+    let next = x.indexed.len
+    indexed_jot_in(mut x.index_undo, top, next, -1, false, "")
+    (mut x.indexed).push(Indexed {
         name: name,
         hidden_at: 0,
         assigned: assigned,
@@ -185,9 +300,15 @@ fn indexed_bind(mut sh: Sh, name: str) -> int {
 /// A bare declaration and an assigned empty list print differently.
 /// Only the first assignment can change this bit on a live binding.
 fn indexed_mark(mut sh: Sh, n: int) {
-    if sh.indexed[n].assigned { return }
-    indexed_jot(mut sh, n, -4, false, "")
-    sh.indexed[n].assigned = true
+    if indexed_assigned(sh.ext, n) { return }
+    let top = sh.fr_top
+    var l = match sh.ext {
+        Absent => ext_new(),
+        Present(l) => l,
+    }
+    indexed_jot_in(mut l[0].index_undo, top, n, -4, false, "")
+    l[0].indexed[n].assigned = true
+    sh.ext = Ext.Present(l)
 }
 
 fn indexed_set(mut sh: Sh, name: str, key: int, value: str) {
@@ -205,7 +326,12 @@ fn indexed_set(mut sh: Sh, name: str, key: int, value: str) {
         let (old, had) = indexed_get(sh, name, key)
         indexed_jot(mut sh, n, key, had, old)
     }
-    indexed_put(mut sh.indexed[n].slots, key, value)
+    var l = match sh.ext {
+        Absent => ext_new(),
+        Present(l) => l,
+    }
+    indexed_put(mut l[0].indexed[n].slots, key, value)
+    sh.ext = Ext.Present(l)
 }
 
 /// Skip quoted parts and nested expansions before looking for the end of
@@ -234,9 +360,10 @@ fn indexed_target(w: str) -> int {
 }
 
 fn indexed_max(sh: Sh, name: str) -> int {
-    let n = indexed_find(sh, name)
-    if n >= 0 && sh.indexed[n].slots.len > 0 {
-        return sh.indexed[n].slots[sh.indexed[n].slots.len - 1].key
+    let n = indexed_find(sh.ext, name)
+    let members = indexed_members(sh.ext, n)
+    if members > 0 {
+        return indexed_key_at(sh.ext, n, members - 1)
     }
     if has_var(sh, name) then 0 else -1
 }
@@ -294,7 +421,7 @@ fn indexed_rhs(mut sh: Sh, raw: str) -> str {
 fn indexed_assign(mut sh: Sh, w: str, end: int) {
     let start = w.find("[") else 0
     let name = w[0..start]
-    if name == "BASH_SOURCE" && !is_ronly(sh, name) && indexed_find(sh, name) < 0 {
+    if name == "BASH_SOURCE" && !is_ronly(sh, name) && indexed_find(sh.ext, name) < 0 {
         // read from the frames and never stored: no effect (Bash 5.3, recorded)
         return
     }
@@ -325,15 +452,15 @@ fn indexed_fields(
     ns: bool,
     mut o: Buf,
 ) {
-    let n = indexed_find(sh, name)
-    var limit = if n < 0 then 0 else sh.indexed[n].slots.len
+    let n = indexed_find(sh.ext, name)
+    var limit = indexed_members(sh.ext, n)
     var i = 0
     if offset == 0 && has_var(sh, name) {
         i = -1
     } else if offset < 0 {
         i = limit
     } else if n >= 0 {
-        i = indexed_lower(sh.indexed[n].slots, offset)
+        i = indexed_lower_at(sh.ext, n, offset)
     }
     let first = i
     // Offsets refer to keys, lengths to populated elements, including
@@ -356,9 +483,9 @@ fn indexed_fields(
         }
         var part = ""
         if keys {
-            part = if i < 0 then "0" else "{sh.indexed[n].slots[i].key}"
+            part = if i < 0 then "0" else "{indexed_key_at(sh.ext, n, i)}"
         } else {
-            part = if i < 0 then value_of(sh, name) else sh.indexed[n].slots[i].value
+            part = if i < 0 then value_of(sh, name) else indexed_value_at(sh.ext, n, i)
         }
         if dq {
             if part.len == 0 && !join { putb(mut o, EQ) }
@@ -376,9 +503,9 @@ fn indexed_fields(
 }
 
 fn indexed_count(sh: Sh, name: str) -> int {
-    let n = indexed_find(sh, name)
+    let n = indexed_find(sh.ext, name)
     var count = if has_var(sh, name) then 1 else 0
-    if n >= 0 { count += sh.indexed[n].slots.len }
+    count += indexed_members(sh.ext, n)
     count
 }
 
@@ -455,11 +582,11 @@ fn indexed_guard(
 fn indexed_list_nonempty(sh: Sh, name: str, count: int, joined: bool) -> bool {
     if count > 1 && !(joined && ifs(sh).len == 0) { return true }
     if value_of(sh, name).len > 0 { return true }
-    let n = indexed_find(sh, name)
-    if n >= 0 {
-        for slot in sh.indexed[n].slots {
-            if slot.value.len > 0 { return true }
-        }
+    let n = indexed_find(sh.ext, name)
+    var k = 0
+    while k < indexed_members(sh.ext, n) {
+        if indexed_value_at(sh.ext, n, k).len > 0 { return true }
+        k += 1
     }
     false
 }
@@ -509,7 +636,7 @@ fn indexed_expand(
         sh.flow = F_EXIT
         return
     }
-    if name == "BASH_SOURCE" && indexed_find(sh, name) < 0 && !has_var(sh, name) {
+    if name == "BASH_SOURCE" && indexed_find(sh.ext, name) < 0 && !has_var(sh, name) {
         let at = source_bind(mut sh)
         indexed_expand(mut sh, name, raw, suffix, op, dq, ns, mut o)
         source_unbind(mut sh, at)
@@ -534,7 +661,7 @@ fn indexed_expand(
         if slice {
             indexed_slice(mut sh, name, raw == "*", suffix[1..suffix.len], dq, ns, mut o)
         } else if op == '#' {
-            if sh.opt_u && indexed_find(sh, name) < 0 && !has_var(sh, name) {
+            if sh.opt_u && indexed_find(sh.ext, name) < 0 && !has_var(sh, name) {
                 unset_error(mut sh, name)
                 return
             }
@@ -593,17 +720,27 @@ fn indexed_list_at(a: Ast, n: int, position: int) -> int {
 fn indexed_clear(mut sh: Sh, name: str) {
     let n = indexed_bind(mut sh, name)
     indexed_mark(mut sh, n)
-    if sh.fr_top >= 0 {
+    let top = sh.fr_top
+    var l = match sh.ext {
+        Absent => ext_new(),
+        Present(l) => l,
+    }
+    indexed_clear_in(mut l[0], n, top)
+    sh.ext = Ext.Present(l)
+    vdel(mut sh, name)
+}
+
+fn indexed_clear_in(mut x: ShExt, n: int, top: int) {
+    if top >= 0 {
         var i = 0
-        while i < sh.indexed[n].slots.len {
-            let key = sh.indexed[n].slots[i].key
-            let value = sh.indexed[n].slots[i].value
-            indexed_jot(mut sh, n, key, true, value)
+        while i < x.indexed[n].slots.len {
+            let key = x.indexed[n].slots[i].key
+            let value = x.indexed[n].slots[i].value
+            indexed_jot_in(mut x.index_undo, top, n, key, true, value)
             i += 1
         }
     }
-    (mut sh.indexed[n].slots).clear()
-    vdel(mut sh, name)
+    (mut x.indexed[n].slots).clear()
 }
 
 /// Negative here is a sentinel for exhausted positive indices. A later
@@ -619,7 +756,7 @@ fn indexed_list(mut sh: Sh, name: str, node: int, append: bool, scoped: bool) {
         fatal(mut sh, "{name}: is read-only", 1)
         return
     }
-    if name == "BASH_SOURCE" && indexed_find(sh, name) < 0 {
+    if name == "BASH_SOURCE" && indexed_find(sh.ext, name) < 0 {
         // read from the frames and never stored: no effect (Bash 5.3, recorded)
         return
     }
@@ -676,23 +813,28 @@ fn indexed_unset(mut sh: Sh, target: str) -> int {
         return 1
     }
     if whole {
-        let n = indexed_find(sh, name)
+        let n = indexed_find(sh.ext, name)
         if n >= 0 {
             indexed_clear(mut sh, name)
             indexed_jot(mut sh, n, -2, true, name)
-            sh.indexed[n].name = ""
+            var l = match sh.ext {
+                Absent => ext_new(),
+                Present(l) => l,
+            }
+            l[0].indexed[n].name = ""
+            sh.ext = Ext.Present(l)
         }
         let _removed = unset_var(mut sh, name)
         return 0
     }
     let raw = target[start + 1..target.len - 1]
     if raw == "@" || raw == "*" {
-        if indexed_find(sh, name) >= 0 { indexed_clear(mut sh, name) }
+        if indexed_find(sh.ext, name) >= 0 { indexed_clear(mut sh, name) }
         return 0
     }
     let key = indexed_number(mut sh, name, raw, false)
     if key < 0 || sh.flow != F_NONE { return 1 }
-    let n = indexed_find(sh, name)
+    let n = indexed_find(sh.ext, name)
     if key == 0 {
         if n < 0 {
             let _removed = unset_var(mut sh, name)
@@ -704,7 +846,12 @@ fn indexed_unset(mut sh: Sh, target: str) -> int {
         let (old, had) = indexed_get(sh, name, key)
         if had {
             indexed_jot(mut sh, n, key, true, old)
-            indexed_remove(mut sh.indexed[n].slots, key)
+            var l = match sh.ext {
+                Absent => ext_new(),
+                Present(l) => l,
+            }
+            indexed_remove(mut l[0].indexed[n].slots, key)
+            sh.ext = Ext.Present(l)
         }
     }
     0
@@ -713,20 +860,39 @@ fn indexed_unset(mut sh: Sh, target: str) -> int {
 /// A function's local stack owns the shadow, not the value. Keep the
 /// outer vector in place, inaccessible until this particular local ends.
 fn indexed_local_push(mut sh: Sh, name: str) {
-    let outer = indexed_find(sh, name)
+    let outer = indexed_find(sh.ext, name)
     if outer < 0 { return }
     indexed_jot(mut sh, outer, -3, false, "")
-    sh.indexed[outer].hidden_at = sh.lnames.len
+    let depth = sh.lnames.len
+    var l = match sh.ext {
+        Absent => ext_new(),
+        Present(l) => l,
+    }
+    l[0].indexed[outer].hidden_at = depth
+    sh.ext = Ext.Present(l)
 }
 
 fn indexed_local_pop(mut sh: Sh, name: str, depth: int) {
-    if indexed_find(sh, name) >= 0 {
+    if indexed_find(sh.ext, name) >= 0 {
         let _removed = indexed_unset(mut sh, name)
     }
-    var i = sh.indexed.len - 1
+    match sh.ext {
+        Absent => {
+            sh.ext = Ext.Absent
+        },
+        Present(l) => {
+            var m = l
+            indexed_unhide_in(mut m[0].indexed, name, depth)
+            sh.ext = Ext.Present(m)
+        },
+    }
+}
+
+fn indexed_unhide_in(mut xs: List[Indexed], name: str, depth: int) {
+    var i = xs.len - 1
     while i >= 0 {
-        if sh.indexed[i].hidden_at == depth && sh.indexed[i].name == name {
-            sh.indexed[i].hidden_at = 0
+        if xs[i].hidden_at == depth && xs[i].name == name {
+            xs[i].hidden_at = 0
             return
         }
         i -= 1
@@ -867,7 +1033,7 @@ fn indexed_display(mut sh: Sh, args: List[str]) -> int {
     while i < args.len {
         let name = args[i]
         i += 1
-        if name == "BASH_SOURCE" && indexed_find(sh, name) < 0 && !has_var(sh, name) {
+        if name == "BASH_SOURCE" && indexed_find(sh.ext, name) < 0 && !has_var(sh, name) {
             let at = source_bind(mut sh)
             var shown = List[str]()
             (mut shown).push("-p")
@@ -876,7 +1042,7 @@ fn indexed_display(mut sh: Sh, args: List[str]) -> int {
             source_unbind(mut sh, at)
             continue
         }
-        let n = indexed_find(sh, name)
+        let n = indexed_find(sh.ext, name)
         if n < 0 {
             diag(mut sh, "declare: no indexed binding for {name}")
             status = 1
@@ -887,14 +1053,14 @@ fn indexed_display(mut sh: Sh, args: List[str]) -> int {
         let exported = if is_exported(sh, name) then "x" else ""
         put(mut out, "declare -{attrs}{exported} {name}")
         let zero = has_var(sh, name)
-        if sh.indexed[n].assigned || zero {
+        if indexed_assigned(sh.ext, n) || zero {
             put(mut out, "=(")
             if zero { put(mut out, "[0]={indexed_quote(value_of(sh, name))}") }
             var k = 0
-            while k < sh.indexed[n].slots.len {
+            while k < indexed_members(sh.ext, n) {
                 if k > 0 || zero { putc(mut out, ' ') }
-                let key = sh.indexed[n].slots[k].key
-                let quoted = indexed_quote(sh.indexed[n].slots[k].value)
+                let key = indexed_key_at(sh.ext, n, k)
+                let quoted = indexed_quote(indexed_value_at(sh.ext, n, k))
                 put(mut out, "[{key}]={quoted}")
                 k += 1
             }

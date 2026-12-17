@@ -93,6 +93,28 @@ fn bash_core_1(mode: ShellMode) -> bool {
     }
 }
 
+/// What only arrays use: built by the first indexed binding and never
+/// by a shadow, so a shell that has none carries one absent word and a
+/// command's shadow builds nothing for it (pelt#295).
+struct ShExt {
+    indexed: List[Indexed],
+    index_undo: List[IndexedUndo],
+}
+
+/// The extension, absent until first used. A function that changes it
+/// moves it out and stores it back on every path; the compiler's mem
+/// phase refuses a path that does not.
+enum Ext {
+    Absent,
+    Present(List[ShExt]),
+}
+
+fn ext_new() -> List[ShExt] {
+    var l = List[ShExt]()
+    (mut l).push(ShExt { indexed: List[Indexed](), index_undo: List[IndexedUndo]() })
+    l
+}
+
 struct Sh {
     mode: ShellMode,
     trace_mode: bool,
@@ -103,8 +125,7 @@ struct Sh {
     random_state: int,
     ast: Ast,
     vals: Map[str, str],
-    indexed: List[Indexed],
-    index_undo: List[IndexedUndo],
+    ext: Ext,
     exported: Map[str, bool],
     ronly: Map[str, bool],
     funcs: Map[str, int],
@@ -473,8 +494,7 @@ fn new_sh_in(name: str, mode: ShellMode) -> Sh {
         random_state: 0,
         ast: new_ast(),
         vals: Map[str, str](),
-        indexed: List[Indexed](),
-        index_undo: List[IndexedUndo](),
+        ext: Ext.Absent,
         exported: Map[str, bool](),
         ronly: Map[str, bool](),
         funcs: Map[str, int](),
@@ -856,7 +876,7 @@ fn frame_open(mut sh: Sh) {
 /// back, the stacks cut to where the frame began.
 fn frame_close(mut sh: Sh) {
     let b = sh.fr_top
-    if sh.index_undo.len > 0 { indexed_restore(mut sh) }
+    if indexed_undos(sh.ext) > 0 { indexed_restore(mut sh) }
     journal_back(mut sh, sh.istk[b + FR_JBASE])
     let sb = sh.istk[b + FR_SBASE]
     set_opts_bits(mut sh, sh.istk[b + FR_OPTS])
