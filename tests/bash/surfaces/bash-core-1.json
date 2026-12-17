@@ -710,14 +710,19 @@
       "id": "read.array",
       "family": "array",
       "summary": "read -a, including -r, -d and -u FD with -a",
-      "status": "planned",
+      "status": "implemented",
       "rows": [
         "array-read",
         "array-read-fd",
         "array-read-eof",
         "array-read-errors"
       ],
-      "evidence": []
+      "evidence": [
+        "array-read",
+        "array-read-fd",
+        "array-read-eof",
+        "array-read-errors"
+      ]
     },
     {
       "id": "mapfile.basic",

@@ -1369,6 +1369,10 @@ fn bi_local(mut sh: Sh, args: List[str]) -> int {
 /// variable that cannot be assigned (read-only, or not a name) fails
 /// the command with 2 there, the ones before it assigned (dash).
 fn bi_read(mut sh: Sh, args: List[str]) -> int {
+    var indexed = false
+    var name = ""
+    var source = 0
+    var selected_fd = false
     var raw = false
     var delim = 10
     var i = 0
@@ -1389,6 +1393,25 @@ fn bi_read(mut sh: Sh, args: List[str]) -> int {
                 k += 1
                 continue
             }
+            if bash_core_1(sh.mode) && (c == 'a' || c == 'u') {
+                var operand = a[k + 1..a.len]
+                if operand.len == 0 {
+                    if i + 1 >= args.len {
+                        diag(mut sh, "read: -{c} needs an argument")
+                        return 2
+                    }
+                    operand = args[i + 1]
+                    next = true
+                }
+                if c == 'a' {
+                    name = operand
+                    indexed = true
+                } else {
+                    source = to_int(operand) else -1
+                    selected_fd = true
+                }
+                break
+            }
             if c == 'd' {
                 var d = a[k + 1..a.len]
                 if d.len == 0 {
@@ -1407,6 +1430,13 @@ fn bi_read(mut sh: Sh, args: List[str]) -> int {
         }
         i += if next then 2 else 1
     }
+    if indexed {
+        return read_indexed(mut sh, name, source, delim, raw)
+    }
+    if selected_fd {
+        diag(mut sh, "read: -u requires -a")
+        return 2
+    }
     if i >= args.len {
         // POSIX names at least one variable; dash refuses none
         diag(mut sh, "read: a variable name is needed")
@@ -1418,7 +1448,7 @@ fn bi_read(mut sh: Sh, args: List[str]) -> int {
     // kept ~1,700 B a turn in the root)
     let fd = fd_get(sh, 0)
     let (how, enc) = copy region rr {
-        read_split(sh, delim, raw, args.len - i)
+        read_split(sh, fd, delim, raw, args.len - i)
     }
     if how != 0 && fd == 0 {
         sh.eof0 = true
@@ -1439,6 +1469,36 @@ fn bi_read(mut sh: Sh, args: List[str]) -> int {
     if how != 0 then 1 else 0
 }
 
+/// `read -a` assigns every split word to a separate index. Even at EOF
+/// an unterminated final line replaces the old members before returning 1.
+fn read_indexed(mut sh: Sh, name: str, source: int, delim: int, raw: bool) -> int {
+    let fd = fd_get(sh, source)
+    if fd < 0 {
+        diag(mut sh, "read: invalid input descriptor")
+        return 1
+    }
+    flush(mut sh)
+    let (how, enc) = copy region rr {
+        read_split(sh, fd, delim, raw, -1)
+    }
+    if how != 0 && fd == 0 { sh.eof0 = true }
+    if !is_name(name) || is_ronly(sh, name) {
+        diag(mut sh, "read: cannot assign to {name}")
+        return 1
+    }
+    indexed_clear(mut sh, name)
+    var at = 0
+    var key = 0
+    while at < enc.len {
+        let (value, next) = enc_take(enc, at)
+        indexed_set(mut sh, name, key, value)
+        if sh.flow != F_NONE { return sh.status }
+        key += 1
+        at = next
+    }
+    if how == 0 then 0 else 1
+}
+
 /// `read_split`'s answer for end of input before any byte.
 const R_EOF_EMPTY: int = 3
 
@@ -1447,11 +1507,10 @@ const R_EOF_EMPTY: int = 3
 /// unless `raw`), split for `n` variables: (0, the values) for a whole
 /// line, (1, the values) for one that end of input cut short, or
 /// (`R_EOF_EMPTY`, "") for end of input before any byte. The values are
-/// `n` pieces, each its length in decimal, a colon and its bytes
+/// `n` pieces (all fields for a negative `n`), each its length in decimal, a colon and its bytes
 /// (`enc_take`). Writes nothing to the state, so it runs inside a
 /// region.
-fn read_split(sh: Sh, delim: int, raw: bool, n: int) -> (int, str) {
-    let fd = fd_get(sh, 0)
+fn read_split(sh: Sh, fd: int, delim: int, raw: bool, n: int) -> (int, str) {
     let shut = fd < 0 || fd == 0 && sh.eof0
     var line = buf()
     var eof = false
@@ -1504,6 +1563,14 @@ fn read_split(sh: Sh, delim: int, raw: bool, n: int) -> (int, str) {
         k += 1
     }
     putb(mut m, RE)
+    if n < 0 {
+        // No final remainder or pathname expansion for an indexed target.
+        var out = buf()
+        for field in split_marked(ifs(sh), text(m)) {
+            enc_put(mut out, unmark(field))
+        }
+        return (if eof then 1 else 0, text(out))
+    }
     (if eof then 1 else 0, split_fields(sh, n, text(m)))
 }
 
