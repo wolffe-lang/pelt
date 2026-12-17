@@ -996,9 +996,11 @@ fn split_assign(a: str) -> (str, str, bool) {
     (a[0..end], a[eq + 1..a.len], append)
 }
 
-fn append_value(sh: Sh, name: str, tail: str, append: bool) -> str {
-    if append { return "{value_of(sh, name)}{tail}" }
-    tail
+/// `name+=tail`'s value: the variable's own value, read from the table
+/// alone (pelt#295), then `tail`. Called for `+=` only.
+fn append_value(vals: Map[str, str], name: str, tail: str) -> str {
+    let head = vals[name] else ""
+    "{head}{tail}"
 }
 
 /// A simple command (XCU 2.9.1). The common case runs inside
@@ -1781,7 +1783,7 @@ fn fast_shadow(sh: Sh, a: Ast, n: int, nowait: bool, bg: bool, mut t: Sh) -> Fas
             return slow()
         }
         let tail = expand_one(mut t, raw, X_TILDE | X_ASSIGN)
-        let v = append_value(t, name, tail, append)
+        let v = if append then append_value(t.vals, name, tail) else tail
         if t.bail || t.flow != F_NONE {
             return slow()
         }
@@ -2420,7 +2422,7 @@ fn run_fields(mut sh: Sh, n: int, na: int, fields: List[str], nowait: bool) -> i
         }
         let (name, raw, append) = split_assign(sh.ast.nodes[n].words[ai])
         let tail = assign_value(mut sh, raw)
-        let v = append_value(sh, name, tail, append)
+        let v = if append then append_value(sh.vals, name, tail) else tail
         if sh.flow != F_NONE {
             unassign(mut sh, names, had, old)
             return sh.status
@@ -2576,7 +2578,7 @@ fn run_assign_only(mut sh: Sh, n: int, na: int) -> int {
         }
         let (name, raw, append) = split_assign(sh.ast.nodes[n].words[ai])
         let tail = assign_value(mut sh, raw)
-        let v = append_value(sh, name, tail, append)
+        let v = if append then append_value(sh.vals, name, tail) else tail
         if sh.flow != F_NONE {
             return sh.status
         }
