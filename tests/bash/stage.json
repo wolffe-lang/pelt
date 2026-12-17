@@ -2125,6 +2125,24 @@
         "path": "expected/procsub-sigpipe.json",
         "sha256": "674594b8a3ce7e42779cd7636f9afcadd4bfe97210cdd5bc1f973b87a73cc1a8"
       }
+    },
+    {
+      "id": "procsub-mapfile",
+      "invocation": "script",
+      "role": "feature",
+      "feature": "procsub.mapfile",
+      "argv": [],
+      "source": {
+        "path": "cases/procsub-mapfile.sh",
+        "sha256": "f01c372c7f4719427e6d877573a41e110302c38031b95a2f96a6f5fd64c9a94f"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "bytes",
+      "expectation": {
+        "path": "expected/procsub-mapfile.json",
+        "sha256": "160d4384a46f1aa7e6764b1d57915ea90b838147f979ded88425265e6ab2cda1"
+      }
     }
   ]
 }

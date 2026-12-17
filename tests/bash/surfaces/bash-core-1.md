@@ -105,7 +105,7 @@ The manifest holds exactly these entries, once each. A change that adds, removes
 | `procsub.input` | <(list) | implemented |
 | `procsub.output` | >(list) | implemented |
 | `procsub.redirect` | < <(list) and the other redirect forms of the two | implemented |
-| `procsub.mapfile` | Process substitution feeding indexed mapfile; waits for arrays and mapfile | planned |
+| `procsub.mapfile` | Feed redirected process substitution into indexed mapfile, preserving empty lines | implemented |
 | `procsub.status` | Async process substitution identity, explicit wait, and early exit | implemented |
 
 ## Later surfaces

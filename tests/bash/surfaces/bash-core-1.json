@@ -994,12 +994,14 @@
     {
       "id": "procsub.mapfile",
       "family": "procsub",
-      "summary": "Process substitution feeding indexed mapfile; waits for arrays and mapfile",
-      "status": "planned",
+      "summary": "Feed redirected process substitution into indexed mapfile, preserving empty lines",
+      "status": "implemented",
       "rows": [
         "procsub-mapfile"
       ],
-      "evidence": []
+      "evidence": [
+        "procsub-mapfile"
+      ]
     }
   ],
   "later_surfaces": [
