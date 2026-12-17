@@ -724,7 +724,9 @@ fn indexed_declaration(mut sh: Sh, command: str, args: List[str], node: int) -> 
     }
     // Only a parser-attached list implies the indexed type. A scalar
     // expansion whose value resembles a list is never reparsed as one.
-    let inferred = node >= 0 && !protect && (command == "local" || command == "declare")
+    let inferred = node >= 0 &&
+        !protect &&
+        (command == "local" || command == "declare" && sh.fdepth > 0)
     if !array && !inferred || i >= args.len {
         diag(mut sh, "{command}: expected -a or a compound assignment")
         return 1
