@@ -88,7 +88,17 @@ struct Node {
     /// For a function's body in Bash mode, the file its definition was
     /// read from (`BASH_SOURCE`); empty when no file was being read.
     src: str,
+    /// Bash mode's syntax facts about the words (`NF_TARGET`,
+    /// `NF_BRACES`), decided once by the parser so that running the node
+    /// does not rescan them (pelt#295); 0 in every other mode.
+    flags: int,
 }
+
+/// A simple command's assignment word names an element (`a[i]=…`).
+const NF_TARGET: int = 1
+
+/// A word holds a brace list that brace expansion would expand.
+const NF_BRACES: int = 2
 
 struct Ast {
     nodes: List[Node],
@@ -129,6 +139,7 @@ fn add(mut a: Ast, kind: int, text: str, line: int) -> int {
         a.nodes[i].job_text = ""
         a.nodes[i].line = line
         a.nodes[i].src = ""
+        a.nodes[i].flags = 0
         (mut a.nodes[i].words).clear()
         (mut a.nodes[i].kids).clear()
         (mut a.nodes[i].ints).clear()
@@ -145,6 +156,7 @@ fn add(mut a: Ast, kind: int, text: str, line: int) -> int {
         redirs: List[int](),
         line: line,
         src: "",
+        flags: 0,
     })
     i
 }

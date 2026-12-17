@@ -456,7 +456,11 @@ fn run_for(mut sh: Sh, n: int) -> int {
                 at = z + 1
             }
         } else {
-            let got = expand_words(mut sh, copy sh.ast.nodes[n].words)
+            let got = expand_words(
+                mut sh,
+                copy sh.ast.nodes[n].words,
+                sh.ast.nodes[n].flags & NF_BRACES != 0,
+            )
             if sh.flow != F_NONE {
                 return sh.status
             }
@@ -1710,7 +1714,7 @@ fn fast_shadow(sh: Sh, a: Ast, n: int, nowait: bool, bg: bool, mut t: Sh) -> Fas
         }
         i += 1
     }
-    let fields = expand_command(mut t, rest)
+    let fields = expand_command(mut t, rest, a.nodes[n].flags & NF_BRACES != 0)
     if t.bail || t.flow != F_NONE {
         return slow()
     }
@@ -1755,8 +1759,9 @@ fn fast_shadow(sh: Sh, a: Ast, n: int, nowait: bool, bg: bool, mut t: Sh) -> Fas
     var values = List[str]()
     var ai = 0
     var kept = 0
+    let targets = a.nodes[n].flags & NF_TARGET != 0
     for a in assigns {
-        if bash_core_1(sh.mode) && indexed_target(a) >= 0 { return slow() }
+        if targets && indexed_target(a) >= 0 { return slow() }
         let (name, raw, append) = split_assign(a)
         if sh.seconds_on && name == "SECONDS" || sh.random_on && name == "RANDOM" {
             return slow()
@@ -2322,7 +2327,7 @@ fn run_slow(mut sh: Sh, n: int, nowait: bool) -> int {
         (mut rest).push(sh.ast.nodes[n].words[i])
         i += 1
     }
-    let fields = expand_command(mut sh, rest)
+    let fields = expand_command(mut sh, rest, sh.ast.nodes[n].flags & NF_BRACES != 0)
     if sh.flow != F_NONE {
         return sh.status
     }
@@ -2393,8 +2398,9 @@ fn run_fields(mut sh: Sh, n: int, na: int, fields: List[str], nowait: bool) -> i
     let many = na > 1
     var ai = 0
     while ai < na {
-        if bash_core_1(sh.mode) &&
-            (indexed_target(sh.ast.nodes[n].words[ai]) >= 0 || sh.ast.nodes[n].kids.len > 0) {
+        if sh.ast.nodes[n].flags & NF_TARGET != 0 &&
+            indexed_target(sh.ast.nodes[n].words[ai]) >= 0 ||
+            bash_core_1(sh.mode) && sh.ast.nodes[n].kids.len > 0 {
             unassign(mut sh, names, had, old)
             diag(mut sh, "an indexed assignment needs its own command")
             return 1
@@ -2535,8 +2541,10 @@ fn run_assign_only(mut sh: Sh, n: int, na: int) -> int {
     // the line is built only with the option on, so a loop of
     // assignments allocates nothing more for it
     var traced = ""
+    let indexed = sh.ast.nodes[n].flags & NF_TARGET != 0 ||
+        bash_core_1(sh.mode) && sh.ast.nodes[n].kids.len > 0
     while ai < na {
-        if bash_core_1(sh.mode) {
+        if indexed {
             let word = sh.ast.nodes[n].words[ai]
             let close = indexed_target(word)
             let list = indexed_list_at(sh.ast, n, ai)
@@ -2638,7 +2646,7 @@ fn pre_expand(sh: Sh, a: Ast, n: int, na: int) -> Pre {
         (mut rest).push(a.nodes[n].words[i])
         i += 1
     }
-    let fields = expand_command(mut t, rest)
+    let fields = expand_command(mut t, rest, a.nodes[n].flags & NF_BRACES != 0)
     pre_of(t, fields)
 }
 
@@ -2646,7 +2654,7 @@ fn pre_expand(sh: Sh, a: Ast, n: int, na: int) -> Pre {
 fn pre_words(sh: Sh, a: Ast, n: int) -> Pre {
     var t = shadow_read(sh)
     t.line = a.nodes[n].line
-    let fields = expand_words(mut t, copy a.nodes[n].words)
+    let fields = expand_words(mut t, copy a.nodes[n].words, a.nodes[n].flags & NF_BRACES != 0)
     pre_of(t, fields)
 }
 

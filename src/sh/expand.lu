@@ -1599,8 +1599,30 @@ fn brace_words(w: str, depth: int, mut words: List[str]) -> bool {
     true
 }
 
-fn expand_words(mut sh: Sh, words: List[str]) -> List[str] {
-    if bash_core_1(sh.mode) {
+/// Whether `brace_words` would expand anything in `w`: an unquoted `{`
+/// whose matching `}` closes a list with a comma at its own depth. The
+/// parser asks once per word (`word_flags`).
+fn brace_list(w: str) -> bool {
+    var i = 0
+    while i < w.len {
+        let next = opaque_word_part(w, i)
+        if next > i {
+            i = next
+            continue
+        }
+        if ch(w, i) == '{' {
+            let (end, commas) = comma_brace(w, i)
+            if end >= 0 && commas.len > 0 { return true }
+        }
+        i += 1
+    }
+    false
+}
+
+/// `braces`: the words may hold a brace list (the node's `NF_BRACES`, or
+/// true where no node says).
+fn expand_words(mut sh: Sh, words: List[str], braces: bool) -> List[str] {
+    if braces && bash_core_1(sh.mode) {
         var has_list = false
         for w in words {
             if w.contains("{{") {
@@ -1660,9 +1682,9 @@ fn expand_word_fields(mut sh: Sh, words: List[str]) -> List[str] {
 /// expanded name too: `e=export; $e x=$y`). A first word that cannot
 /// expand to such a name takes the plain path, so ordinary commands
 /// pay nothing for this.
-fn expand_command(mut sh: Sh, words: List[str]) -> List[str] {
+fn expand_command(mut sh: Sh, words: List[str], braces: bool) -> List[str] {
     if words.len < 2 || !(may_declare(words[0]) || bash_core_1(sh.mode) && words[0] == "declare") {
-        return expand_words(mut sh, words)
+        return expand_words(mut sh, words, braces)
     }
     var out = List[str]()
     var decl = false
@@ -1678,7 +1700,7 @@ fn expand_command(mut sh: Sh, words: List[str]) -> List[str] {
         }
         var one = List[str]()
         (mut one).push(w)
-        for f in expand_words(mut sh, one) {
+        for f in expand_words(mut sh, one, braces) {
             (mut out).push(f)
         }
         if sh.flow != F_NONE {

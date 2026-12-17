@@ -777,7 +777,7 @@ fn indexed_list(mut sh: Sh, name: str, node: int, append: bool, scoped: bool) {
         } else {
             var one = List[str]()
             (mut one).push(w)
-            let fields = expand_words(mut sh, one)
+            let fields = expand_words(mut sh, one, true)
             if sh.flow != F_NONE { return }
             for value in fields {
                 if next < 0 {

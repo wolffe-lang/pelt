@@ -1513,10 +1513,26 @@ fn parse_simple(mut p: P, mut a: Ast) -> int {
         advance(mut p)
     }
     (mut a.nodes[n].ints).push(nassign)
+    if bash_core_1(p.mode) {
+        a.nodes[n].flags = word_flags(a.nodes[n].words, nassign)
+    }
     if a.nodes[n].words.len == 0 && a.nodes[n].redirs.len == 0 {
         unexpected(mut p)
     }
     n
+}
+
+/// `NF_TARGET` when one of the first `nassign` words is an element
+/// assignment, `NF_BRACES` when any word holds a brace list.
+fn word_flags(words: List[str], nassign: int) -> int {
+    var f = 0
+    var k = 0
+    while k < words.len {
+        if k < nassign && indexed_target(words[k]) >= 0 { f = f | NF_TARGET }
+        if brace_list(words[k]) { f = f | NF_BRACES }
+        k += 1
+    }
+    f
 }
 
 fn parse_func(mut p: P, mut a: Ast, name: str, line: int) -> int {
@@ -1730,6 +1746,9 @@ fn parse_for(mut p: P, mut a: Ast) -> int {
         skip_nl(mut p, mut a)
     }
     (mut a.nodes[n].ints).push(has_in)
+    if bash_core_1(p.mode) {
+        a.nodes[n].flags = word_flags(a.nodes[n].words, 0)
+    }
     if p.err.len > 0 || !expect_word(mut p, mut a, "do") {
         return n
     }

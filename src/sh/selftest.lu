@@ -274,7 +274,7 @@ fn want_reads(mut bad: List[str], word: str, noglob: bool, want: int) {
     sh.opt_f = noglob
     var words = List[str]()
     (mut words).push(word)
-    let _fields = expand_words(mut sh, words)
+    let _fields = expand_words(mut sh, words, true)
     if sh.dir_reads != want {
         (mut bad).push("expanding {escaped(word)} listed {sh.dir_reads} directories, want {want}")
     }
@@ -765,6 +765,28 @@ fn want_job_slots(mut bad: List[str]) {
     let m = add(mut tree, K_SIMPLE, "", 2)
     if tree.nodes[m].job_text.len != 0 {
         (mut bad).push("recycled AST slot kept stale job text")
+    }
+    // Bash mode's node facts (`NF_TARGET`, `NF_BRACES`) belong to the
+    // words parsed into a slot, never to the slot's last tenant
+    var facts = new_ast()
+    let both = simple_in(mut facts, "a[1]=x echo {{p,q}}", 1, ShellMode.BashCore1)
+    if both < 0 || facts.nodes[both].flags != NF_TARGET | NF_BRACES {
+        (mut bad).push("the parser did not record a node's facts")
+    }
+    facts.top = 0
+    let plain = simple_in(mut facts, "b=x echo pq", 1, ShellMode.BashCore1)
+    if plain != both || facts.nodes[plain].flags != 0 {
+        (mut bad).push("recycled AST slot kept stale node facts")
+    }
+    facts.top = 0
+    let again = simple_in(mut facts, "a[1]=x echo {{p,q}}", 1, ShellMode.BashCore1)
+    if again != both || facts.nodes[again].flags != NF_TARGET | NF_BRACES {
+        (mut bad).push("recycled AST slot lost its node facts")
+    }
+    facts.top = 0
+    let posix = simple_in(mut facts, "a[1]=x echo {{p,q}}", 1, ShellMode.Posix)
+    if posix < 0 || facts.nodes[posix].flags != 0 {
+        (mut bad).push("node facts recorded outside Bash mode")
     }
 }
 
