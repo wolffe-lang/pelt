@@ -2275,6 +2275,19 @@ fn run_slow(mut sh: Sh, n: int, nowait: bool) -> int {
     let na = sh.ast.nodes[n].ints[0]
     let nw = sh.ast.nodes[n].words.len
     if na == nw {
+        // plain assignments whose values read arrays: expanded in a
+        // region with a view, then made here, one copy each (pelt#296)
+        if sh.ast.nodes[n].flags & NF_ARRAYS != 0 &&
+            sh.ast.nodes[n].kids.len == 0 &&
+            sh.ast.nodes[n].redirs.len == 0 &&
+            !sh.opt_x {
+            let pre = copy region pa {
+                pre_assign(sh, sh.ast, n, na)
+            }
+            if pre.ok {
+                return assign_viewed(mut sh, pre.enc)
+            }
+        }
         return run_assign_only(mut sh, n, na)
     }
     if na == 0 && bash_core_1(sh.mode) && sh.ast.nodes[n].kids.len > 0 {
@@ -2690,6 +2703,88 @@ fn pre_expand_viewed(sh: Sh, a: Ast, n: int, na: int) -> Pre {
         view_fill(sh.ext, mut view[0])
         tries += 1
     }
+}
+
+/// The values of assignment-only node `n` (`na` plain scalar
+/// assignments, nothing else), expanded in order in a read-only shadow
+/// with a view, each seeing the ones before it; `enc` holds name, NUL,
+/// value, NUL for each. Not `ok` (the ordinary route) for an element
+/// target (`a[i]=…`), for a name that is read-only, `BASH_SOURCE`, a live
+/// `SECONDS` or `RANDOM`, for a value with a NUL, and for anything
+/// `pre_expand_viewed` would not keep.
+fn pre_assign(sh: Sh, a: Ast, n: int, na: int) -> Pre {
+    var no = Pre { ok: false, enc: "", count: 0, reads: 0 }
+    var k = 0
+    while k < na {
+        if indexed_target(a.nodes[n].words[k]) >= 0 { return no }
+        let (name, _raw, _append) = split_assign(a.nodes[n].words[k])
+        if is_ronly(sh, name) ||
+            name == "BASH_SOURCE" ||
+            sh.seconds_on && name == "SECONDS" ||
+            sh.random_on && name == "RANDOM" {
+            return no
+        }
+        k += 1
+    }
+    var view = view_new()
+    var tries = 0
+    loop {
+        var t = shadow_read(sh)
+        t.line = a.nodes[n].line
+        t.ext = Ext.Present(view)
+        var o = buf()
+        var i = 0
+        while i < na && !t.bail && t.flow == F_NONE {
+            let (name, raw, append) = split_assign(a.nodes[n].words[i])
+            let tail = expand_one(mut t, raw, X_TILDE | X_ASSIGN)
+            let v = if append then append_value(t.vals, name, tail) else tail
+            for b in v.bytes() {
+                if b as int == 0 {
+                    return no
+                }
+            }
+            // the next value's expansion sees this one (XCU 2.9.1.1)
+            t.vals[name] = v
+            put(mut o, name)
+            putb(mut o, 0)
+            put(mut o, v)
+            putb(mut o, 0)
+            i += 1
+        }
+        view = match t.ext {
+            Absent => view_new(),
+            Present(l) => l,
+        }
+        if !t.bail && t.flow == F_NONE {
+            return Pre { ok: true, enc: text(o), count: na, reads: 0 }
+        }
+        if view[0].need_kind == 0 || tries == VIEW_TRIES {
+            return no
+        }
+        view_fill(sh.ext, mut view[0])
+        tries += 1
+    }
+}
+
+/// Make the assignments `pre_assign` expanded, in order, as
+/// `run_assign_only` makes them.
+fn assign_viewed(mut sh: Sh, enc: str) -> int {
+    var at = 0
+    while at < enc.len {
+        let z = nul_at(enc, at)
+        let name = enc[at..z]
+        let e = nul_at(enc, z + 1)
+        let value = enc[z + 1..e]
+        at = e + 1
+        if !set_var(mut sh, name, value) {
+            let code = if indexed_find(sh.ext, name) >= 0 then 1 else 2
+            fatal(mut sh, "{name}: is read-only", code)
+            return code
+        }
+    }
+    let st = if sh.cs_ran then sh.cs_status else 0
+    sh.status = st
+    st
 }
 
 /// `for` node `n`'s word list, expanded as `pre_expand` expands.

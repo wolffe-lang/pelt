@@ -970,6 +970,29 @@ fn want_views(mut bad: List[str]) {
     if value_of(sh, "i") != "5" || indexed_members(sh.ext, indexed_find(sh.ext, "a")) != 3 {
         (mut bad).push("view: a try wrote the real state")
     }
+    // assignment-only commands: each value sees the ones before it, and
+    // what may not take the view takes the ordinary route
+    let chain = simple_in(
+        mut sh.ast,
+        "x=${{a[0]}} y=$x z=${{a[5]}}$y n=${{#a[@]}} m=${{#a[1000]}}",
+        1,
+        ShellMode.BashCore1,
+    )
+    let made = pre_assign(sh, sh.ast, chain, 5)
+    let want = "x\0zero\0y\0zero\0z\0fivezero\0n\04\0m\08\0"
+    if !made.ok || made.enc != want {
+        (mut bad).push(
+            "view: assignments made {escaped(made.enc)} (ok {made.ok}), want {escaped(want)}",
+        )
+    }
+    for src in ["a[1]=${{a[5]}}", "x=${{a[5]}} RANDOM=1", "x=${{a[5]}} i=${{a[i=2]}}"] {
+        sh.random_on = true
+        let n = simple_in(mut sh.ast, src, 1, ShellMode.BashCore1)
+        let na = if n < 0 then 0 else sh.ast.nodes[n].ints[0]
+        if n < 0 || pre_assign(sh, sh.ast, n, na).ok {
+            (mut bad).push("view: assignments {src} were kept, want the ordinary route")
+        }
+    }
 }
 
 /// Table-check failures; empty when all pass.
