@@ -870,6 +870,11 @@ fn eval_top(mut sh: Sh, mut p: P, src: str, line: int, echo: bool, prompt_turn: 
         if n == -2 {
             highlight_error(mut sh, src, p.tstart)
             sh.line = p.err_line
+            if echo && sh.dots > 0 && bash_core_1(sh.mode) {
+                diag(mut sh, p.err)
+                sh.status = 2
+                return 2
+            }
             fatal(mut sh, p.err, 2)
             return 2
         }

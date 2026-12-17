@@ -1623,6 +1623,21 @@ fn diag(mut sh: Sh, msg: str) {
         sh.flow = F_EXIT
         return
     }
+    // in Bash mode, the file being read: a sourced file, or for a
+    // function the file that defined it (`source_name`)
+    let file = if bash_core_1(sh.mode) && sh.src_top >= 0 {
+        source_name(sh.istk, sh.sstk, sh.src_top)
+    } else {
+        ""
+    }
+    if file.len > 0 {
+        if sh.line > 0 {
+            write_fd(mut sh, 2, "pelt: {file}: line {sh.line}: {msg}\n")
+        } else {
+            write_fd(mut sh, 2, "pelt: {file}: {msg}\n")
+        }
+        return
+    }
     if sh.from_stdin {
         // no script to name: the line counts from the session's start
         if sh.line > 0 {
