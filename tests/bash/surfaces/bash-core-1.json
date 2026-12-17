@@ -365,7 +365,9 @@
         "array-view-twice",
         "array-view-write",
         "array-view-local",
-        "array-view-once-2"
+        "array-view-once-2",
+        "array-seed-unset",
+        "array-seed-nounset"
       ],
       "evidence": [
         "array-kind-indexed",
@@ -375,7 +377,9 @@
         "array-view-twice",
         "array-view-write",
         "array-view-local",
-        "array-view-once-2"
+        "array-view-once-2",
+        "array-seed-unset",
+        "array-seed-nounset"
       ]
     },
     {
@@ -391,7 +395,8 @@
         "array-index-errors",
         "array-index-bounds",
         "array-index-malformed",
-        "array-view-index"
+        "array-view-index",
+        "array-seed-effects"
       ],
       "evidence": [
         "array-index-arith",
@@ -401,7 +406,8 @@
         "array-index-errors",
         "array-index-bounds",
         "array-index-malformed",
-        "array-view-index"
+        "array-view-index",
+        "array-seed-effects"
       ]
     },
     {
