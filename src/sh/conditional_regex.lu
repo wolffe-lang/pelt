@@ -1,0 +1,84 @@
+//! Only reached by the selected Bash conditional evaluator.
+
+use ere
+
+struct RegexMatch {
+    offsets: List[int],
+    problem: str,
+    interrupted: bool,
+}
+
+fn rx_match(marked: str, value: str, mask: int) -> RegexMatch {
+    let offsets = ere.captures_interruptible(marked, value, mask) else |e| {
+        let problem = match e {
+            invalid => "invalid extended regular expression",
+            unsupported => "unsupported extended regular expression syntax",
+            interrupted => "",
+            pattern_limit => "regular expression exceeds the pattern byte limit (65536)",
+            class_limit => "regular expression exceeds the bracket class limit (4096)",
+            instruction_limit =>
+                "regular expression exceeds the expanded instruction limit (65536)",
+            compile_limit => "regular expression exceeds the compiler task limit (1048576)",
+            capture_grid_limit => "regular expression exceeds the capture grid limit (33554432)",
+            capture_path_limit =>
+                "regular expression exceeds the active capture path limit (524288)",
+        }
+        return RegexMatch { offsets: List[int](), problem: problem, interrupted: problem.len == 0 }
+    }
+    RegexMatch { offsets: offsets, problem: "", interrupted: false }
+}
+
+fn cc_regex(mut sh: Sh, value: str, right: str) -> int {
+    var marked = buf()
+    xw(mut sh, right, 0, right.len, X_TILDE | X_NOSPLIT, mut marked)
+    if sh.flow != F_NONE { return sh.status }
+    // Consume only the untrapped terminal interrupt. Leave user traps and
+    // every other queued signal for the shell's ordinary dispatcher.
+    let action = sh.traps["INT"] else ""
+    let mask = if sh.interactive && !sh.at_prompt && action.len == 0 {
+        sh.sig_mine & m_int()
+    } else {
+        0
+    }
+    let found = copy region regex_scratch {
+        rx_match(pattern_of(text(marked)), value, mask)
+    }
+    if found.interrupted {
+        interrupt(mut sh)
+        return sh.status
+    }
+    if found.problem.len > 0 {
+        diag(mut sh, "conditional: {found.problem}")
+        return 2
+    }
+    // A C-locale byte offset can fall inside a UTF-8 character. Pelt's
+    // variable API takes strings; validate every capture before publishing.
+    var i = 0
+    while i < found.offsets.len {
+        let lo = found.offsets[i]
+        let hi = found.offsets[i + 1]
+        if lo >= 0 {
+            let _part = value.get(lo..hi) else {
+                diag(mut sh, "conditional: capture ends inside a UTF-8 character")
+                return 2
+            }
+        }
+        i += 2
+    }
+    let matched = found.offsets.len > 0
+    if is_ronly(sh, "BASH_REMATCH") {
+        diag(mut sh, "conditional: BASH_REMATCH is read-only")
+        return if matched then 0 else 1
+    }
+    indexed_clear(mut sh, "BASH_REMATCH")
+    i = 0
+    while i < found.offsets.len {
+        let lo = found.offsets[i]
+        let hi = found.offsets[i + 1]
+        var part = ""
+        if lo >= 0 { part = value.get(lo..hi) else "" }
+        indexed_set(mut sh, "BASH_REMATCH", i / 2, part)
+        i += 2
+    }
+    if matched then 0 else 1
+}

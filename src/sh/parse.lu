@@ -1282,10 +1282,128 @@ fn conditional_start(p: P) -> bool {
     bash_core_1(p.mode) && p.tk == T_WORD && !p.tq && p.tx == "[["
 }
 
+/// After binary =~, grouping and alternation are word characters. Keep
+/// this scan out of lex_one/scan_word so ordinary POSIX words have no extra
+/// per-byte path. The shared scanners still own quote and expansion syntax.
+fn take_regex_word(mut p: P, mut a: Ast) -> str {
+    while p.pos < p.src.len {
+        let c = at(p, p.pos)
+        if c == ' ' || c == '\t' {
+            p.pos += 1
+        } else if c == '\n' {
+            p.pos += 1
+            p.line += 1
+        } else if c == '\\' && at(p, p.pos + 1) == '\n' {
+            p.pos += 2
+            p.line += 1
+        } else {
+            break
+        }
+    }
+    let start = p.pos
+    let cb = p.cuts.len
+    var depth = 0
+    var bracket = 0
+    var class = ' '
+    while p.pos < p.src.len && p.err.len == 0 {
+        let c = at(p, p.pos)
+        let next = at(p, p.pos + 1)
+        if c == ' ' || c == '\t' || c == '\n' { break }
+        if c == '\\' {
+            if next == '\n' {
+                (mut p.cuts).push(p.pos)
+                p.line += 1
+                p.pos += 2
+                if p.pos >= p.src.len { p.more = true }
+            } else {
+                p.pos += if p.pos + 1 < p.src.len then 2 else 1
+                if bracket > 0 { bracket = 3 }
+            }
+            continue
+        }
+        if c == '\'' {
+            p.pos += 1
+            while p.pos < p.src.len && at(p, p.pos) != '\'' {
+                if at(p, p.pos) == '\n' { p.line += 1 }
+                p.pos += 1
+            }
+            if p.pos == p.src.len {
+                fail_eof(mut p, "unterminated single quote")
+            } else {
+                p.pos += 1
+            }
+        } else if c == '"' {
+            scan_dq(mut p, mut a, true)
+        } else if c == '$' && next == '\'' {
+            scan_ds(mut p)
+        } else if c == '$' {
+            scan_dollar(mut p, mut a)
+        } else if c == '`' {
+            scan_bq(mut p)
+        } else if bracket > 0 {
+            if class != ' ' {
+                if c == class && next == ']' {
+                    class = ' '
+                    p.pos += 2
+                } else {
+                    p.pos += 1
+                }
+            } else if c == '[' && (next == ':' || next == '.' || next == '=') {
+                class = next
+                p.pos += 2
+            } else {
+                if c == ']' && bracket == 3 {
+                    bracket = 0
+                } else if c == '^' && bracket == 1 {
+                    bracket = 2
+                } else {
+                    bracket = 3
+                }
+                p.pos += 1
+            }
+            continue
+        } else if c == '[' {
+            bracket = 1
+            p.pos += 1
+            continue
+        } else if c == '(' {
+            depth += 1
+            p.pos += 1
+        } else if c == ')' {
+            if depth == 0 { break }
+            depth -= 1
+            p.pos += 1
+        } else if c == '>' || c == '<' {
+            if !scan_procsub(p, c) { break }
+            a.procsub = true
+            scan_cmdsub(mut p, mut a)
+        } else {
+            if c == ';' || c == '&' || c == '|' && next == '|' && depth == 0 { break }
+            p.pos += 1
+        }
+        if bracket > 0 { bracket = 3 }
+    }
+    let word = word_text(p, start, cb)
+    cuts_back(mut p, cb)
+    if p.err.len == 0 {
+        if word.len == 0 || word == "]]" {
+            if p.pos >= p.src.len {
+                fail_eof(mut p, "missing right conditional operand")
+            } else {
+                fail(mut p, "missing right conditional operand")
+            }
+        }
+    }
+    word
+}
+
 fn parse_conditional(mut p: P, mut a: Ast) -> int {
     let n = add(mut a, K_CONDITIONAL, "", p.tl)
     advance(mut p)
     var pattern = false
+    // 0 term start, 1 binary-op slot, 2 unary or binary operand,
+    // 3 complete term. A bare =~ can itself be a string operand.
+    var slot = 0
     loop {
         let token = peek(mut p, mut a)
         if p.err.len > 0 { return n }
@@ -1301,6 +1419,27 @@ fn parse_conditional(mut p: P, mut a: Ast) -> int {
         if token == T_WORD && !p.tq && word == "]]" {
             advance(mut p)
             return n
+        }
+        if slot == 1 && token == T_WORD && !p.tq && word == "=~" {
+            (mut a.nodes[n].words).push(word)
+            advance(mut p)
+            let rhs = take_regex_word(mut p, mut a)
+            if p.err.len > 0 { return n }
+            (mut a.nodes[n].words).push(rhs)
+            slot = 3
+            pattern = false
+            continue
+        }
+        if !p.tq && (word == "&&" || word == "||" || word == "(") {
+            slot = 0
+        } else if !p.tq && word == ")" {
+            slot = 3
+        } else if slot == 0 {
+            if word != "!" { slot = if is_unary(word) || word == "-v" then 2 else 1 }
+        } else if slot == 1 {
+            slot = if word == "==" || is_binary(word) then 2 else 3
+        } else {
+            slot = 3
         }
         if pattern && token == T_WORD && !p.tq && word == "@" && at(p, p.pos) == '(' {
             let start = p.pos

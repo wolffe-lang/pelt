@@ -27,68 +27,76 @@ fn cc_logic(word: str) -> bool {
     word == "&&" || word == "||" || word == ")" || word == "("
 }
 
-fn cc_or(mut sh: Sh, mut c: Conditional, evaluate: bool) -> bool {
-    var value = cc_and(mut sh, mut c, evaluate)
+fn cc_or(mut sh: Sh, mut c: Conditional, evaluate: bool) -> int {
+    var status = cc_and(mut sh, mut c, evaluate)
     while c.problem.len == 0 && cc_peek(c) == "||" {
         c.at += 1
-        let right = cc_and(mut sh, mut c, evaluate && !value)
-        value = value || right
+        let reached = evaluate && status != 0
+        let right = cc_and(mut sh, mut c, reached)
+        if reached { status = right }
     }
-    value
+    status
 }
 
-fn cc_and(mut sh: Sh, mut c: Conditional, evaluate: bool) -> bool {
-    var value = cc_term(mut sh, mut c, evaluate)
+fn cc_and(mut sh: Sh, mut c: Conditional, evaluate: bool) -> int {
+    var status = cc_term(mut sh, mut c, evaluate)
     while c.problem.len == 0 && cc_peek(c) == "&&" {
         c.at += 1
-        let right = cc_term(mut sh, mut c, evaluate && value)
-        value = value && right
+        let reached = evaluate && status == 0
+        let right = cc_term(mut sh, mut c, reached)
+        if reached { status = right }
     }
-    value
+    status
 }
 
-fn cc_term(mut sh: Sh, mut c: Conditional, evaluate: bool) -> bool {
+fn cc_term(mut sh: Sh, mut c: Conditional, evaluate: bool) -> int {
     let left = cc_take(mut c)
     if left == "!" {
-        return !cc_term(mut sh, mut c, evaluate)
+        let status = cc_term(mut sh, mut c, evaluate)
+        return if status == 0 then 1 else 0
     }
     if left == "(" {
-        let value = cc_or(mut sh, mut c, evaluate)
+        let status = cc_or(mut sh, mut c, evaluate)
         if cc_peek(c) != ")" {
             c.problem = "missing closing conditional parenthesis"
-            return false
+            return 2
         }
         c.at += 1
-        return value
+        return status
     }
     if cc_logic(left) || left.len == 0 {
         c.problem = "expected a conditional operand"
-        return false
+        return 2
     }
     let ahead = cc_peek(c)
     if (is_unary(left) || left == "-v") && ahead.len > 0 && !cc_logic(ahead) {
         c.at += 1
-        if !evaluate { return false }
+        if !evaluate { return 1 }
         let operand = expand_one(mut sh, ahead, X_TILDE)
-        if sh.flow != F_NONE { return false }
-        if left == "-v" { return is_name(operand) && has_var(sh, operand) }
+        if sh.flow != F_NONE { return sh.status }
+        if left == "-v" { return if is_name(operand) && has_var(sh, operand) then 0 else 1 }
         var test = Tst { args: List[str](), i: 0, err: "" }
         let value = unary_test(mut sh, mut test, left, operand)
         c.problem = copy test.err
-        return value
+        return if value then 0 else 1
     }
-    if ahead == "==" || is_binary(ahead) {
+    if ahead == "==" || ahead == "=~" || is_binary(ahead) {
         c.at += 1
         let right = cc_take(mut c)
         if cc_logic(right) {
             c.problem = "expected a right conditional operand"
-            return false
+            return 2
         }
-        if !evaluate || c.problem.len > 0 { return false }
-        return cc_compare(mut sh, mut c, left, ahead, right)
+        if !evaluate || c.problem.len > 0 { return 1 }
+        if ahead == "=~" {
+            let value = expand_one(mut sh, left, X_TILDE)
+            if sh.flow != F_NONE { return sh.status }
+            return cc_regex(mut sh, value, right)
+        }
+        return if cc_compare(mut sh, mut c, left, ahead, right) then 0 else 1
     }
-    if !evaluate { return false }
-    expand_one(mut sh, left, X_TILDE).len > 0
+    if !evaluate { return 1 }
+    if expand_one(mut sh, left, X_TILDE).len > 0 then 0 else 1
 }
 
 fn cc_compare(mut sh: Sh, mut c: Conditional, left: str, op: str, right: str) -> bool {
@@ -156,12 +164,12 @@ fn cc_pattern(pattern: str, value: str) -> bool {
 fn run_conditional(mut sh: Sh, n: int) -> int {
     sh.line = sh.ast.nodes[n].line
     var c = Conditional { words: copy sh.ast.nodes[n].words, at: 0, problem: "" }
-    let truth = cc_or(mut sh, mut c, true)
+    let status = cc_or(mut sh, mut c, true)
     if sh.flow != F_NONE { return sh.status }
     if c.problem.len == 0 && c.at < c.words.len { c.problem = "unexpected conditional operand" }
     if c.problem.len > 0 {
         diag(mut sh, "conditional: {c.problem}")
         return 2
     }
-    if truth then 0 else 1
+    status
 }
