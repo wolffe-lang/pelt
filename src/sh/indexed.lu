@@ -1308,16 +1308,27 @@ fn indexed_declarer(command: str) -> bool {
 /// Compound operands have a parsed list child. Ordinary operands reach
 /// the same declaration logic through builtin_args with no child nodes.
 fn indexed_declaration_command(mut sh: Sh, n: int) -> int {
+    // As in run_builtin_enc, a nested command gets a different argument
+    // list. Give this one back even on a failed expansion or redirection.
+    var args = (mut sh.argpool).pop() else List[str]()
+    (mut args).clear()
+    let status = indexed_declaration_run(mut sh, n, mut args)
+    (mut args).clear()
+    (mut sh.argpool).push(take args)
+    status
+}
+
+fn indexed_declaration_run(mut sh: Sh, n: int, mut args: List[str]) -> int {
     let command = sh.ast.nodes[n].words[0]
-    var args = List[str]()
     var i = 1
     while i < sh.ast.nodes[n].words.len {
         let raw = sh.ast.nodes[n].words[i]
-        let value = expand_one(mut sh, raw, X_TILDE | X_ASSIGN)
+        let value = indexed_operand(mut sh, raw)
         if sh.flow != F_NONE { return sh.status }
         (mut args).push(value)
         i += 1
     }
+    if sh.ast.nodes[n].redirs.len == 0 { return indexed_declaration(mut sh, command, args, n) }
     let redirects = redirs_of(sh.ast, n)
     if !apply_redirs(mut sh, redirects) {
         end_redirs(mut sh)
@@ -1326,6 +1337,23 @@ fn indexed_declaration_command(mut sh: Sh, n: int) -> int {
     let result = indexed_declaration(mut sh, command, args, n)
     end_redirs(mut sh)
     result
+}
+
+/// The list's name and options are normally literal. A mixed declaration
+/// can have other operands too: keep only the result of expanding each
+/// one, or let the real shell expand it once if a write is required.
+fn indexed_operand(mut sh: Sh, raw: str) -> str {
+    if literal_value(raw, sh.ast.procsub) { return raw }
+    let pre = copy region operand {
+        var t = shadow_read(sh)
+        let value = expand_one(mut t, raw, X_TILDE | X_ASSIGN)
+        Pre { ok: !t.bail && t.flow == F_NONE, enc: value, count: 1, reads: t.dir_reads }
+    }
+    if pre.ok {
+        sh.dir_reads += pre.reads
+        return pre.enc
+    }
+    expand_one(mut sh, raw, X_TILDE | X_ASSIGN)
 }
 
 fn indexed_declaration(mut sh: Sh, command: str, args: List[str], node: int) -> int {
