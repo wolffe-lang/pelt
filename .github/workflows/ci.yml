@@ -128,12 +128,108 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  # One bounded comparison of eighteen public entry files (ci/entry-check/):
+  # the pinned Bash twice, then pelt twice, each run in a fresh rootless
+  # container with no network. Dispatch only, on this branch only.
+  record-bash-entry-sample:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/bash-entry-sample-recording'
+    env:
+      REGISTRY_AUTH_FILE: ${{ github.workspace }}/.github/anonymous-registry.json
+    permissions:
+      contents: read
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Scratch outside the checkout
+        run: echo "ENTRY=$RUNNER_TEMP/entry" >> "$GITHUB_ENV"
+      - name: Verify Podman uses anonymous registry auth
+        run: python3 -I ci/podman-anonymous-test.py
+      - name: Observer and driver controls
+        run: |
+          python3 -I -B ci/entry-check/account.py
+          python3 -I -B ci/entry-check/run.py selftest
+      - name: The build and oracle inputs are the base's
+        run: python3 -I -B ci/entry-check/run.py inputs
+      - name: Build the pinned Bash 5.3.20-1 image
+        id: image
+        timeout-minutes: 10
+        run: |
+          base=$(sed -n 's/^FROM //p' tools/oracle/Containerfile)
+          timeout 180 podman pull --platform linux/amd64 "$base"
+          mkdir -p "$ENTRY/oracle-cache"
+          ORACLE_CACHE="$ENTRY/oracle-cache" ORACLE_PACKAGES=tools/oracle/packages.sha256 \
+            timeout 300 tools/oracle-image localhost/pelt-entry-oracle:1
+          id=$(podman image inspect --format '{{.Id}}' localhost/pelt-entry-oracle:1)
+          echo "id=sha256:${id#sha256:}" >> "$GITHUB_OUTPUT"
+      - name: Fetch the public inputs anonymously and stage them
+        timeout-minutes: 5
+        run: python3 -I -B ci/entry-check/stage.py fetch "$ENTRY/inputs"
+      - name: Read the isolation back from inside
+        env:
+          IMAGE: ${{ steps.image.outputs.id }}
+        run: |
+          mkdir -p "$ENTRY/pelt" "$ENTRY/record"
+          python3 -I -B ci/entry-check/run.py probe --image "$IMAGE" --stage "$ENTRY/inputs/stage" \
+            --pelt "$ENTRY/pelt" --out "$ENTRY/record"
+      - name: Preflight with planted mismatches
+        timeout-minutes: 5
+        env:
+          IMAGE: ${{ steps.image.outputs.id }}
+        run: |
+          python3 -I -B ci/entry-check/run.py preflight --image "$IMAGE" --stage "$ENTRY/inputs/stage" \
+            --pelt "$ENTRY/pelt" --out "$ENTRY/record"
+      - name: Build pelt with the pinned toolchain
+        timeout-minutes: 25
+        run: |
+          tools/fetch-toolchain
+          tools/build --release
+          cp target/release/pelt "$ENTRY/pelt/pelt"
+          sha256sum target/release/pelt | tee "$ENTRY/record/pelt.sha256"
+      - name: Read the isolation back with pelt mounted
+        env:
+          IMAGE: ${{ steps.image.outputs.id }}
+        run: |
+          python3 -I -B ci/entry-check/run.py probe-pelt --image "$IMAGE" --stage "$ENTRY/inputs/stage" \
+            --pelt "$ENTRY/pelt" --out "$ENTRY/record"
+      - name: Bash twice, then pelt twice
+        timeout-minutes: 25
+        env:
+          IMAGE: ${{ steps.image.outputs.id }}
+        run: |
+          echo "image $IMAGE" > "$ENTRY/record/image.txt"
+          python3 -I -B ci/entry-check/run.py batch --image "$IMAGE" --stage "$ENTRY/inputs/stage" \
+            --pelt "$ENTRY/pelt" --out "$ENTRY/record"
+      - name: Seal the record
+        id: seal
+        if: ${{ !cancelled() }}
+        run: |
+          cd "$ENTRY/record"
+          cp "$ENTRY/inputs/stage/manifest.json" stage-manifest.json
+          cp "$ENTRY/inputs/stage/proof.json" proof.json
+          sha256sum -- * | grep -v ' SHA256SUMS$' > SHA256SUMS
+          cat SHA256SUMS
+          echo 'complete=true' >> "$GITHUB_OUTPUT"
+      - name: Upload the record
+        if: ${{ !cancelled() && steps.seal.outputs.complete == 'true' }}
+        timeout-minutes: 2
+        uses: actions/upload-artifact@v4
+        with:
+          name: bash-entry-sample-batch1
+          path: ${{ runner.temp }}/entry/record/
+          if-no-files-found: error
+          retention-days: 14
+
   # Which jobs this run runs, and on which hosts (THE TIERS, above), decided
   # once by `ci/tiers.py plan` from the event, the label and (for a pull
   # request) the paths its merge commit changes, and printed path by path,
   # so a run's log says why it has the jobs it has. The planner's own proof
   # runs first: a planner that cannot say no plans nothing.
   plan:
+    if: github.ref != 'refs/heads/bash-entry-sample-recording'
     name: plan
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -580,7 +676,7 @@ jobs:
   # verdict). The merge audit reads this job's name and conclusion.
   tier:
     name: tier ${{ needs.plan.outputs.tier || 'unplanned' }}
-    if: ${{ (github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'full-matrix') || contains(github.event.pull_request.labels.*.name, 'ci') || contains(github.event.pull_request.labels.*.name, 'release-matrix')) && (!cancelled()) }}
+    if: ${{ github.ref != 'refs/heads/bash-entry-sample-recording' && (github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'full-matrix') || contains(github.event.pull_request.labels.*.name, 'ci') || contains(github.event.pull_request.labels.*.name, 'release-matrix')) && (!cancelled()) }}
     needs:
       - plan
       - gauntlet
