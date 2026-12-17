@@ -1513,6 +1513,7 @@ fn run_fast(sh: Sh, a: Ast, n: int, nowait: bool, bg: bool) -> Fast {
         ast: local_ast,
         vals: copy sh.vals,
         ext: Ext.Absent,
+        index_undo: List[IndexedUndo](),
         exported: Map[str, bool](),
         ronly: Map[str, bool](),
         funcs: Map[str, int](),
