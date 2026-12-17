@@ -15,7 +15,8 @@ sys.path.insert(0, str(TOOLS))
 
 from lib_bash_accounting import check_outcome, diff_verdict, validate_ledger
 from lib_bash_oracle import (Refused, check_stage, checked_path, clean_environment, compare, execute,
-                             local_path, materialize_expectation, require_default, sha256, verify_identity)
+                             local_path, materialize_expectation, require_default, sha256, shell_arguments,
+                             verify_identity)
 
 DATA = Path("/oracle/data")
 ARCHIVE = Path("/oracle/package")
@@ -111,19 +112,14 @@ def run_case(command, case):
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(checked_path(DATA, fixture), target)
         source = checked_path(DATA, case["source"]).read_bytes()
-        stdin = b""
+        arguments, stdin, extra = shell_arguments(case, source)
         if case["invocation"] == "script":
             # Keep the source outside the cwd's fixture namespace.
             script = work.parent / "case.sh"
             script.write_bytes(source)
-            argv = [*command, "../case.sh", *case["argv"]]
-        elif case["invocation"] == "command":
-            argv = [*command, "-c", source.decode("utf-8"), "case.sh", *case["argv"]]
-        else:
-            argv = [*command, "-s", "--", *case["argv"]]
-            stdin = source
+        argv = [*command, *arguments, *case["argv"]]
         options = probe(command, work, env)
-        outcome = invoke(argv, work, env, stdin, effects=case["effects"])
+        outcome = invoke(argv, work, dict(env, **extra), stdin, effects=case["effects"])
         return {"argv": argv, "options": options, "env": env, "cwd": str(work), "outcome": outcome}
 
 

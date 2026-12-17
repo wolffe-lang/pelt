@@ -12,6 +12,26 @@ class Refused(ValueError):
     """The prerequisites or recording contract were not satisfied."""
 
 
+INVOCATIONS = ("script", "command", "stream")
+STDERR_POLICIES = ("bytes", "presence")
+
+
+def shell_arguments(case, source):
+    """-> (arguments after the shell and its mode flags, standard input, environment additions).
+
+    A script case is run as ../case.sh, which the caller writes beside the
+    working directory. The case's own argv follows these arguments.
+    """
+    kind = case["invocation"]
+    if kind == "script":
+        return ["../case.sh"], b"", {}
+    if kind == "command":
+        return ["-c", source.decode("utf-8"), "case.sh"], b"", {}
+    if kind == "stream":
+        return ["-s", "--"], source, {}
+    raise Refused(f"unknown invocation: {kind}")
+
+
 def verify_identity(pin, observed):
     for name in ("package", "version", "package_sha256", "executable_sha256"):
         if not pin.get(name) or observed.get(name) != pin[name]:
@@ -161,7 +181,7 @@ def materialize_expectation(case, expected, home):
 
 
 def compare(expected, actual, stderr):
-    if stderr not in ("presence", "bytes"):
+    if stderr not in STDERR_POLICIES:
         raise Refused(f"unknown stderr comparison: {stderr}")
     if actual["timed_out"] or expected["timed_out"]:
         return ["timeout"]
@@ -184,7 +204,7 @@ def check_stage(root, stage, executed, surface, *, recording=False):
         if not re.fullmatch(r"[a-z0-9-]+", cid) or cid in cases:
             raise Refused(f"invalid or duplicate case ID: {cid}")
         cases[cid] = case
-        if case["invocation"] not in ("script", "command", "stream") or case["stderr"] not in ("bytes", "presence"):
+        if case["invocation"] not in INVOCATIONS or case["stderr"] not in STDERR_POLICIES:
             raise Refused(f"unknown invocation or stderr policy: {cid}")
         if case["role"] == "feature":
             if case["feature"] not in features or cid not in features[case["feature"]]["rows"]:
