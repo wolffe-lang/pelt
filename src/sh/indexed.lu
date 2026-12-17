@@ -744,8 +744,7 @@ fn indexed_max(sh: Sh, name: str) -> int {
 fn indexed_number(mut sh: Sh, name: str, raw: str, writing: bool) -> int {
     if raw.len == 0 {
         diag(mut sh, "{name}: missing array index")
-        sh.status = 1
-        sh.flow = F_DISCARD
+        abandon(mut sh)
         return -1
     }
     // Keep literals on the allocation-free path. The arithmetic evaluator
@@ -898,8 +897,7 @@ fn indexed_slice(mut sh: Sh, name: str, star: bool, spec: str, dq: bool, ns: boo
         if sh.flow != F_NONE { return }
         if count < 0 {
             diag(mut sh, "{name}: negative array slice length")
-            sh.status = 1
-            sh.flow = F_DISCARD
+            abandon(mut sh)
             return
         }
     }
@@ -1053,7 +1051,10 @@ fn indexed_expand(
         } else if op == '#' {
             if !view_has(mut sh, name, VK_COUNT, 0, 0) { return }
             if sh.opt_u && indexed_find(sh.ext, name) < 0 && !has_var(sh, name) {
-                unset_error(mut sh, name)
+                // the count of a name with no binding under -u abandons,
+                // as the two errors above do (Bash 5.3, recorded)
+                diag(mut sh, "{name}: parameter not set")
+                abandon(mut sh)
                 return
             }
             emit_val(mut o, "{indexed_count(sh, name)}", dq)

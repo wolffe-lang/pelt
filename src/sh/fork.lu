@@ -599,7 +599,7 @@ fn child_body(mut sh: Sh, node: int) -> int {
 /// `defer`, and none of the shell's exit path (the terminal, the group).
 fn child_end(mut sh: Sh, st0: int, keep: bool) {
     var st = st0
-    if sh.flow == F_EXIT {
+    if sh.flow == F_EXIT || sh.flow == F_ABANDON {
         st = sh.status
     }
     sh.flow = F_NONE

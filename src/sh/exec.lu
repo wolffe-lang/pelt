@@ -161,7 +161,6 @@ fn run_node(mut sh: Sh, n: int, k: int) -> int {
         st = run_pipe(mut sh, n)
     } else if k == K_SIMPLE {
         st = run_simple(mut sh, n)
-        if sh.flow == F_DISCARD { sh.flow = F_NONE }
         check_e(mut sh, st)
     } else if k == K_SUBSHELL {
         st = run_paren(mut sh, n)
@@ -717,7 +716,7 @@ fn run_subshell(mut sh: Sh, body: int) -> int {
     sh.sub += 1
     sh.sig_mine = interactive_set(sh)
     var st = run(mut sh, body)
-    if sh.flow == F_EXIT {
+    if sh.flow == F_EXIT || sh.flow == F_ABANDON {
         st = sh.status
     }
     sh.flow = F_NONE
@@ -770,7 +769,7 @@ fn run_cmdsub(mut sh: Sh, node: int) -> str {
         sh.fk_mode = FK_NONE
         sh.fk_keep = false
     }
-    if sh.flow == F_EXIT {
+    if sh.flow == F_EXIT || sh.flow == F_ABANDON {
         st = sh.status
     }
     sh.flow = F_NONE
@@ -891,6 +890,12 @@ fn eval_top(mut sh: Sh, mut p: P, src: str, line: int, echo: bool, prompt_turn: 
                 }
             }
             st = run(mut sh, n)
+            if sh.flow == F_ABANDON {
+                // this reader goes on with its next complete command
+                sh.flow = F_NONE
+                sh.status = 1
+                st = 1
+            }
         }
         if sh.jc_on && (!sh.interactive || sh.dots > 0) {
             // Complete commands inside sourced input are boundaries too

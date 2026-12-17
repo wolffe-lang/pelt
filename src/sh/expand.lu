@@ -764,6 +764,21 @@ fn emit_all(pos: List[str], vals: Map[str, str], star: bool, dq: bool, ns: bool,
     putb(mut o, RE)
 }
 
+/// Abandon the rest of the complete command after an error already
+/// reported (`F_ABANDON`): status 1. With `set -e` on the shell exits
+/// instead, even where `-e` is otherwise ignored, as in a condition
+/// (Bash 5.3, recorded). A shadow has already bailed at the report.
+fn abandon(mut sh: Sh) {
+    if sh.shadow { return }
+    sh.status = 1
+    if sh.opt_e {
+        sh.flow = F_EXIT
+        sh.abort = false
+    } else {
+        sh.flow = F_ABANDON
+    }
+}
+
 fn unset_error(mut sh: Sh, name: str) {
     let status = if bash_core_1(sh.mode) then 1 else 2
     fatal(mut sh, "{name}: parameter not set", status)

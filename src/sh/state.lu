@@ -57,8 +57,11 @@ const F_RETURN: int = 3
 
 const F_EXIT: int = 4
 
-/// Abandon one command on a recoverable expansion error.
-const F_DISCARD: int = 5
+/// Bash mode: an expansion error that ends the rest of the complete
+/// command the innermost reader (the script, a `.` file, an `eval`
+/// string, a trap's action) is running; that reader goes on with its
+/// next complete command (pelt#296, recorded with Bash 5.3).
+const F_ABANDON: int = 5
 
 /// `$!` for an asynchronous list pelt ran itself: above any process id
 /// a host hands out (linux's ceiling is 2^22, macOS's 99,998).
