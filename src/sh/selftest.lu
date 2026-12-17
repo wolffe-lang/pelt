@@ -998,8 +998,8 @@ fn want_views(mut bad: List[str]) {
 /// pelt#296: the view is seeded before the first try with what the words
 /// plainly ask for, and with nothing for a subscript that has side
 /// effects or is not a plain number, a name without an indexed binding,
-/// an unset variable, an operator after the subscript, `set -u`, or more
-/// than `VIEW_TRIES` reads. A seeded command expands in one try.
+/// an unset variable, an operator after the subscript, or more than
+/// `VIEW_TRIES` reads. A seeded command expands in one try.
 fn want_seeds(mut bad: List[str]) {
     var sh = view_shell()
     let _z = set_var(mut sh, "z", "05")

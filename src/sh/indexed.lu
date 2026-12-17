@@ -370,11 +370,12 @@ struct Seed {
 /// expand once (pelt#296). A seed is a need given to `view_fill`, which
 /// copies only what the real binding holds, and the view answers only
 /// what it covers: a seed cannot change a result. A form the scan does
-/// not know is left to the tries. Nothing is seeded while `set -u` is
-/// on, or when there would be more than `VIEW_TRIES` seeds. The number
-/// of needs copied.
+/// not know is left to the tries. Only set names are seeded, so under
+/// `set -u` an unset array or subscript variable still takes the tries
+/// and the ordinary route, which reports it. Nothing is seeded when
+/// there would be more than `VIEW_TRIES` seeds. The number of needs
+/// copied.
 fn view_seed(sh: Sh, a: Ast, n: int, from: int, to: int, mut x: ShExt) -> int {
-    if sh.opt_u { return 0 }
     var seeds = List[Seed]()
     var k = from
     while k < to {
