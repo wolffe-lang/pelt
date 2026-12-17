@@ -70,6 +70,70 @@
       "ci/r42/lock-budget.sh": "c0fb953a2a8ae92411e63ac342c2366fce8ea7ab"
     }
   },
+  "modes": {
+    "wolffe-lang/wolf-interp": {
+      "ci/test-shards.sh": "100755",
+      "ci/glibc-floor.sh": "100755",
+      "ci/musl-check.sh": "100755",
+      "ci/assert-shard-coverage.sh": "100755"
+    },
+    "wolffe-lang/pax": {
+      "tests/expect-serial-selftest": "100755",
+      "tests/kernel-as.d/fake-as": "100755",
+      "tests/mpx3-screen.d/v4-strip": "100755",
+      "tests/mpx6-triage.d/mask": "100755",
+      "tests/mpx3-screen.d/v4-selftest.sh": "100755",
+      "tests/mpx6-triage.d/selftest.sh": "100755",
+      "tests/mpx6-entropy.d/qemu-default": "100755",
+      "tests/mpx6-fsck.d/engine-late-stderr": "100755",
+      "tools/build-kernel": "100755",
+      "tools/qemu-fault": "100755",
+      "tools/qemu-halt": "100755",
+      "tools/qemu-run": "100755",
+      "tests/mpx3-screen.d/selftest/differ-clock.a": "100644",
+      "tests/mpx3-screen.d/selftest/differ-clock.b": "100644",
+      "tests/mpx3-screen.d/selftest/differ-line.a": "100644",
+      "tests/mpx3-screen.d/selftest/differ-line.b": "100644",
+      "tests/mpx3-screen.d/selftest/differ-second-counter.a": "100644",
+      "tests/mpx3-screen.d/selftest/differ-second-counter.b": "100644",
+      "tests/mpx3-screen.d/selftest/differ-undocumented.a": "100644",
+      "tests/mpx3-screen.d/selftest/differ-undocumented.b": "100644",
+      "tests/mpx3-screen.d/selftest/same-calibration-ci.a": "100644",
+      "tests/mpx3-screen.d/selftest/same-calibration-ci.b": "100644",
+      "tests/mpx3-screen.d/selftest/same-no-agreement.a": "100644",
+      "tests/mpx3-screen.d/selftest/same-no-agreement.b": "100644",
+      "tests/mpx3-screen.d/selftest/same-set-aside.a": "100644",
+      "tests/mpx3-screen.d/selftest/same-set-aside.b": "100644",
+      "tests/mpx6-triage.d/selftest/differ-clock.a": "100644",
+      "tests/mpx6-triage.d/selftest/differ-clock.b": "100644",
+      "tests/mpx6-triage.d/selftest/differ-forced.a": "100644",
+      "tests/mpx6-triage.d/selftest/differ-forced.b": "100644",
+      "tests/mpx6-triage.d/selftest/differ-line.a": "100644",
+      "tests/mpx6-triage.d/selftest/differ-line.b": "100644",
+      "tests/mpx6-triage.d/selftest/differ-probe-or-forced.a": "100644",
+      "tests/mpx6-triage.d/selftest/differ-probe-or-forced.b": "100644",
+      "tests/mpx6-triage.d/selftest/differ-second-counter.a": "100644",
+      "tests/mpx6-triage.d/selftest/differ-second-counter.b": "100644",
+      "tests/mpx6-triage.d/selftest/differ-undocumented.a": "100644",
+      "tests/mpx6-triage.d/selftest/differ-undocumented.b": "100644",
+      "tests/mpx6-triage.d/selftest/same-calibration.a": "100644",
+      "tests/mpx6-triage.d/selftest/same-calibration.b": "100644",
+      "tests/mpx6-triage.d/selftest/same-no-agreement.a": "100644",
+      "tests/mpx6-triage.d/selftest/same-no-agreement.b": "100644",
+      "tests/mpx6-triage.d/selftest/same-probe-ci.a": "100644",
+      "tests/mpx6-triage.d/selftest/same-probe-ci.b": "100644",
+      "tests/mpx6-triage.d/selftest/same-set-aside.a": "100644",
+      "tests/mpx6-triage.d/selftest/same-set-aside.b": "100644",
+      "tools/expect-serial": "100755",
+      "tools/lib.sh": "100644"
+    },
+    "wolffe-lang/den": {
+      "tools/gate-record": "100755"
+    },
+    "wolffe-lang/wolf-lang": {
+      "ci/r42/lock-budget.sh": "100644"
+    }
+  },
   "test_names": [
     "tests/adapter_cast_is79.rs",
     "tests/anchor_admission.rs",
@@ -481,5 +545,210 @@
       },
       "sha256": "4d34c6d8c3a396c57074dffc8c172e699793e57687fd236bb41b114bc849760e"
     }
-  ]
+  ],
+  "nested": {
+    "018": [
+      "cksum",
+      "cut",
+      "sort"
+    ],
+    "013": [
+      "ldd (bash script)",
+      "objdump",
+      "grep",
+      "sort",
+      "sed",
+      "tail"
+    ],
+    "015": [
+      "readelf",
+      "grep",
+      "sha256sum"
+    ],
+    "041": [
+      "tools/expect-serial (bash)",
+      "mktemp",
+      "rm"
+    ],
+    "045": [],
+    "065": [
+      "awk"
+    ],
+    "150": [
+      "tr",
+      "sed",
+      "grep"
+    ],
+    "064": [
+      "tests/mpx3-screen.d/v4-strip (bash)",
+      "cmp",
+      "basename"
+    ],
+    "151": [
+      "tests/mpx6-triage.d/mask (bash)",
+      "cmp",
+      "basename"
+    ],
+    "119": [
+      "printf"
+    ],
+    "128": [
+      "printf",
+      "mktemp",
+      "cat",
+      "rm"
+    ],
+    "332": [
+      "python3",
+      "mkdir",
+      "mktemp",
+      "chmod"
+    ],
+    "007": [],
+    "012": [
+      "ci/test-shards.sh (bash)",
+      "mktemp",
+      "cp",
+      "mv",
+      "sort",
+      "uniq",
+      "comm",
+      "cut",
+      "awk",
+      "grep",
+      "sed",
+      "wc",
+      "tr",
+      "head",
+      "cat",
+      "dirname"
+    ],
+    "161": [
+      "sed",
+      "dirname"
+    ],
+    "257": [
+      "sed",
+      "dirname"
+    ],
+    "259": [
+      "sed",
+      "dirname"
+    ],
+    "261": [
+      "sed",
+      "dirname"
+    ]
+  },
+  "proofs": {
+    "plan": "1c3e5c0d40f504068710b2840fa471f922921d2e238a199f73341dfc6fb6e97e",
+    "static": "f9cbda3966392a886b33d399c04e188ec958c31ea90e9f8ca55bbd7b53501ff5",
+    "artifacts": "a477d54419ed09edec639d58227bb9c0e2685a99b219a1a84c686afd4fea63d5",
+    "logs": "f26c1c79754464db8aaeb3fcd1b870252b8bb6fd2d839486a5ac598973fd7be6",
+    "064": [
+      "PASS V4 selftest differ-clock: stripped apart",
+      "PASS V4 selftest differ-line: stripped apart",
+      "PASS V4 selftest differ-second-counter: stripped apart",
+      "PASS V4 selftest differ-undocumented: stripped apart",
+      "PASS V4 selftest same-calibration-ci: stripped alike",
+      "PASS V4 selftest same-no-agreement: stripped alike",
+      "PASS V4 selftest same-set-aside: stripped alike"
+    ],
+    "151": [
+      "PASS T2 selftest differ-clock: masked apart",
+      "PASS T2 selftest differ-forced: masked apart",
+      "PASS T2 selftest differ-line: masked apart",
+      "PASS T2 selftest differ-probe-or-forced: masked apart",
+      "PASS T2 selftest differ-second-counter: masked apart",
+      "PASS T2 selftest differ-undocumented: masked apart",
+      "PASS T2 selftest same-calibration: masked alike",
+      "PASS T2 selftest same-no-agreement: masked alike",
+      "PASS T2 selftest same-probe-ci: masked alike",
+      "PASS T2 selftest same-set-aside: masked alike"
+    ],
+    "help": {
+      "161": "2dec47682e5ed583547952fc5dde91ec0c32a86664686c365f960b67bca72a63",
+      "257": "07177c069b96f7a753fb4192ac5c2ae64566ccd7b8159b38e1f0c0feb36e58d7",
+      "259": "a5501bf5a6a44aae60e01d296ccb8ee290c81d05025da83aa9cdc8fcc6194468",
+      "261": "e213da61b7847b23f72b1f04698591211d5b0e3400af84ed2ae780037dc3b837"
+    }
+  },
+  "build_inputs": {
+    "src": "8c95ab21dc06cafef09a2492fcd976ddbe8edac4",
+    "wolf-toolchain.toml": "8e4d67a7c0b9809bf8a9ce860dab634cebeb2821",
+    "tools/build": "9673623fa3f78d30fb73e62a5f4bd5a69e8d86a4",
+    "tools/lib-toolchain.sh": "671e8e66a413234ccc7fc1a92db3d80517b32a9e",
+    "tools/fetch-toolchain": "98fbe741b335cc8136d08b52c66fdf738b6c6245",
+    "tools/lib-fetch.sh": "10123e5ce1c745ab2660755e3973b56f620c7c85",
+    "tools/lib-toml.sh": "9868d18bdd2fc91977a058e8626ee892fd2635db",
+    "tests/bash/ORACLE": "6eb456aea977d1b2fa242dc88e97316640c3fcef",
+    "tests/diff/ORACLE": "b5223ff1391e266ad1f08532f660edbefcacb4e5",
+    "tools/oracle": "6dad7ae2d3f7dc459a692b722f777361418b206d",
+    "tools/oracle-image": "f0e953f1219450414099cb3968504e8c4f2a03bb"
+  },
+  "image": {
+    "base": "docker.io/library/archlinux@sha256:8185e444e45ba166146b244b41f1cba2d7d91f3eddce533a839cc9591e0fa785",
+    "bash_sha256": "c14c8f498f3be96f076ceb07d65dba584a86dca3c86b5dce65ed0f6cae73358d",
+    "bash_version": "5.3.20(1)-release",
+    "packages": {
+      "bash": "5.3.20-1",
+      "binutils": "2.47-4",
+      "coreutils": "9.11-2",
+      "diffutils": "3.12-2",
+      "findutils": "4.11.0-1",
+      "gawk": "5.4.1-1",
+      "glibc": "2.44+r24+g16be1518495f-1",
+      "grep": "3.12-2",
+      "python": "3.14.7-1",
+      "sed": "4.10-2"
+    },
+    "masked": [
+      "as",
+      "c++",
+      "cc",
+      "cpp",
+      "g++",
+      "gcc",
+      "ld",
+      "ld.bfd",
+      "ld.gold",
+      "make",
+      "git",
+      "sudo",
+      "su",
+      "ssh",
+      "scp",
+      "sftp",
+      "curl",
+      "wget",
+      "podman",
+      "docker",
+      "qemu-system-x86_64",
+      "pacman",
+      "makepkg",
+      "fakeroot",
+      "gdb",
+      "strace",
+      "nc",
+      "socat"
+    ]
+  },
+  "limits": {
+    "default": {
+      "cpus": 1,
+      "memory_mib": 512,
+      "pids": 64,
+      "scratch_mib": 64,
+      "timeout_s": 20,
+      "stream_bytes": 1048576
+    },
+    "332": {
+      "cpus": 1,
+      "memory_mib": 512,
+      "pids": 64,
+      "scratch_mib": 64,
+      "timeout_s": 120,
+      "stream_bytes": 1048576
+    }
+  }
 }
