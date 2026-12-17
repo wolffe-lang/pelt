@@ -439,10 +439,6 @@ fn indexed_expand(
         emit_val(mut o, "{value.len}", dq)
         return
     }
-    if !present && sh.opt_u {
-        unset_error(mut sh, name)
-        return
-    }
     if slice {
         bash_slice_value(mut sh, false, false, value, suffix[1..suffix.len], dq, ns, mut o)
     } else {
