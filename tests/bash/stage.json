@@ -3079,6 +3079,60 @@
         "path": "expected/source-stack-nounset-past-end-lib.json",
         "sha256": "e393f3122c1bfc89f9775f1280b6c9414334b2461cbc991bc08406664f0a5dc5"
       }
+    },
+    {
+      "id": "assign-node-states",
+      "invocation": "script",
+      "role": "feature",
+      "feature": "array.element",
+      "argv": [],
+      "source": {
+        "path": "cases/assign-node-states.sh",
+        "sha256": "086a8e3bce826bb307340551a64950d767344889f9ca5e9e97b699054d5efe5a"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "presence",
+      "expectation": {
+        "path": "expected/assign-node-states.json",
+        "sha256": "7675dc2f42921e34209b058670a8336a6659af520ce734dc586f227d03dc35a5"
+      }
+    },
+    {
+      "id": "brace-node-states",
+      "invocation": "script",
+      "role": "feature",
+      "feature": "expand.brace-list",
+      "argv": [],
+      "source": {
+        "path": "cases/brace-node-states.sh",
+        "sha256": "637d0ac5bfa9ab70824a55888151d2dd3d403cedf0012cb934d01813361b481d"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "bytes",
+      "expectation": {
+        "path": "expected/brace-node-states.json",
+        "sha256": "51f677ae4c8969675b332220c4aaf3ba95b0574c6835ea9d2c67688e0db9d413"
+      }
+    },
+    {
+      "id": "brace-alias-i-pipe",
+      "invocation": "i-pipe",
+      "role": "feature",
+      "feature": "expand.brace-list",
+      "argv": [],
+      "source": {
+        "path": "cases/brace-alias-i-pipe.sh",
+        "sha256": "d085f77089f6f73346a5eca2d86d15be72e221f6310f3597694b78685a4e7bf0"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "not-compared",
+      "expectation": {
+        "path": "expected/brace-alias-i-pipe.json",
+        "sha256": "12c7eb50d68eaaab4c54809f167d7c1f0062395f254b65012227788da5806d5b"
+      }
     }
   ]
 }

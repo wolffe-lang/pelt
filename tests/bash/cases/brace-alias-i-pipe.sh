@@ -1,0 +1,5 @@
+alias pb='printf "<%s>" k{1,2}'
+alias pv='printf "<%s>"'
+pb; printf '\n'
+pv m{1,2} n; printf '\n'
+pb; pv plain; printf '\n'
