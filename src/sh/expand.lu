@@ -648,7 +648,25 @@ fn param(mut sh: Sh, name: str) -> (str, bool) {
     if has_var(sh, name) {
         return (value_of(sh, name), true)
     }
+    if name.len == 11 && name == "BASH_SOURCE" && bash_core_1(sh.mode) {
+        return source_scalar(mut sh)
+    }
     ("", false)
+}
+
+/// `$BASH_SOURCE`: the innermost frame's element. The shadow keeps no
+/// frames, so a read there goes back to the ordinary route.
+fn source_scalar(mut sh: Sh) -> (str, bool) {
+    if sh.shadow {
+        sh.bail = true
+        sh.flow = F_EXIT
+        return ("", false)
+    }
+    let view = source_view(sh)
+    if view.len == 0 {
+        return ("", false)
+    }
+    (view[0], true)
 }
 
 /// `$$`: the shell's process id (`os_pid`, `[os.proc.self]`), read when

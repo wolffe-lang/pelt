@@ -22,6 +22,46 @@ struct IndexedUndo {
     value: str,
 }
 
+/// `BASH_SOURCE` bound for one read: element 0 in `vals`, the rest a
+/// binding of its own, written without the journal because
+/// `source_unbind` takes both away before anything else runs. Answers
+/// where the binding is.
+fn source_bind(mut sh: Sh) -> int {
+    let view = source_view(sh)
+    if view.len > 0 {
+        sh.vals["BASH_SOURCE"] = view[0]
+    }
+    var slots = List[IndexedSlot]()
+    var k = 1
+    while k < view.len {
+        (mut slots).push(IndexedSlot { key: k, value: view[k] })
+        k += 1
+    }
+    (mut sh.indexed).push(Indexed {
+        name: "BASH_SOURCE",
+        hidden_at: 0,
+        assigned: true,
+        slots: slots,
+    })
+    sh.indexed.len - 1
+}
+
+/// Take away what `source_bind` bound at `at`.
+fn source_unbind(mut sh: Sh, at: int) {
+    let _v = (mut sh.vals).remove("BASH_SOURCE") else ""
+    if at == sh.indexed.len - 1 {
+        let _b = (mut sh.indexed).pop() else Indexed {
+            name: "",
+            hidden_at: 0,
+            assigned: false,
+            slots: List[IndexedSlot](),
+        }
+    } else if at < sh.indexed.len {
+        // a subscript bound something after it: leave a nameless entry
+        sh.indexed[at].name = ""
+    }
+}
+
 fn indexed_find(sh: Sh, name: str) -> int {
     if name.len == 0 { return -1 }
     var i = sh.indexed.len - 1
@@ -465,6 +505,12 @@ fn indexed_expand(
         sh.flow = F_EXIT
         return
     }
+    if name == "BASH_SOURCE" && indexed_find(sh, name) < 0 && !has_var(sh, name) {
+        let at = source_bind(mut sh)
+        indexed_expand(mut sh, name, raw, suffix, op, dq, ns, mut o)
+        source_unbind(mut sh, at)
+        return
+    }
     let colon = ch(suffix, 0) == ':'
     let test = ch(suffix, if colon then 1 else 0)
     let guard = test == '-' || test == '+' || test == '?' || test == '='
@@ -786,6 +832,15 @@ fn indexed_display(mut sh: Sh, args: List[str]) -> int {
     while i < args.len {
         let name = args[i]
         i += 1
+        if name == "BASH_SOURCE" && indexed_find(sh, name) < 0 && !has_var(sh, name) {
+            let at = source_bind(mut sh)
+            var shown = List[str]()
+            (mut shown).push("-p")
+            (mut shown).push(name)
+            let _st = indexed_display(mut sh, shown)
+            source_unbind(mut sh, at)
+            continue
+        }
         let n = indexed_find(sh, name)
         if n < 0 {
             diag(mut sh, "declare: no indexed binding for {name}")
