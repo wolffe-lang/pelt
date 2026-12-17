@@ -544,6 +544,20 @@
         "PAX_CACHE": "/out/cache"
       },
       "sha256": "4d34c6d8c3a396c57074dffc8c172e699793e57687fd236bb41b114bc849760e"
+    },
+    {
+      "id": "kernel-out",
+      "kind": "challenge",
+      "repo": "wolffe-lang/pax",
+      "argv": [
+        "tools/build-kernel",
+        "kernel-out"
+      ],
+      "env": {
+        "PAX_BUILD": "/out/build",
+        "PAX_CACHE": "/out/cache"
+      },
+      "sha256": "e3a47fb6207332b710fc766e45a81cb57c7fc2977d638b4632bfa490b789bd8e"
     }
   ],
   "nested": {
@@ -637,6 +651,9 @@
     ],
     "261": [
       "sed",
+      "dirname"
+    ],
+    "kernel-out": [
       "dirname"
     ]
   },

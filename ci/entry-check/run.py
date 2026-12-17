@@ -34,7 +34,6 @@ MIB = 1024 * 1024
 BASE_ENV = {'HOME': '/sandbox/home', 'TMPDIR': '/sandbox/tmp', 'SHELL': '/bin/sh', 'PATH': '/usr/bin:/bin',
             'LC_ALL': 'C', 'TZ': 'UTC', 'PYTHONDONTWRITEBYTECODE': '1'}
 SCRATCH = ('/sandbox/home', '/sandbox/tmp', '/out')
-HELP = ('161', '257', '259', '261')
 PROGRAMS = ('bash', 'python3', 'awk', 'sed', 'grep', 'readelf', 'objdump', 'ldd', 'cmp', 'diff', 'sha256sum',
             'cksum', 'sort', 'cut', 'tr', 'head', 'tail', 'wc', 'mktemp', 'cp', 'mv', 'rm', 'cat', 'printf',
             'env', 'basename', 'dirname', 'comm', 'uniq', 'true', 'sleep', 'chmod', 'mkdir', 'paste', 'id')
@@ -138,7 +137,7 @@ def case_spec(case, arm, limits):
     env.update(case['env'])
     return {'argv': shell + [script] + args, 'env': env, 'cwd': '/repo', 'timeout': limits['timeout_s'],
             'stream_bytes': limits['stream_bytes'], 'roots': roots,
-            'dirs': ['/out/build', '/out/cache'] if case['id'] in HELP else []}
+            'dirs': ['/out/build', '/out/cache'] if case['id'] in account.PAX_DIRS else []}
 
 
 def limits_for(spec, key):
@@ -399,6 +398,10 @@ def selftest():
                            '<%s>\\n', '-cpu', 'model', 'two words', '', 'tail'], 'pelt argv keeps every argument')
     require(cs['env'] == dict(BASE_ENV, PAX_QEMU_REAL='/usr/bin/printf'), 'row environment')
     require(case_spec(spec['cases'][14], 'bash', limits)['dirs'] == ['/out/build', '/out/cache'], 'help rows get empty dirs')
+    ko = case_spec(spec['cases'][18], 'pelt', limits)
+    require(ko['argv'] == ['/opt/pelt/pelt', '--bash-subset=bash-core-1', '--', 'tools/build-kernel', 'kernel-out']
+            and ko['dirs'] == ['/out/build', '/out/cache']
+            and ko['env'] == dict(BASE_ENV, PAX_BUILD='/out/build', PAX_CACHE='/out/cache'), 'kernel-out row')
     require(limits_for(spec, '332')['timeout_s'] == 120 and limits_for(spec, '018')['timeout_s'] == 20, 'row limits')
     try:
         summarize(spec, {c: {'verdict': 'identical'} for c in account.CASES[:-1]})

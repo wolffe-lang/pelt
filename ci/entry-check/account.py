@@ -18,9 +18,15 @@ from pathlib import Path
 import re
 
 HERE = Path(__file__).resolve().parent
-INVENTORY_SHA256 = '42c6d01b7bbb8e4472355a07cd51b40c342bd8a11d0f04cc7f75a6665340bac3'
-CASES = '018 013 015 041 045 065 150 064 151 119 128 332 007 012 161 257 259 261'.split()
-KINDS = ['positive'] * 9 + ['fixture'] * 2 + ['positive'] + ['challenge'] * 6
+INVENTORY_SHA256 = '116c1f9b62161b53c8e5942a377dc05e07e800a2dcb8c3ed086f05998960e4e0'
+CASES = '018 013 015 041 045 065 150 064 151 119 128 332 007 012 161 257 259 261 kernel-out'.split()
+KINDS = ['positive'] * 9 + ['fixture'] * 2 + ['positive'] + ['challenge'] * 7
+# Rows run with empty /out/build and /out/cache, as PAX_BUILD and PAX_CACHE.
+PAX_DIRS = ('161', '257', '259', '261', 'kernel-out')
+# build-kernel past its usage check: PAX_ROOT comes from BASH_SOURCE in
+# tools/lib.sh, and kernel/kmain.lu is not staged, so the source test fails
+# before any directory is made.
+KERNEL_OUT_ERR = b'build-kernel: no source: /repo/kernel/kmain.lu\n'
 REPOS = {'wolffe-lang/' + name for name in ('wolf-interp', 'wolf-lang', 'pax', 'den')}
 TEMPORARY = re.compile(r'target/runs/gate-record[.][0-9A-Za-z]{6}')
 ARM_ERRORS = ('timeout', 'truncated', 'descriptor-leak', 'survivors')
@@ -47,6 +53,7 @@ def load():
     require(len(set(spec['test_names'])) == len(spec['test_names']) == 126, 'test name count')
     require(len(set(spec['leaves'])) == len(spec['leaves']) == 53, 'plan size')
     require(set(spec['nested']) == set(CASES), 'reviewed helper lists')
+    require('kernel/kmain.lu' not in spec['blobs']['wolffe-lang/pax'], 'kernel-out needs kernel/kmain.lu unstaged')
     for repo, files in spec['blobs'].items():
         require(re.fullmatch('[0-9a-f]{40}', spec['revisions'][repo]), 'revision')
         require(set(files) == set(spec['modes'][repo]), 'mode for every file')
@@ -79,7 +86,7 @@ def equal(left, right):
 
 
 def valid_effects(key, value):
-    dirs = ['out/build', 'out/cache'] if key in ('161', '257', '259', '261') else []
+    dirs = ['out/build', 'out/cache'] if key in PAX_DIRS else []
     if key == '332':
         dirs = ['target/runs', 'target/tmp']
     require(value['dirs'] == {path: '0755' for path in dirs}, 'unexpected retained directories')
@@ -94,6 +101,10 @@ def valid_effects(key, value):
 
 def witness(key, value, proof):
     valid_effects(key, value)
+    if key == 'kernel-out':
+        require(value['code'] == 2 and value['signal'] is None, 'reference status')
+        require(value['out'] == '' and bytes.fromhex(value['err']) == KERNEL_OUT_ERR, 'source path from PAX_ROOT')
+        return
     require(value['code'] == 0 and value['signal'] is None, 'reference status')
     out, err = bytes.fromhex(value['out']), bytes.fromhex(value['err'])
     lines = out.decode('utf-8').splitlines()
@@ -213,7 +224,16 @@ def selfcheck():
         except ValueError:
             continue
         raise ValueError('bad control passed')
-    print('PASS observer controls and exact 18-entry inventory')
+    # kernel-out: status 2 and one exact diagnostic, with the two empty directories.
+    ko = observation(code=2, out='', err=KERNEL_OUT_ERR.hex(), files={}, dirs={'out/build': '0755', 'out/cache': '0755'})
+    require(classify('kernel-out', [ko] * 2, {}) == 'ready', 'kernel-out reference')
+    require(classify('kernel-out', [ko] * 4, {}) == 'identical', 'kernel-out match')
+    root = dict(ko, err=b'build-kernel: no source: //kernel/kmain.lu\n'.hex())
+    require(classify('kernel-out', [ko, ko, root, root], {}) == 'different', 'kernel-out root')
+    for bad in (root, dict(ko, code=0), dict(ko, out='0a'), dict(ko, dirs={'out/build': '0755'}),
+                dict(ko, files={'kernel-out': {'mode': '0644', 'hex': ''}})):
+        require(classify('kernel-out', [bad] * 2, {}).startswith('blocked-bash-witness'), 'kernel-out witness')
+    print('PASS observer controls and exact %d-entry inventory' % len(CASES))
 
 
 if __name__ == '__main__':
