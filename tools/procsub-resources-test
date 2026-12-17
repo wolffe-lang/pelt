@@ -1,0 +1,213 @@
+#!/usr/bin/env python3
+"""Linux live witness: active children retire without user wait or fd growth."""
+import argparse
+import os
+from pathlib import Path
+import select
+import subprocess
+import sys
+import tempfile
+import time
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from lib_reap import subreaper
+
+FLAG = '--bash-subset=bash-core-1'
+POINTS = (100, 1000, 5000, 10000)
+
+
+def require(ok, message):
+    if not ok:
+        raise AssertionError(message)
+
+
+def environment(root):
+    return {'HOME': str(root), 'SHELL': '/bin/sh', 'LC_ALL': 'C', 'TZ': 'UTC', 'PATH': '/usr/bin:/bin'}
+
+
+def fds(pid):
+    return sorted(os.listdir(f'/proc/{pid}/fd'))
+
+
+def children(pid):
+    return {int(x) for x in Path(f'/proc/{pid}/task/{pid}/children').read_text().split()}
+
+
+def ready(fd, limit):
+    remaining = limit - time.monotonic()
+    require(remaining > 0 and bool(select.select([fd], [], [], remaining)[0]), 'event deadline')
+
+
+def absent(pid):
+    until = time.monotonic() + 5
+    path = Path(f'/proc/{pid}')
+    while path.exists():
+        require(time.monotonic() < until, f'worker {pid} exited but was not reaped while owner was idle')
+        os.sched_yield()
+
+
+def quiescent(pid, slots):
+    end = time.monotonic() + 5
+    while True:
+        left = children(pid)
+        opened = fds(pid)
+        adopted = children(os.getpid()) - {pid}
+        if not left and not adopted and opened == slots:
+            return len(opened)
+        require(time.monotonic() < end, f'quiescent fd set {opened} != {slots}, children {sorted(left)}, adopted {sorted(adopted)}')
+        os.sched_yield()
+
+
+class Session:
+    def __init__(self, argv, root):
+        self.err = tempfile.TemporaryFile(dir=root)
+        self.proc = subprocess.Popen(argv, cwd=root, env=environment(root), stdin=subprocess.PIPE,
+                                     stdout=subprocess.PIPE, stderr=self.err)
+        self.data = b''
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, exc, value, traceback):
+        if self.proc.poll() is None:
+            self.proc.kill()  # The one process this Session started; never a group.
+        self.proc.wait(timeout=5)
+        self.proc.stdout.close()
+        self.proc.stdin.close()
+        self.err.seek(0)
+        raw = self.err.read(16384)
+        self.err.close()
+        if raw:
+            print(f'WITNESS STDERR {raw!r}', flush=True)
+        if not exc:
+            require(not raw, 'unexpected witness stderr')
+
+    def send(self, line):
+        self.proc.stdin.write(line.encode() + b'\n')
+        self.proc.stdin.flush()
+
+    def line(self, wait=25):
+        end = time.monotonic() + wait
+        fd = self.proc.stdout.fileno()
+        while b'\n' not in self.data:
+            ready(fd, end)
+            data = os.read(fd, 4096)
+            require(data, f'early EOF status={self.proc.poll()}')
+            self.data += data
+        out, self.data = self.data.split(b'\n', 1)
+        return out.decode('ascii')
+
+    def say(self, line, expected, wait=25):
+        self.send(line)
+        got = self.line(wait)
+        require(got == expected, f'expected {expected!r}; got {got!r}')
+
+    def end(self):
+        self.proc.stdin.close()
+        require(self.proc.wait(timeout=5) == 0, 'witness shell exit')
+        require(not self.data and self.proc.stdout.read(1) == b'', 'extra witness stdout')
+
+
+def control(root):
+    # Deliberately leave a descriptor open and an exited child unreaped,
+    # then observe each independently. The child is ours, not a test shell.
+    r, w = os.pipe()
+    p = None
+    with open(root / 'leak', 'wb') as leak:
+        mine = os.getpid()
+        require(str(leak.fileno()) in fds(mine), 'planted fd invisible')
+        try:
+            p = subprocess.Popen(['/bin/sh', '-c', 'IFS= read -r x; test "$x" = go'], cwd=root,
+                                 env=environment(root), stdin=r)
+            require(p.pid in children(mine), 'planted child invisible')
+            fd = os.pidfd_open(p.pid)
+            try:
+                os.write(w, b'go\n')
+                ready(fd, time.monotonic() + 5)
+                stat = Path(f'/proc/{p.pid}/stat').read_text().rsplit(')', 1)[1].split()
+                require(stat[0] == 'Z' and p.pid in children(mine), 'unreaped-exit control invisible')
+                require(p.wait(timeout=5) == 0 and p.pid not in children(mine), 'planted child failed to reap')
+            finally:
+                os.close(fd)
+        finally:
+            os.close(r)
+            os.close(w)
+            if p is not None and p.poll() is None:
+                p.kill()
+                p.wait(timeout=5)
+    print('PASS procsub census detects an open fd and an unreaped child', flush=True)
+
+
+def run(binpath, root):
+    os.mkfifo(root / 'release', 0o600)
+    os.mkfifo(root / 'ack', 0o600)
+    with Session([str(binpath), FLAG, '-s'], root) as p:
+        pid = p.proc.pid
+        # Warm the shell's ordinary SIGCHLD listener before the baseline;
+        # the witness checks process substitution adds no persistent fds.
+        p.say("trap ':' CHLD; printf 'ready\\n'", 'ready')
+        slots = fds(pid)
+        require(not children(pid), 'initial shell has children')
+        p.send(": <(IFS= read -r ack < release; [ \"$ack\" = go ] || exit 71; printf 'discarded\\n'); printf 'held=%s\\n' \"$!\"")
+        key = p.line()
+        child = int(key.removeprefix('held=')) if key.startswith('held=') else 0
+        require(child > 0 and child in children(pid), 'unopened-path worker not owned by shell')
+        require(fds(pid) == slots, 'unopened-path operand still owned by foreground shell')
+        event = os.pidfd_open(child)
+        # Open only after the parent prints its marker. The hold test
+        # would time out if expansion or the no-open command waited.
+        fifo = os.open(root / 'release', os.O_RDWR | os.O_NONBLOCK)
+        try:
+            os.write(fifo, b'go\n')
+            ready(event, time.monotonic() + 5)
+            absent(child)  # No input, wait builtin or new shell command.
+        finally:
+            os.close(fifo)
+            os.close(event)
+        print('PASS procsub idle owner reaps an unopened-path worker without wait', flush=True)
+        quiescent(pid, slots)
+        cases = {
+            'input': "IFS= read -r line < <(printf 'token\\n') || exit 72; [ \"$line\" = token ] || exit 73",
+            'output': "printf 'token\\n' > >(IFS= read -r got; printf '%s\\n' \"$got\" > ack) || exit 74; IFS= read -r line < ack || exit 75; [ \"$line\" = token ] || exit 76",
+        }
+        for name, command in cases.items():
+            p.say('count=0; printf \'reset\\n\'', 'reset')
+            for end in POINTS:
+                p.say(f'while [ "$count" -lt {end} ]; do {command}; count=$((count + 1)); done; printf "checkpoint=%s\\n" "$count"',
+                      f'checkpoint={end}', wait=120)
+                count = quiescent(pid, slots)
+                print(f'CENSUS procsub {name} count={end} fds={count} children=0 zombies=0', flush=True)
+        p.say("case <(true) in /dev/fd/*) printf 'bare\\n';; *) exit 77;; esac", 'bare')
+        for n in range(100):
+            p.send("cat <(printf 'a\\n') <(cat <(printf 'b\\n'); wait \"$!\")")
+            require((p.line(), p.line()) == ('a', 'b'), f'nested operation {n + 1}')
+        p.say("printf 'nested-done\\n'", 'nested-done')
+        count = quiescent(pid, slots)
+        print(f'CENSUS procsub nested count=100 fds={count} children=0 zombies=0', flush=True)
+        p.end()
+        require(not children(os.getpid()), 'processes orphaned by the witness shell')
+    print('PASS procsub each direction 10000 unawaited uses without descriptor or process growth', flush=True)
+
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('pelt', type=Path, nargs='?')
+    parser.add_argument('--self-test', action='store_true')
+    parser.add_argument('--io-test', action='store_true')
+    args = parser.parse_args()
+    if sum((args.self_test, args.io_test, bool(args.pelt))) != 1:
+        parser.error('give one of a compiled pelt, --self-test or --io-test')
+    with tempfile.TemporaryDirectory(prefix='pelt-procsub-') as tmp:
+        root = Path(tmp).resolve()
+        if args.io_test:
+            program = 'import sys; print(sys.stdin.readline().strip(), flush=True); sys.stdin.read()'
+            with Session([sys.executable, '-I', '-B', '-c', program], root) as session:
+                session.say('portable', 'portable')
+                session.end()
+            print('PASS procsub handshake driver positive control')
+        else:
+            require(subreaper(), 'Linux descendant subreaper required')
+            if args.self_test:
+                control(root)
+            else:
+                run(args.pelt.resolve(strict=True), root)
