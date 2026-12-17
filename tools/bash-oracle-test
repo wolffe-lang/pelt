@@ -225,6 +225,7 @@ class Checks:
                 (root / path).write_bytes(files[path])
             def staged(**fields):
                 return dict(stage, cases=[dict(case, **fields)])
+            check(root, staged(stderr="location"), execution, surface)
             refuses(lambda: check(root, staged(invocation="terminal"), execution, surface), "invocation")
             refuses(lambda: check(root, staged(stderr="ignored"), execution, surface), "stderr policy")
         # The arguments each invocation passes, from the one helper the
@@ -310,6 +311,22 @@ class Checks:
             assert "stderr" in compare(good, run(err="one"), "presence")
             assert not compare(run(err="one"), run(err="two"), "presence")
             assert "stderr" in compare(run(err="one"), run(err="two"), "bytes")
+        # location: the file and line the first line of standard error names,
+        # with pelt's own name allowed in front; the words after them are free.
+        named = b"./lib.sh: line 4: nope: unbound variable\n"
+        bash_said = outcome(stderr=named)
+        assert not compare(bash_said, outcome(stderr=b"pelt: ./lib.sh: line 4: nope: parameter not set\n"), "location")
+        assert not compare(bash_said, outcome(stderr=b"./lib.sh: line 4: other words\nsecond line\n"), "location")
+        for wrong in (b"pelt: ../case.sh: line 4: nope: parameter not set\n",
+                      b"pelt: ./lib.sh: line 40: nope: parameter not set\n",
+                      b"pelt: ./lib.sh: line 5: nope: parameter not set\n",
+                      b"pelt: nope: parameter not set\n",
+                      b"other first line\n./lib.sh: line 4: nope: unbound variable\n",
+                      b""):
+            assert compare(bash_said, outcome(stderr=wrong), "location") == ["stderr"], wrong
+        assert compare(bash_said, outcome(b"other\n", stderr=named), "location") == ["stdout"]
+        for unnamed in (b"bash: nope: unbound variable\n", b""):
+            refuses(lambda: compare(outcome(stderr=unnamed), bash_said, "location"), "no file and line")
         refuses(lambda: compare(outcome(), outcome(), "terminal"), "unknown stderr comparison")
 
     def census(self):
