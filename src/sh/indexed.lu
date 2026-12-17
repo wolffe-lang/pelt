@@ -21,6 +21,7 @@ struct IndexedUndo {
 }
 
 fn indexed_find(sh: Sh, name: str) -> int {
+    if name.len == 0 { return -1 }
     var i = sh.indexed.len - 1
     while i >= 0 {
         if sh.indexed[i].name == name { return i }
@@ -49,8 +50,8 @@ fn indexed_get(sh: Sh, name: str, key: int) -> (str, bool) {
     (sh.indexed[n].slots[i].value, true)
 }
 
-/// One undo per changed member per in-process subshell. A negative key
-/// means the binding itself was created in this frame.
+/// One undo per changed member per in-process subshell. A key of -1
+/// undoes a new binding; -2 restores the name of a removed one.
 fn indexed_jot(mut sh: Sh, n: int, key: int, present: bool, value: str) {
     if sh.fr_top < 0 { return }
     var i = sh.index_undo.len - 1
@@ -96,7 +97,9 @@ fn indexed_restore(mut sh: Sh) {
     while sh.index_undo.len > 0 {
         if sh.index_undo[sh.index_undo.len - 1].frame != sh.fr_top { return }
         let u = (mut sh.index_undo).pop() else { return }
-        if u.key < 0 {
+        if u.key == -2 {
+            sh.indexed[u.binding].name = u.value
+        } else if u.key == -1 {
             let _last = (mut sh.indexed).pop() else { return }
         } else if u.present {
             indexed_put(mut sh.indexed[u.binding].slots, u.key, u.value)
@@ -109,6 +112,17 @@ fn indexed_restore(mut sh: Sh) {
 fn indexed_bind(mut sh: Sh, name: str) -> int {
     let n = indexed_find(sh, name)
     if n >= 0 { return n }
+    // Recycle a cleared vector only when no frame could need it back.
+    if sh.fr_top < 0 {
+        var i = 0
+        while i < sh.indexed.len {
+            if sh.indexed[i].name.len == 0 {
+                sh.indexed[i].name = name
+                return i
+            }
+            i += 1
+        }
+    }
     let next = sh.indexed.len
     indexed_jot(mut sh, next, -1, false, "")
     (mut sh.indexed).push(Indexed { name: name, slots: List[IndexedSlot]() })
@@ -445,4 +459,56 @@ fn indexed_list(mut sh: Sh, name: str, node: int, append: bool) {
     }
     if !append { indexed_clear(mut sh, name) }
     for slot in pending { indexed_set(mut sh, name, slot.key, slot.value) }
+}
+
+/// The builtin receives ordinary expanded arguments: a quoted subscript
+/// reaches this point without pathname expansion. Internal restoration of
+/// temporary scalar assignments must not remove an array's other slots.
+fn indexed_unset(mut sh: Sh, target: str) -> int {
+    let start = target.find("[") else -1
+    let whole = start < 0
+    var name = target
+    if !whole {
+        if !is_name(target[0..start]) || indexed_close(target, start) != target.len - 1 {
+            diag(mut sh, "unset: invalid indexed name")
+            return 1
+        }
+        name = target[0..start]
+    }
+    if is_ronly(sh, name) {
+        diag(mut sh, "unset: {name}: is read-only")
+        return 1
+    }
+    if whole {
+        let n = indexed_find(sh, name)
+        if n >= 0 {
+            indexed_clear(mut sh, name)
+            indexed_jot(mut sh, n, -2, true, name)
+            sh.indexed[n].name = ""
+        }
+        let _removed = unset_var(mut sh, name)
+        return 0
+    }
+    let raw = target[start + 1..target.len - 1]
+    if raw == "@" || raw == "*" {
+        if indexed_find(sh, name) >= 0 { indexed_clear(mut sh, name) }
+        return 0
+    }
+    let key = indexed_number(mut sh, name, raw, false)
+    if key < 0 || sh.flow != F_NONE { return 1 }
+    let n = indexed_find(sh, name)
+    if key == 0 {
+        if n < 0 {
+            let _removed = unset_var(mut sh, name)
+        } else {
+            vdel(mut sh, name)
+        }
+    } else if n >= 0 {
+        let (old, had) = indexed_get(sh, name, key)
+        if had {
+            indexed_jot(mut sh, n, key, true, old)
+            indexed_remove(mut sh.indexed[n].slots, key)
+        }
+    }
+    0
 }

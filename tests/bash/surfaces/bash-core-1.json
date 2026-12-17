@@ -464,12 +464,15 @@
       "id": "array.indexed-unset",
       "family": "array",
       "summary": "Remove an indexed element, clear its siblings or unset the binding",
-      "status": "planned",
+      "status": "implemented",
       "rows": [
         "array-unset",
         "array-unset-negative"
       ],
-      "evidence": []
+      "evidence": [
+        "array-unset",
+        "array-unset-negative"
+      ]
     },
     {
       "id": "array.associative",

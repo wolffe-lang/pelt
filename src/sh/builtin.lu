@@ -624,17 +624,21 @@ fn bi_unset(mut sh: Sh, args: List[str]) -> int {
         }
         i += 1
     }
+    var status = 0
     while i < args.len {
         let n = args[i]
         if funcs {
             fndel(mut sh, n)
+        } else if bash_core_1(sh.mode) && (n.contains("[") || indexed_find(sh, n) >= 0) {
+            if indexed_unset(mut sh, n) != 0 { status = 1 }
+            if sh.flow != F_NONE { return sh.status }
         } else if !unset_var(mut sh, n) {
             fatal(mut sh, "unset: {n}: is read-only", 2)
             return 2
         }
         i += 1
     }
-    0
+    status
 }
 
 fn join_args(args: List[str]) -> str {
