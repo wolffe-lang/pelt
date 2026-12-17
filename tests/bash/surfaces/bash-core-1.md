@@ -102,11 +102,11 @@ The manifest holds exactly these entries, once each. A change that adds, removes
 | `conditional.boolean` | &&, ||, !, grouping, short circuit and precedence | implemented |
 | `conditional.arithmetic-operands` | Arithmetic operands of [[ ]] through the array-context evaluator | planned |
 | `conditional.regex` | =~ as ERE search, status 2 for an invalid expression, quoted parts literal | planned |
-| `procsub.input` | <(list) | planned |
-| `procsub.output` | >(list) | planned |
-| `procsub.redirect` | < <(list) and the other redirect forms of the two | planned |
+| `procsub.input` | <(list) | implemented |
+| `procsub.output` | >(list) | implemented |
+| `procsub.redirect` | < <(list) and the other redirect forms of the two | implemented |
 | `procsub.mapfile` | Process substitution feeding indexed mapfile; waits for arrays and mapfile | planned |
-| `procsub.status` | Async process substitution identity, explicit wait, and early exit | planned |
+| `procsub.status` | Async process substitution identity, explicit wait, and early exit | implemented |
 
 ## Later surfaces
 

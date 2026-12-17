@@ -68,6 +68,8 @@ const FK_STAGE: int = 3
 
 const FK_BG: int = 4
 
+const FK_PROCSUB: int = 5
+
 /// Whether a shape may fork: not on a host that answered `unsupported`,
 /// and never from the shadow state (`sh.exec`'s fast path).
 fn fork_usable(sh: Sh) -> bool {
@@ -290,7 +292,10 @@ fn fork_shape(
         var st = 0
         if slow {
             sh.exec_last = node
+            sh.proc_node = node
+            let before = sh.proc_fds.len
             st = run_slow(mut sh, node, false)
+            if sh.proc_fds.len > before { procsub_drop(mut sh, before) }
         } else {
             st = child_body(mut sh, node)
         }
@@ -515,6 +520,9 @@ fn child_start(
     sh.jc_hold = false
     sh.jc_child = false
     sh.chld_owed = false
+    if sh.proc_children.len > 0 { (mut sh.proc_children).clear() }
+    sh.proc_pid = 0
+    sh.proc_node = -1
     sh.exit_warned = false
     sh.exit_warned_prev = false
     // a subshell is not interactive (2.13), and nothing of the parent's
@@ -568,6 +576,7 @@ fn child_body(mut sh: Sh, node: int) -> int {
         }
         if sh.ast.nodes[one].redirs.len > 0 {
             sh.line = sh.ast.nodes[one].line
+            sh.proc_node = one
             let rds = redirs_of(sh.ast, one)
             if !apply_redirs(mut sh, rds) {
                 if sh.flow == F_NONE {

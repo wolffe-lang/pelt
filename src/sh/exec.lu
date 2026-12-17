@@ -94,6 +94,18 @@ fn builtin_names() -> List[str] {
 /// Run node `n`; answers the status, which is also left in `sh.status`.
 /// A compound command's redirections are applied around it.
 fn run(mut sh: Sh, n: int) -> int {
+    if !bash_core_1(sh.mode) { return run_in(mut sh, n) }
+    let before = sh.proc_fds.len
+    let parent = sh.proc_node
+    sh.proc_node = n
+    let st = run_in(mut sh, n)
+    sh.proc_node = parent
+    if sh.proc_fds.len > before { procsub_drop(mut sh, before) }
+    if sh.proc_children.len > 0 { procsub_reap(mut sh) }
+    st
+}
+
+fn run_in(mut sh: Sh, n: int) -> int {
     // `set -n` takes effect within this tree too, before expansion,
     // redirection, function definition or process creation (pelt#71).
     if n < 0 || sh.flow != F_NONE || sh.opt_n {
@@ -560,7 +572,7 @@ fn plain_lit(w: str) -> bool {
 
 /// A `case` word's value when it is plain (`case_plain`).
 fn plain_word(sh: Sh, w: str) -> (bool, str) {
-    if plain_lit(w) {
+    if plain_lit(w) && !procsub_word(sh, w) {
         return (true, w)
     }
     var inner = w
@@ -1122,7 +1134,7 @@ fn slow() -> Fast {
 }
 
 fn fast_ok(sh: Sh) -> bool {
-    !sh.opt_x && !sh.shadow && caps_fast(sh)
+    !sh.opt_x && !sh.shadow && sh.proc_fds.len == 0 && sh.proc_children.len == 0 && caps_fast(sh)
 }
 
 /// Whether the fast path can serve the captures that are open: none
@@ -1527,6 +1539,11 @@ fn run_fast(sh: Sh, a: Ast, n: int, nowait: bool, bg: bool) -> Fast {
         rs_was: List[int](),
         rs_open: List[int](),
         rs_frames: List[int](),
+        proc_node: -1,
+        proc_fds: List[int](),
+        proc_children: List[ProcChild](),
+        proc_pid: 0,
+        proc_status: PR_RUN,
         rs_oframes: List[int](),
         opt_m: sh.opt_m,
         opt_b: sh.opt_b,
@@ -3069,6 +3086,7 @@ fn child_map(sh: Sh) -> List[int] {
         }
         k += 1
     }
+    if sh.proc_fds.len > 0 { procsub_map(sh, mut map) }
     map
 }
 
@@ -3193,6 +3211,7 @@ fn start_child(
         }
         k += 1
     }
+    if sh.proc_fds.len > 0 { procsub_map(sh, mut map) }
     var hd = spawn_fds(mut sh, path, args, map) else |e| match e {
         not_found => { -127 },
         denied => { -126 },

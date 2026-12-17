@@ -207,6 +207,11 @@ struct Sh {
     rs_was: List[int],
     rs_open: List[int],
     rs_frames: List[int],
+    proc_node: int,
+    proc_fds: List[int],
+    proc_children: List[ProcChild],
+    proc_pid: int,
+    proc_status: int,
     rs_oframes: List[int],
     /// `set -m` and `set -b` (XCU 2.11): job control, and a job's
     /// notice written as soon as it changes.
@@ -529,6 +534,11 @@ fn new_sh_in(name: str, mode: ShellMode) -> Sh {
         rs_was: List[int](),
         rs_open: List[int](),
         rs_frames: List[int](),
+        proc_node: -1,
+        proc_fds: List[int](),
+        proc_children: List[ProcChild](),
+        proc_pid: 0,
+        proc_status: PR_RUN,
         rs_oframes: List[int](),
         opt_m: false,
         opt_b: false,

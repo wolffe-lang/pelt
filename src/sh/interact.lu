@@ -57,7 +57,15 @@ fn read_raw_line(mut sh: Sh) -> (str, int) {
     if fd < 0 || fd == 0 && sh.eof0 {
         return ("", 2)
     }
-    if fd == 0 && hup_now(sh) {
+    if sh.proc_children.len > 0 {
+        let hup = if fd == 0 && hup_now(sh) then m_hup() else 0
+        while sh.proc_children.len > 0 {
+            let got = os_signal_wait_fd(fd, m_child() | hup) else 0
+            if got & hup != 0 { hangup(sh, -1) }
+            if got & m_child() == 0 { break }
+            procsub_reap(mut sh)
+        }
+    } else if fd == 0 && hup_now(sh) {
         // no read is torn by a signal (`[os.signal.wait.fd]`): wait on
         // the terminal and a hangup together, so a SIGHUP while the
         // shell waits for a line hangs it up (`sh.jobs`'s `hangup`)
@@ -437,6 +445,7 @@ fn run_lines(mut sh: Sh) -> int {
                 if first then "" else if joined then text(o) else src,
             )
             if how == ED_CHILD {
+                if sh.proc_children.len > 0 { procsub_reap(mut sh) }
                 // `set -b`: the notice now, then the line again
                 jc_notify(mut sh, true)
                 continue

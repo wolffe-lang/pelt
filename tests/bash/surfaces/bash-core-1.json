@@ -935,47 +935,61 @@
       "id": "procsub.input",
       "family": "procsub",
       "summary": "<(list)",
-      "status": "planned",
+      "status": "implemented",
       "rows": [
         "procsub-input",
         "procsub-input-multiple",
         "procsub-input-volume",
         "procsub-lifetime"
       ],
-      "evidence": []
+      "evidence": [
+        "procsub-input",
+        "procsub-input-multiple",
+        "procsub-input-volume",
+        "procsub-lifetime"
+      ]
     },
     {
       "id": "procsub.output",
       "family": "procsub",
       "summary": ">(list)",
-      "status": "planned",
+      "status": "implemented",
       "rows": [
         "procsub-output"
       ],
-      "evidence": []
+      "evidence": [
+        "procsub-output"
+      ]
     },
     {
       "id": "procsub.redirect",
       "family": "procsub",
       "summary": "< <(list) and the other redirect forms of the two",
-      "status": "planned",
+      "status": "implemented",
       "rows": [
         "procsub-redir",
         "procsub-output-redir"
       ],
-      "evidence": []
+      "evidence": [
+        "procsub-redir",
+        "procsub-output-redir"
+      ]
     },
     {
       "id": "procsub.status",
       "family": "procsub",
       "summary": "Async process substitution identity, explicit wait, and early exit",
-      "status": "planned",
+      "status": "implemented",
       "rows": [
         "procsub-status",
         "procsub-unused",
         "procsub-sigpipe"
       ],
-      "evidence": []
+      "evidence": [
+        "procsub-status",
+        "procsub-unused",
+        "procsub-sigpipe"
+      ]
     },
     {
       "id": "procsub.mapfile",

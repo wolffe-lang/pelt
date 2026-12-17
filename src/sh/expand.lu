@@ -454,6 +454,19 @@ fn xw(mut sh: Sh, w: str, from: int, to: int, flags: int, mut o: Buf) {
             i += 1
             continue
         }
+        if (c == '<' || c == '>') && bash_core_1(sh.mode) && ch(w, i + 1) == '(' {
+            if sh.shadow {
+                sh.bail = true
+                return
+            }
+            let (node, end) = cmdsub_at(mut sh, w, i)
+            if sh.flow != F_NONE { return }
+            let path = procsub_start(mut sh, node, c == '<')
+            if sh.flow != F_NONE { return }
+            emit_val(mut o, path, true)
+            i = end
+            continue
+        }
         if c == '\'' {
             var j = i + 1
             while j < to && ch(w, j) != '\'' {
@@ -1081,7 +1094,7 @@ fn opaque_word_part(w: str, i: int) -> int {
     if c == '`' { return bq_end(w, i) }
     if c == '$' && next == '\'' { return ds_end(w, i) }
     if c == '$' && next == '{' { return brace_end(w, i) }
-    if c == '$' && next == '(' { return paren_skip(w, i + 1) }
+    if (c == '$' || c == '<' || c == '>') && next == '(' { return paren_skip(w, i + 1) }
     i
 }
 
@@ -1589,7 +1602,7 @@ fn expand_words(mut sh: Sh, words: List[str]) -> List[str] {
 fn expand_word_fields(mut sh: Sh, words: List[str]) -> List[str] {
     var out = List[str]()
     for w in words {
-        if literal_field(w, sh.opt_f) {
+        if literal_field(w, sh.opt_f) && !procsub_word(sh, w) {
             (mut out).push(w)
             continue
         }
@@ -1695,7 +1708,7 @@ fn declares(fields: List[str]) -> bool {
 /// would take it, without the expander's two buffers.
 fn expand_one(mut sh: Sh, w: str, flags: int) -> str {
     if flags & X_ASSIGN != 0 {
-        if literal_value(w) {
+        if literal_value(w) && !procsub_word(sh, w) {
             return w
         }
         let q = arith_start(w)

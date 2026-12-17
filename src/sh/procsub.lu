@@ -1,0 +1,170 @@
+//! Bash process substitution: one anonymous pipe and one asynchronous
+//! child per expansion. Only the command's dynamic scope owns the named
+//! endpoint; a child process owns the other end. The plan never creates
+//! a FIFO and never spends time synchronously joining the worker here.
+
+struct ProcChild {
+    proc_handle: int,
+    pid: int,
+}
+
+fn procsub_word(sh: Sh, word: str) -> bool {
+    bash_core_1(sh.mode) && (word.contains("<(") || word.contains(">("))
+}
+
+/// Keep the actual open number as the path in this process (builtins
+/// and redirections use it directly). A child's explicit map also
+/// installs that number. Neither should alias a command's user fd.
+fn procsub_collision(sh: Sh, fd: int) -> bool {
+    if fd <= 2 || fd_get(sh, fd) != FD_CLOSED { return true }
+    let n = sh.proc_node
+    if n >= 0 {
+        for i in sh.ast.nodes[n].redirs {
+            if sh.ast.nodes[i].ints[0] == fd { return true }
+        }
+    }
+    false
+}
+
+/// Prove that this live pipe endpoint is reopenable, not merely that
+/// /dev/fd exists. On a logical-fd collision keep duplicates live until
+/// one has an available number, then drop all the temporary duplicates.
+fn procsub_fd(sh: Sh, original: int, input: bool) -> int {
+    let path = "/dev/fd/{original}"
+    var temps = List[int]()
+    var chosen = -1
+    while temps.len < 64 {
+        let fd = if input then (fs_open(path) else -1) else (fs_open_mode(path, 2) else -1)
+        if fd < 0 { break }
+        if !procsub_collision(sh, original) {
+            fs_close(fd) else |_| {}
+            return original
+        }
+        if !procsub_collision(sh, fd) {
+            chosen = fd
+            break
+        }
+        (mut temps).push(fd)
+    }
+    for fd in temps { fs_close(fd) else |_| {} }
+    chosen
+}
+
+fn procsub_start(mut sh: Sh, node: int, input: bool) -> str {
+    if !fork_usable(sh) {
+        fatal(mut sh, "process substitution requires a fork-capable host", 2)
+        return ""
+    }
+    let (r, w) = os_pipe() else (-1, -1)
+    if r < 0 {
+        fatal(mut sh, "process substitution: cannot open pipe", 2)
+        return ""
+    }
+    let original = if input then r else w
+    let worker = if input then w else r
+    let fd = procsub_fd(sh, original, input)
+    if fd != original { fs_close(original) else |_| {} }
+    if fd < 0 {
+        fs_close(worker) else |_| {}
+        fatal(mut sh, "process substitution: cannot reopen a pipe endpoint through /dev/fd", 2)
+        return ""
+    }
+    let slot = if input then 1 else 0
+    // Flush the current stdout before changing its virtual descriptor.
+    flush(mut sh)
+    let saved = fd_get(sh, slot)
+    fd_set(mut sh, slot, worker)
+    let child = fork_begin(mut sh, FK_PROCSUB, -1, -1, -1, fd, false, true)
+    if child == FORK_CHILD {
+        // Earlier operands belong to the caller's consumer, not to
+        // this worker. In particular they must not keep its pipe alive.
+        procsub_drop(mut sh, 0)
+        let st = if node < 0 then 0 else child_body(mut sh, node)
+        child_end(mut sh, st, false)
+        return ""
+    }
+    fd_set(mut sh, slot, saved)
+    fs_close(worker) else |_| {}
+    if child < 0 {
+        fs_close(fd) else |_| {}
+        fatal(mut sh, "process substitution: cannot start a pipe worker", 2)
+        return ""
+    }
+    let pid = os_proc_pid(child) else 0
+    (mut sh.proc_fds).push(fd)
+    (mut sh.proc_children).push(ProcChild { proc_handle: child, pid: pid })
+    sh.proc_pid = pid
+    sh.proc_status = PR_RUN
+    sh.last_bg = pid
+    jc_listen(mut sh)
+    "/dev/fd/{fd}"
+}
+
+fn procsub_drop(mut sh: Sh, mark: int) {
+    while sh.proc_fds.len > mark {
+        let fd = (mut sh.proc_fds).pop() else -1
+        if fd >= 0 { fs_close(fd) else |_| {} }
+    }
+}
+
+fn procsub_map(sh: Sh, mut map: List[int]) {
+    for fd in sh.proc_fds {
+        // A descendant's own redirection takes precedence over an outer
+        // command's pathname descriptor.
+        if fd_get(sh, fd) == FD_CLOSED {
+            (mut map).push(fd)
+            (mut map).push(fd)
+        }
+    }
+}
+
+fn procsub_reap(mut sh: Sh) {
+    if sh.proc_children.len != 0 {
+        let _changed = jc_poll(mut sh)
+    }
+}
+
+fn procsub_forget(mut sh: Sh, k: int) {
+    let last = (mut sh.proc_children).pop() else ProcChild { proc_handle: -1, pid: -1 }
+    if k < sh.proc_children.len { sh.proc_children[k] = last }
+}
+
+/// Route the job poll's status for a worker before it can enter the
+/// stashed foreground statuses. Keep only the latest completed PID.
+fn procsub_record(mut sh: Sh, h: int, raw: int) -> bool {
+    var k = 0
+    while k < sh.proc_children.len {
+        let p = copy sh.proc_children[k]
+        if p.proc_handle == h {
+            if raw < 256 {
+                if p.pid == sh.proc_pid { sh.proc_status = raw }
+                procsub_forget(mut sh, k)
+            }
+            return true
+        }
+        k += 1
+    }
+    false
+}
+
+/// An operand wait for one's own worker, never a job or a foreign PID.
+fn procsub_wait(mut sh: Sh, pid: int) -> int {
+    if pid <= 0 { return -1 }
+    if pid == sh.proc_pid && sh.proc_status != PR_RUN {
+        let st = raw_status(sh.proc_status)
+        sh.proc_pid = 0
+        return st
+    }
+    var k = 0
+    while k < sh.proc_children.len {
+        let p = copy sh.proc_children[k]
+        if p.pid == pid {
+            let (st, _) = wait_child(p.proc_handle)
+            procsub_forget(mut sh, k)
+            if pid == sh.proc_pid { sh.proc_pid = 0 }
+            return st
+        }
+        k += 1
+    }
+    -1
+}
