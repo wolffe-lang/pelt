@@ -367,7 +367,8 @@
         "array-view-local",
         "array-view-once-2",
         "array-seed-unset",
-        "array-seed-nounset"
+        "array-seed-nounset",
+        "array-view-once"
       ],
       "evidence": [
         "array-kind-indexed",
@@ -379,7 +380,8 @@
         "array-view-local",
         "array-view-once-2",
         "array-seed-unset",
-        "array-seed-nounset"
+        "array-seed-nounset",
+        "array-view-once"
       ]
     },
     {
@@ -396,7 +398,21 @@
         "array-index-bounds",
         "array-index-malformed",
         "array-view-index",
-        "array-seed-effects"
+        "array-seed-effects",
+        "scope-semicolon",
+        "scope-brace",
+        "scope-if",
+        "scope-for",
+        "scope-function",
+        "scope-eval",
+        "scope-source",
+        "scope-cmdsub",
+        "scope-subshell",
+        "scope-exit-trap",
+        "scope-errexit",
+        "scope-negative-slice",
+        "scope-restore",
+        "scope-errexit-condition"
       ],
       "evidence": [
         "array-index-arith",
@@ -407,7 +423,21 @@
         "array-index-bounds",
         "array-index-malformed",
         "array-view-index",
-        "array-seed-effects"
+        "array-seed-effects",
+        "scope-semicolon",
+        "scope-brace",
+        "scope-if",
+        "scope-for",
+        "scope-function",
+        "scope-eval",
+        "scope-source",
+        "scope-cmdsub",
+        "scope-subshell",
+        "scope-exit-trap",
+        "scope-errexit",
+        "scope-negative-slice",
+        "scope-restore",
+        "scope-errexit-condition"
       ]
     },
     {
@@ -507,13 +537,29 @@
         "array-nounset",
         "array-nounset-empty",
         "array-nounset-length",
-        "array-guard"
+        "array-guard",
+        "array-view-unset",
+        "scope-count-nounset",
+        "nounset-element0-unbound",
+        "nounset-element1-unbound",
+        "nounset-scalar-unbound",
+        "nounset-length-unbound",
+        "nounset-length-element-unbound",
+        "nounset-whole-unbound"
       ],
       "evidence": [
         "array-nounset",
         "array-nounset-empty",
         "array-nounset-length",
-        "array-guard"
+        "array-guard",
+        "array-view-unset",
+        "scope-count-nounset",
+        "nounset-element0-unbound",
+        "nounset-element1-unbound",
+        "nounset-scalar-unbound",
+        "nounset-length-unbound",
+        "nounset-length-element-unbound",
+        "nounset-whole-unbound"
       ]
     },
     {

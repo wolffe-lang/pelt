@@ -3295,6 +3295,425 @@
         "path": "expected/array-seed-nounset.json",
         "sha256": "d9a75f5a21b44ce692dde2329120f66d8fd4347b3d002e241eed0ad7a7cd4f1f"
       }
+    },
+    {
+      "id": "array-view-unset",
+      "invocation": "script",
+      "role": "feature",
+      "feature": "array.indexed-nounset",
+      "argv": [],
+      "source": {
+        "path": "cases/array-view-unset.sh",
+        "sha256": "0303e64ab368335f097b22c046571a772ab1c25b37054b5a3595da8ed142ee45"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "presence",
+      "expectation": {
+        "path": "expected/array-view-unset.json",
+        "sha256": "b4af3be049eb26c3226132e810cdec59ff7a31931d68a3d6ad074f4c1f072cc9"
+      }
+    },
+    {
+      "id": "array-view-once",
+      "invocation": "script",
+      "role": "feature",
+      "feature": "array.element",
+      "argv": [],
+      "source": {
+        "path": "cases/array-view-once.sh",
+        "sha256": "2d0862b98567960b70f3cece2a46ce2a33cc807292d1bb0c12086d19d8cfec4a"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "bytes",
+      "expectation": {
+        "path": "expected/array-view-once.json",
+        "sha256": "ad60fd2032a097eee3fde04681a79e4053cd494db4b37fc53509682f4bfca90e"
+      }
+    },
+    {
+      "id": "scope-semicolon",
+      "invocation": "script",
+      "role": "feature",
+      "feature": "array.index-expression",
+      "argv": [],
+      "source": {
+        "path": "cases/scope-semicolon.sh",
+        "sha256": "aa40b2d053895ca352979519d844f71beab85a8bbcd7ec77bf6b11589ce30440"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "presence",
+      "expectation": {
+        "path": "expected/scope-semicolon.json",
+        "sha256": "6a4dbaaa8257e8aecea2d42c472798b144165f40ccf8d87bfd7edb1ef42ad5c1"
+      }
+    },
+    {
+      "id": "scope-brace",
+      "invocation": "script",
+      "role": "feature",
+      "feature": "array.index-expression",
+      "argv": [],
+      "source": {
+        "path": "cases/scope-brace.sh",
+        "sha256": "e6babbc8885a882b5212b169d7475f737ceb2cde6bd6e6ff370331742e2e7aec"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "presence",
+      "expectation": {
+        "path": "expected/scope-brace.json",
+        "sha256": "b566a6ca472c645a615a5d1e60536c1dca592aa5c91fd329d35e5bb46bf6173a"
+      }
+    },
+    {
+      "id": "scope-if",
+      "invocation": "script",
+      "role": "feature",
+      "feature": "array.index-expression",
+      "argv": [],
+      "source": {
+        "path": "cases/scope-if.sh",
+        "sha256": "1c315cc6cd6b41378b57e8a6c1defbff5035e29de0912a081d4483050dd65a4a"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "presence",
+      "expectation": {
+        "path": "expected/scope-if.json",
+        "sha256": "b566a6ca472c645a615a5d1e60536c1dca592aa5c91fd329d35e5bb46bf6173a"
+      }
+    },
+    {
+      "id": "scope-for",
+      "invocation": "script",
+      "role": "feature",
+      "feature": "array.index-expression",
+      "argv": [],
+      "source": {
+        "path": "cases/scope-for.sh",
+        "sha256": "0105b576139ccfda6ed610ffe52379090bb3441f7f1e627348525c34737e9f95"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "presence",
+      "expectation": {
+        "path": "expected/scope-for.json",
+        "sha256": "b566a6ca472c645a615a5d1e60536c1dca592aa5c91fd329d35e5bb46bf6173a"
+      }
+    },
+    {
+      "id": "scope-function",
+      "invocation": "script",
+      "role": "feature",
+      "feature": "array.index-expression",
+      "argv": [],
+      "source": {
+        "path": "cases/scope-function.sh",
+        "sha256": "97ca1e1e1a965908be9f2fb4d8da4b2200ae2a9731ae7c0ae055245a4c1ed383"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "presence",
+      "expectation": {
+        "path": "expected/scope-function.json",
+        "sha256": "8eeea3d5b93bc758b3ab449b06879132bb7e9bf9c378e40590173119b854c329"
+      }
+    },
+    {
+      "id": "scope-eval",
+      "invocation": "script",
+      "role": "feature",
+      "feature": "array.index-expression",
+      "argv": [],
+      "source": {
+        "path": "cases/scope-eval.sh",
+        "sha256": "3500fb523f1f657e8935b676cf008c0f935870f05a138205bda640d85921ced9"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "presence",
+      "expectation": {
+        "path": "expected/scope-eval.json",
+        "sha256": "fdb5425f45347d66407ca27eb5f2330f353968427a530ec93f7a18d9ed31e091"
+      }
+    },
+    {
+      "id": "scope-source",
+      "invocation": "script",
+      "role": "feature",
+      "feature": "array.index-expression",
+      "argv": [],
+      "source": {
+        "path": "cases/scope-source.sh",
+        "sha256": "0a082187a48c4acf8b8998faf9328fa343034502e518f24d304521eee711f709"
+      },
+      "fixtures": {
+        "scope-lib.sh": {
+          "path": "fixtures/scope-lib.sh",
+          "sha256": "7ef63c38b540d41625c47d55ebd9a13ddc6defed1e51db35c97f043d730bbf4c"
+        }
+      },
+      "effects": [],
+      "stderr": "presence",
+      "expectation": {
+        "path": "expected/scope-source.json",
+        "sha256": "e365c2505f6c104cd670cb981e29a5fdc7f0962391e619377b0462927e2e6bf0"
+      }
+    },
+    {
+      "id": "scope-cmdsub",
+      "invocation": "script",
+      "role": "feature",
+      "feature": "array.index-expression",
+      "argv": [],
+      "source": {
+        "path": "cases/scope-cmdsub.sh",
+        "sha256": "820bb3454388f02844fc53a75068a359c3af3008cd39dab3f16488adce3bcbd3"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "presence",
+      "expectation": {
+        "path": "expected/scope-cmdsub.json",
+        "sha256": "b3f0aebf5cefdba3d5ef5060ac99bd1a12102b8fe83892458cc3b6ade98ae320"
+      }
+    },
+    {
+      "id": "scope-subshell",
+      "invocation": "script",
+      "role": "feature",
+      "feature": "array.index-expression",
+      "argv": [],
+      "source": {
+        "path": "cases/scope-subshell.sh",
+        "sha256": "96b4f1276313824dc177bd98f07faef73904ff078e0b0d4976572d7e07054ee2"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "presence",
+      "expectation": {
+        "path": "expected/scope-subshell.json",
+        "sha256": "c9eec68e146d10ab195305744df60db5026c02415cd86e1113a510f8c7398425"
+      }
+    },
+    {
+      "id": "scope-exit-trap",
+      "invocation": "script",
+      "role": "feature",
+      "feature": "array.index-expression",
+      "argv": [],
+      "source": {
+        "path": "cases/scope-exit-trap.sh",
+        "sha256": "a75cbbb48d239d86697db1b159ffece006c3230112f80c736c88921cabe2f55b"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "presence",
+      "expectation": {
+        "path": "expected/scope-exit-trap.json",
+        "sha256": "ca75d1f471305e061b277dbe06e1d9099c639171d056ce8c9887f6104fbe533f"
+      }
+    },
+    {
+      "id": "scope-errexit",
+      "invocation": "script",
+      "role": "feature",
+      "feature": "array.index-expression",
+      "argv": [],
+      "source": {
+        "path": "cases/scope-errexit.sh",
+        "sha256": "187ea50ca6b229e7e69e137b53cdc275751944286869edc0f4f5c394b99c5ede"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "presence",
+      "expectation": {
+        "path": "expected/scope-errexit.json",
+        "sha256": "939995f455f904c76add9a2c6f85a3eb58f84554560e8f7aec47128a473fe520"
+      }
+    },
+    {
+      "id": "scope-count-nounset",
+      "invocation": "script",
+      "role": "feature",
+      "feature": "array.indexed-nounset",
+      "argv": [],
+      "source": {
+        "path": "cases/scope-count-nounset.sh",
+        "sha256": "24ce4effcfb09b3b0a17a2eb56c47e672d4c7b90801644f907aa7434400f1eaa"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "presence",
+      "expectation": {
+        "path": "expected/scope-count-nounset.json",
+        "sha256": "9c1bf647200cdad90a2dd5948f8da5dc04afa9476eccbd250cfd86ab5fc05f9f"
+      }
+    },
+    {
+      "id": "nounset-element0-unbound",
+      "invocation": "script",
+      "role": "feature",
+      "feature": "array.indexed-nounset",
+      "argv": [],
+      "source": {
+        "path": "cases/nounset-element0-unbound.sh",
+        "sha256": "62adab8a4db1b096d446b2c01352e441df15854950dd4fdc03971395fb0e0d2c"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "presence",
+      "expectation": {
+        "path": "expected/nounset-element0-unbound.json",
+        "sha256": "9ed4f100c442f800d87e0f42fd4991d7c427546f3829ad8076aeb09a6dac0e40"
+      }
+    },
+    {
+      "id": "nounset-element1-unbound",
+      "invocation": "script",
+      "role": "feature",
+      "feature": "array.indexed-nounset",
+      "argv": [],
+      "source": {
+        "path": "cases/nounset-element1-unbound.sh",
+        "sha256": "423aa88f9800ffd4b5d89c9c31ecb8889a5868026a8376d9c7055e22bfda446a"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "presence",
+      "expectation": {
+        "path": "expected/nounset-element1-unbound.json",
+        "sha256": "9ed4f100c442f800d87e0f42fd4991d7c427546f3829ad8076aeb09a6dac0e40"
+      }
+    },
+    {
+      "id": "nounset-scalar-unbound",
+      "invocation": "script",
+      "role": "feature",
+      "feature": "array.indexed-nounset",
+      "argv": [],
+      "source": {
+        "path": "cases/nounset-scalar-unbound.sh",
+        "sha256": "ff1ddb5ac9fa7b7263c3efbaaede6f46d5768bb2c5cd665a5f4412c3ff356e20"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "presence",
+      "expectation": {
+        "path": "expected/nounset-scalar-unbound.json",
+        "sha256": "9ed4f100c442f800d87e0f42fd4991d7c427546f3829ad8076aeb09a6dac0e40"
+      }
+    },
+    {
+      "id": "nounset-length-unbound",
+      "invocation": "script",
+      "role": "feature",
+      "feature": "array.indexed-nounset",
+      "argv": [],
+      "source": {
+        "path": "cases/nounset-length-unbound.sh",
+        "sha256": "5701db78fa0423f470509246eab95f07fa1c5068eb6daf1f498173a7638168f5"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "presence",
+      "expectation": {
+        "path": "expected/nounset-length-unbound.json",
+        "sha256": "9ed4f100c442f800d87e0f42fd4991d7c427546f3829ad8076aeb09a6dac0e40"
+      }
+    },
+    {
+      "id": "nounset-length-element-unbound",
+      "invocation": "script",
+      "role": "feature",
+      "feature": "array.indexed-nounset",
+      "argv": [],
+      "source": {
+        "path": "cases/nounset-length-element-unbound.sh",
+        "sha256": "02826586c8aef40a68f90302fee58300f3166529ca7a367e9aab089f689d20f1"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "presence",
+      "expectation": {
+        "path": "expected/nounset-length-element-unbound.json",
+        "sha256": "9ed4f100c442f800d87e0f42fd4991d7c427546f3829ad8076aeb09a6dac0e40"
+      }
+    },
+    {
+      "id": "nounset-whole-unbound",
+      "invocation": "script",
+      "role": "feature",
+      "feature": "array.indexed-nounset",
+      "argv": [],
+      "source": {
+        "path": "cases/nounset-whole-unbound.sh",
+        "sha256": "548b09c0e934111f4ea0ba9054e4f24ec49d26522e56b586445e012ae85b6590"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "presence",
+      "expectation": {
+        "path": "expected/nounset-whole-unbound.json",
+        "sha256": "ab9db0545ad46f4e8c8b132b0573fba029af1487b986f85c3927b5feb17c3db8"
+      }
+    },
+    {
+      "id": "scope-negative-slice",
+      "invocation": "script",
+      "role": "feature",
+      "feature": "array.index-expression",
+      "argv": [],
+      "source": {
+        "path": "cases/scope-negative-slice.sh",
+        "sha256": "5fc7702b99a5c81f90350f8f4c74af9b6350654f3c28bcbaed39e07065002def"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "presence",
+      "expectation": {
+        "path": "expected/scope-negative-slice.json",
+        "sha256": "fe790e6638136d005f2895f228f1bb9c8bd18fd3b2b1b084d4f24a5b43d8017d"
+      }
+    },
+    {
+      "id": "scope-restore",
+      "invocation": "script",
+      "role": "feature",
+      "feature": "array.index-expression",
+      "argv": [],
+      "source": {
+        "path": "cases/scope-restore.sh",
+        "sha256": "28b5ec91308547ed99b72500953e567b7091d0a03c04439ea2030e9ca98bbee6"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "presence",
+      "expectation": {
+        "path": "expected/scope-restore.json",
+        "sha256": "cb4971fd4b4707efde97deef80ce67f4956912d4c0061329d4bf0f29ea37ce4a"
+      }
+    },
+    {
+      "id": "scope-errexit-condition",
+      "invocation": "script",
+      "role": "feature",
+      "feature": "array.index-expression",
+      "argv": [],
+      "source": {
+        "path": "cases/scope-errexit-condition.sh",
+        "sha256": "a0c2db7c8cdf2f5ef584d5f74bab9c3a395a03eb1233f36edacf3a88250aba9a"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "presence",
+      "expectation": {
+        "path": "expected/scope-errexit-condition.json",
+        "sha256": "7641eb4cf76b5453520e160160964ec941fdece95bfedfa217fda6a58f07ade9"
+      }
     }
   ]
 }
