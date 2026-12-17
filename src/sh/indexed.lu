@@ -715,7 +715,7 @@ fn indexed_display(mut sh: Sh, args: List[str]) -> int {
         var out = buf()
         put(mut out, "declare -a {name}")
         let zero = has_var(sh, name)
-        if sh.indexed[n].assigned || zero {
+        if sh.indexed[n].slots.len > 0 || zero {
             put(mut out, "=(")
             if zero { put(mut out, "[0]={indexed_quote(value_of(sh, name))}") }
             var k = 0
