@@ -128,11 +128,12 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  # One bounded comparison of eighteen public entry files (ci/entry-check/):
-  # the pinned Bash twice, then pelt twice, each run in a fresh rootless
-  # container with no network. Dispatch only, on this branch only.
-  record-bash-entry-sample:
-    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/bash-entry-sample-recording'
+  # One bounded comparison of nineteen invocations of eighteen public entry
+  # files (ci/entry-check/), at the BASH_SOURCE head: the pinned Bash twice,
+  # then pelt twice, each run in a fresh rootless container with no
+  # network. Dispatch only, on this branch only.
+  record-bash-source-acceptance:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/bash-source-acceptance'
     env:
       REGISTRY_AUTH_FILE: ${{ github.workspace }}/.github/anonymous-registry.json
     permissions:
@@ -218,7 +219,7 @@ jobs:
         timeout-minutes: 2
         uses: actions/upload-artifact@v4
         with:
-          name: bash-entry-sample-batch1
+          name: bash-source-acceptance
           path: ${{ runner.temp }}/entry/record/
           if-no-files-found: error
           retention-days: 14
@@ -229,7 +230,7 @@ jobs:
   # so a run's log says why it has the jobs it has. The planner's own proof
   # runs first: a planner that cannot say no plans nothing.
   plan:
-    if: github.ref != 'refs/heads/bash-entry-sample-recording'
+    if: github.ref != 'refs/heads/bash-source-acceptance'
     name: plan
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -676,7 +677,7 @@ jobs:
   # verdict). The merge audit reads this job's name and conclusion.
   tier:
     name: tier ${{ needs.plan.outputs.tier || 'unplanned' }}
-    if: ${{ github.ref != 'refs/heads/bash-entry-sample-recording' && (github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'full-matrix') || contains(github.event.pull_request.labels.*.name, 'ci') || contains(github.event.pull_request.labels.*.name, 'release-matrix')) && (!cancelled()) }}
+    if: ${{ github.ref != 'refs/heads/bash-source-acceptance' && (github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'full-matrix') || contains(github.event.pull_request.labels.*.name, 'ci') || contains(github.event.pull_request.labels.*.name, 'release-matrix')) && (!cancelled()) }}
     needs:
       - plan
       - gauntlet
