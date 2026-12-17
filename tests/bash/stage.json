@@ -1491,6 +1491,42 @@
         "path": "expected/array-slice-error.json",
         "sha256": "10ebb9557b70eae97726560d998e8f3a49c239031515ff034f5c2ea60259a997"
       }
+    },
+    {
+      "id": "array-unset",
+      "invocation": "script",
+      "role": "feature",
+      "feature": "array.indexed-unset",
+      "argv": [],
+      "source": {
+        "path": "cases/array-unset.sh",
+        "sha256": "07b8471d180141b5446c2337b1ed12ed5eb48c4284dbeb373b0256046640d221"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "bytes",
+      "expectation": {
+        "path": "expected/array-unset.json",
+        "sha256": "3337bd4d91ed50c002345f001c85c5335bcc5b81d6ac7d3634ef69da9576833d"
+      }
+    },
+    {
+      "id": "array-unset-negative",
+      "invocation": "script",
+      "role": "feature",
+      "feature": "array.indexed-unset",
+      "argv": [],
+      "source": {
+        "path": "cases/array-unset-negative.sh",
+        "sha256": "cff44e475bbcc6ea21cd4b6134ea75237277154ab811ef68bc02e03ac72a2684"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "bytes",
+      "expectation": {
+        "path": "expected/array-unset-negative.json",
+        "sha256": "c9c652e970418d50a2611156e9d2d2c82e220ac0e7904d7c9d28967e9f475286"
+      }
     }
   ]
 }

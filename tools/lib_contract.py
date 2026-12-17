@@ -50,6 +50,7 @@ REQUIRED = [
     "array.index-operators",
     "conditional.indexed-elements",
     "array.indexed-slice",
+    "array.indexed-unset",
     "conditional.scalar-arithmetic",
 ]
 

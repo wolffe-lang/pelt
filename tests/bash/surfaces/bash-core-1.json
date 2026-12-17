@@ -461,6 +461,17 @@
       ]
     },
     {
+      "id": "array.indexed-unset",
+      "family": "array",
+      "summary": "Remove an indexed element, clear its siblings or unset the binding",
+      "status": "planned",
+      "rows": [
+        "array-unset",
+        "array-unset-negative"
+      ],
+      "evidence": []
+    },
+    {
       "id": "array.associative",
       "family": "array",
       "summary": "Associative arrays with string keys, no empty key, kind errors, scope",
@@ -581,7 +592,6 @@
       "summary": "unset a, unset 'a[k]', unset -v on array targets",
       "status": "planned",
       "rows": [
-        "array-unset",
         "assoc-unset"
       ],
       "evidence": []
