@@ -475,6 +475,19 @@
       ]
     },
     {
+      "id": "array.indexed-nounset",
+      "family": "array",
+      "summary": "Distinguish missing from empty indexed elements under nounset and guard expansions",
+      "status": "planned",
+      "rows": [
+        "array-nounset",
+        "array-nounset-empty",
+        "array-nounset-length",
+        "array-guard"
+      ],
+      "evidence": []
+    },
+    {
       "id": "array.associative",
       "family": "array",
       "summary": "Associative arrays with string keys, no empty key, kind errors, scope",
@@ -564,8 +577,8 @@
       "summary": "Default, alternate, error and assignment forms and nounset on arrays",
       "status": "planned",
       "rows": [
-        "array-nounset",
-        "array-guard"
+        "assoc-guard",
+        "array-whole-guard"
       ],
       "evidence": []
     },

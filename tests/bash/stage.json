@@ -1527,6 +1527,78 @@
         "path": "expected/array-unset-negative.json",
         "sha256": "c9c652e970418d50a2611156e9d2d2c82e220ac0e7904d7c9d28967e9f475286"
       }
+    },
+    {
+      "id": "array-nounset",
+      "invocation": "script",
+      "role": "feature",
+      "feature": "array.indexed-nounset",
+      "argv": [],
+      "source": {
+        "path": "cases/array-nounset.sh",
+        "sha256": "53f22434b0b760ce42d72a91a47754e91b8953fdcb4a09d602d23b8a7b0efbb9"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "presence",
+      "expectation": {
+        "path": "expected/array-nounset.json",
+        "sha256": "8fba70300505927c8270687cbe475faadbd4d1df6e1da3d9cb47fc0f0bce94b7"
+      }
+    },
+    {
+      "id": "array-nounset-empty",
+      "invocation": "script",
+      "role": "feature",
+      "feature": "array.indexed-nounset",
+      "argv": [],
+      "source": {
+        "path": "cases/array-nounset-empty.sh",
+        "sha256": "1bbaa72b71bdd2a0d06223e6f940ffe378c8213511fc64ac0ad2588379dcb5ef"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "presence",
+      "expectation": {
+        "path": "expected/array-nounset-empty.json",
+        "sha256": "f51dd598ded9bd0ecc06bf9e0fddc562d6184edb40e4ab68f73955d5cfeff13c"
+      }
+    },
+    {
+      "id": "array-nounset-length",
+      "invocation": "script",
+      "role": "feature",
+      "feature": "array.indexed-nounset",
+      "argv": [],
+      "source": {
+        "path": "cases/array-nounset-length.sh",
+        "sha256": "36fb4622aca8e8c7f08f7389fc4e83a6657bd2d8487dc4bfaaf33965aabbc238"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "bytes",
+      "expectation": {
+        "path": "expected/array-nounset-length.json",
+        "sha256": "454b1b4213dabda19b8007d76ca7c5d44c46031075913b2c7cedfd1916de8682"
+      }
+    },
+    {
+      "id": "array-guard",
+      "invocation": "script",
+      "role": "feature",
+      "feature": "array.indexed-nounset",
+      "argv": [],
+      "source": {
+        "path": "cases/array-guard.sh",
+        "sha256": "ddea79e0db5598e3d1b60b5197b32ebda9a0ec4e9a7058d51dad03969c6f2617"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "presence",
+      "expectation": {
+        "path": "expected/array-guard.json",
+        "sha256": "7e5d94930b3254b10cf91291642d21655354c7830d838123ffec9fdbddd657f3"
+      }
     }
   ]
 }
