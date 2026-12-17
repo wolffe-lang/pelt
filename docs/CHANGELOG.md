@@ -6,6 +6,7 @@ change, in the history at c34932e) and in the README's status.
 
 ## Unreleased
 
+- **Selected Bash mode:** A command that reads an array no longer keeps its expansion for the shell's life: its words are expanded in a scratch region with a copy of only the members they read.
 - **Selected Bash mode:** Infer indexed arrays from local and declare compound operands.
 - **Selected Bash mode:** Expand guarded indexed lists without losing field boundaries.
 - **Selected Bash mode:** Read redirected lines with mapfile and readarray.
