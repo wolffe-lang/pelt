@@ -2934,10 +2934,17 @@ fn find_readable_in_path(sh: Sh, name: str) -> str {
     ""
 }
 
+/// The export attribute stays on an indexed binding, but the environment
+/// has no array representation. In particular, do not leak element zero
+/// or an earlier scalar value when the same name is promoted.
+fn environment_scalar(sh: Sh, k: str) -> bool {
+    sh.indexed.len == 0 || indexed_find(sh, k) < 0
+}
+
 /// Whether a child is handed variable `k`: exported, and set (XCU
 /// 2.5.3; `export A` with no value hands nothing until `A` is assigned).
 fn env_wants(sh: Sh, k: str) -> bool {
-    (sh.exported[k] else false) && has_var(sh, k)
+    (sh.exported[k] else false) && has_var(sh, k) && environment_scalar(sh, k)
 }
 
 /// Make the process environment, which is what a spawned child is
@@ -2972,7 +2979,7 @@ fn fast_wants(sh: Sh, t: Sh, k: str) -> bool {
     let on = t.exported[k] else {
         sh.exported[k] else false
     }
-    on && has_var(t, k)
+    on && has_var(t, k) && environment_scalar(sh, k)
 }
 
 /// `sync_env` for a program the fast path starts: the shadow `t` holds

@@ -656,6 +656,7 @@ fn indexed_declaration(mut sh: Sh, command: str, args: List[str], node: int) -> 
     var i = 0
     var array = false
     var protect = command == "readonly"
+    var exported = false
     while i < args.len && ch(args[i], 0) == '-' {
         let option = args[i]
         i += 1
@@ -665,6 +666,10 @@ fn indexed_declaration(mut sh: Sh, command: str, args: List[str], node: int) -> 
         } else if command == "declare" && (option == "-ar" || option == "-ra" || option == "-r") {
             if option != "-r" { array = true }
             protect = true
+        } else if command == "declare" && (option == "-ax" || option == "-arx") {
+            array = true
+            exported = true
+            if option == "-arx" { protect = true }
         } else {
             diag(mut sh, "{command}: unsupported indexed option {option}")
             return 1
@@ -696,6 +701,7 @@ fn indexed_declaration(mut sh: Sh, command: str, args: List[str], node: int) -> 
         }
         if sh.flow != F_NONE { return sh.status }
         // The initializer belongs to the declaration, not to a later write.
+        if exported { xset(mut sh, name, true) }
         if protect { rset(mut sh, name) }
     }
     status
@@ -732,7 +738,8 @@ fn indexed_display(mut sh: Sh, args: List[str]) -> int {
         }
         var out = buf()
         let attrs = if is_ronly(sh, name) then "ar" else "a"
-        put(mut out, "declare -{attrs} {name}")
+        let exported = if is_exported(sh, name) then "x" else ""
+        put(mut out, "declare -{attrs}{exported} {name}")
         let zero = has_var(sh, name)
         if sh.indexed[n].assigned || zero {
             put(mut out, "=(")
