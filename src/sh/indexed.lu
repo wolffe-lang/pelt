@@ -335,6 +335,54 @@ fn indexed_slice(mut sh: Sh, name: str, star: bool, spec: str, dq: bool, ns: boo
     indexed_fields(sh, name, star, false, offset, count, dq, ns, mut o)
 }
 
+/// A guard tests presence before nounset. Only the selected word is
+/// expanded, and `=` stores at the already evaluated index.
+fn indexed_guard(
+    mut sh: Sh,
+    name: str,
+    key: int,
+    value: str,
+    present: bool,
+    suffix: str,
+    dq: bool,
+    ns: bool,
+    mut o: Buf,
+) {
+    let colon = ch(suffix, 0) == ':'
+    let at = if colon then 1 else 0
+    let op = ch(suffix, at)
+    let word = suffix[at + 1..suffix.len]
+    let usable = present && (!colon || value.len > 0)
+    if op == '+' {
+        if usable { word_in(mut sh, word, dq, ns, mut o) }
+        return
+    }
+    if usable {
+        emit_val(mut o, value, dq)
+        return
+    }
+    if op == '-' {
+        word_in(mut sh, word, dq, ns, mut o)
+        return
+    }
+    var expanded = buf()
+    let flags = if dq then X_DQ | X_PWORD else X_TILDE
+    xw(mut sh, word, 0, word.len, flags, mut expanded)
+    if sh.flow != F_NONE { return }
+    let replacement = unmark(text(expanded))
+    if op == '?' {
+        let msg = if replacement.len == 0 then "missing array element" else replacement
+        fatal(mut sh, "{name}[{key}]: {msg}", 1)
+        return
+    }
+    if key < 0 {
+        fatal(mut sh, "{name}: index precedes zero", 1)
+        return
+    }
+    indexed_set(mut sh, name, key, replacement)
+    if sh.flow == F_NONE { emit_val(mut o, replacement, dq) }
+}
+
 fn indexed_expand(
     mut sh: Sh,
     name: str,
@@ -352,8 +400,11 @@ fn indexed_expand(
         sh.flow = F_EXIT
         return
     }
-    let slice = ch(suffix, 0) == ':'
-    if suffix.len > 0 && !slice {
+    let colon = ch(suffix, 0) == ':'
+    let test = ch(suffix, if colon then 1 else 0)
+    let guard = test == '-' || test == '+' || test == '?' || test == '='
+    let slice = colon && !guard
+    if suffix.len > 0 && !slice && (!guard || raw == "@" || raw == "*") {
         fatal(mut sh, "{name}: invalid indexed expansion", 1)
         return
     }
@@ -378,6 +429,12 @@ fn indexed_expand(
     let key = indexed_number(mut sh, name, raw, false)
     if sh.flow != F_NONE { return }
     let (value, present) = indexed_get(sh, name, key)
+    if guard {
+        indexed_guard(mut sh, name, key, value, present, suffix, dq, ns, mut o)
+        return
+    }
+    // In the recording a missing element measures zero under -u, but
+    // reading its value still fails. Count of a missing binding is above.
     if op == '#' {
         emit_val(mut o, "{value.len}", dq)
         return
