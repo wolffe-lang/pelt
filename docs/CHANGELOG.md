@@ -6,6 +6,7 @@ change, in the history at c34932e) and in the README's status.
 
 ## Unreleased
 
+- **Selected Bash mode:** List declarations such as `local a=(one two)` reuse literal words. When expansion only reads shell state, pelt discards the temporary fields after each list. Lists that assign variables during expansion or run command substitutions still use the original path.
 - **Selected Bash mode:** Search C-locale extended regular expressions with `[[ value =~ pattern ]]` and read captures from `BASH_REMATCH`.
 
 - **Selected Bash mode:** An empty subscript, a negative slice length, or the count of an unset name under `set -u` ends the rest of the complete command being read, not only the simple command, and sets `$?` to 1. With `set -e` on, the shell exits.
