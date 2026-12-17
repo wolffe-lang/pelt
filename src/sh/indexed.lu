@@ -722,8 +722,11 @@ fn indexed_declaration(mut sh: Sh, command: str, args: List[str], node: int) -> 
             return 1
         }
     }
-    if !array || i >= args.len {
-        diag(mut sh, "{command}: expected -a and a name")
+    // Only a parser-attached list implies the indexed type. A scalar
+    // expansion whose value resembles a list is never reparsed as one.
+    let inferred = node >= 0 && !protect && (command == "local" || command == "declare")
+    if !array && !inferred || i >= args.len {
+        diag(mut sh, "{command}: expected -a or a compound assignment")
         return 1
     }
     let scoped = sh.fdepth > 0 && command != "readonly"
@@ -743,8 +746,14 @@ fn indexed_declaration(mut sh: Sh, command: str, args: List[str], node: int) -> 
             indexed_list(mut sh, name, list, false, scoped)
         } else {
             if scoped && bash_bare_local(mut sh, name) != 0 { return 1 }
-            let _binding = indexed_bind(mut sh, name)
-            if eq >= 0 { indexed_set(mut sh, name, 0, arg[eq + 1..arg.len]) }
+            if array {
+                let _binding = indexed_bind(mut sh, name)
+                if eq >= 0 { indexed_set(mut sh, name, 0, arg[eq + 1..arg.len]) }
+            } else if eq >= 0 {
+                // A declaration can mix scalar and indexed operands. The
+                // absence of -a leaves ordinary assignments scalar.
+                if !set_var(mut sh, name, arg[eq + 1..arg.len]) { return 1 }
+            }
         }
         if sh.flow != F_NONE { return sh.status }
         // The initializer belongs to the declaration, not to a later write.

@@ -556,7 +556,7 @@
       "id": "array.implicit-declaration",
       "family": "array",
       "summary": "Infer indexed bindings from local and declare compound assignments without -a",
-      "status": "planned",
+      "status": "implemented",
       "rows": [
         "array-local-infer",
         "array-local-mixed",
@@ -567,7 +567,16 @@
         "array-infer-restore",
         "array-infer-errors"
       ],
-      "evidence": []
+      "evidence": [
+        "array-local-infer",
+        "array-local-mixed",
+        "array-local-infer-outer",
+        "array-declare-infer-global",
+        "array-declare-infer-function",
+        "array-infer-words",
+        "array-infer-restore",
+        "array-infer-errors"
+      ]
     },
     {
       "id": "array.associative",

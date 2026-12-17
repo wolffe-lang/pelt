@@ -6,6 +6,7 @@ change, in the history at c34932e) and in the README's status.
 
 ## Unreleased
 
+- **Selected Bash mode:** Infer indexed arrays from local and declare compound operands.
 - **Selected Bash mode:** Expand guarded indexed lists without losing field boundaries.
 - **Selected Bash mode:** Read redirected lines with mapfile and readarray.
 - **Selected Bash mode:** Read split fields into indexed arrays.

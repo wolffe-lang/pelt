@@ -67,7 +67,7 @@ The manifest holds exactly these entries, once each. A change that adds, removes
 | `array.indexed-readonly` | Protect all members of indexed arrays with readonly -a or declare -ar | implemented |
 | `array.indexed-export` | Keep the export attribute on the binding without handing an indexed array to programs | implemented |
 | `array.indexed-list-guards` | Use alternate and default words for indexed @ and * lists | implemented |
-| `array.implicit-declaration` | Infer indexed bindings from local and declare compound assignments without -a | planned |
+| `array.implicit-declaration` | Infer indexed bindings from local and declare compound assignments without -a | implemented |
 | `array.associative` | Associative arrays with string keys, no empty key, kind errors, scope | planned |
 | `array.subscript-arith` | Arithmetic inside subscripts and slice offsets: side effects, radix, errors | planned |
 | `array.compound-list` | Compound assignment lists, explicit indices and keys, alternating key and value lists | planned |
