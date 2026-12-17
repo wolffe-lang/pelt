@@ -996,6 +996,11 @@ fn split_assign(a: str) -> (str, str, bool) {
     (a[0..end], a[eq + 1..a.len], append)
 }
 
+/// Plant: the state again.
+fn append_state(sh: Sh, name: str, tail: str) -> str {
+    append_value(sh.vals, name, tail)
+}
+
 /// `name+=tail`'s value: the variable's own value, read from the table
 /// alone (pelt#295), then `tail`. Called for `+=` only.
 fn append_value(vals: Map[str, str], name: str, tail: str) -> str {
@@ -1783,7 +1788,7 @@ fn fast_shadow(sh: Sh, a: Ast, n: int, nowait: bool, bg: bool, mut t: Sh) -> Fas
             return slow()
         }
         let tail = expand_one(mut t, raw, X_TILDE | X_ASSIGN)
-        let v = if append then append_value(t.vals, name, tail) else tail
+        let v = if append then append_state(t, name, tail) else tail
         if t.bail || t.flow != F_NONE {
             return slow()
         }
