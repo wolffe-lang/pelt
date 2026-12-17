@@ -1,0 +1,102 @@
+{
+ "schema": 1,
+ "id": "bash-array-view-once",
+ "surface": "bash-core-1",
+ "cases": [
+  {
+   "id": "smoke-script",
+   "invocation": "script",
+   "role": "harness",
+   "argv": [
+    "",
+    "two words"
+   ],
+   "source": {
+    "path": "cases/harness-smoke.sh",
+    "sha256": "b86c7a2273c6659946b7dd7eaa284d53214d1fa2b5e7b93b768bc526a0378f58"
+   },
+   "fixtures": {
+    "input.txt": {
+     "path": "fixtures/input.txt",
+     "sha256": "3f8dd593e3ec71a271aa5ffac1d6951c2fa3e2e053cee622fe1f717e8e627f09"
+    }
+   },
+   "expectation": {
+    "path": "expected/harness-smoke.json",
+    "sha256": "20fe7eda02b46dd70efd6614cc98b114d36cac48129827725598cba57a8496ea"
+   },
+   "effects": [
+    "result"
+   ],
+   "stderr": "bytes"
+  },
+  {
+   "id": "smoke-command",
+   "invocation": "command",
+   "role": "harness",
+   "argv": [
+    "",
+    "two words"
+   ],
+   "source": {
+    "path": "cases/harness-smoke.sh",
+    "sha256": "b86c7a2273c6659946b7dd7eaa284d53214d1fa2b5e7b93b768bc526a0378f58"
+   },
+   "fixtures": {
+    "input.txt": {
+     "path": "fixtures/input.txt",
+     "sha256": "3f8dd593e3ec71a271aa5ffac1d6951c2fa3e2e053cee622fe1f717e8e627f09"
+    }
+   },
+   "expectation": {
+    "path": "expected/harness-smoke.json",
+    "sha256": "20fe7eda02b46dd70efd6614cc98b114d36cac48129827725598cba57a8496ea"
+   },
+   "effects": [
+    "result"
+   ],
+   "stderr": "bytes"
+  },
+  {
+   "id": "smoke-stream",
+   "invocation": "stream",
+   "role": "harness",
+   "argv": [
+    "",
+    "two words"
+   ],
+   "source": {
+    "path": "cases/harness-smoke.sh",
+    "sha256": "b86c7a2273c6659946b7dd7eaa284d53214d1fa2b5e7b93b768bc526a0378f58"
+   },
+   "fixtures": {
+    "input.txt": {
+     "path": "fixtures/input.txt",
+     "sha256": "3f8dd593e3ec71a271aa5ffac1d6951c2fa3e2e053cee622fe1f717e8e627f09"
+    }
+   },
+   "expectation": {
+    "path": "expected/harness-smoke.json",
+    "sha256": "20fe7eda02b46dd70efd6614cc98b114d36cac48129827725598cba57a8496ea"
+   },
+   "effects": [
+    "result"
+   ],
+   "stderr": "bytes"
+  },
+  {
+   "id": "array-view-once",
+   "invocation": "script",
+   "role": "feature",
+   "feature": "array.element",
+   "argv": [],
+   "source": {
+    "path": "cases/array-view-once.sh",
+    "sha256": "2d0862b98567960b70f3cece2a46ce2a33cc807292d1bb0c12086d19d8cfec4a"
+   },
+   "fixtures": {},
+   "effects": [],
+   "stderr": "bytes"
+  }
+ ]
+}
