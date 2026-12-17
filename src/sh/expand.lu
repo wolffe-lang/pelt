@@ -1217,9 +1217,9 @@ fn bash_replace(mut sh: Sh, name: str, raw: str, dq: bool, mut out: Buf) {
 
 /// `${…}` with `inner` the text between the braces (XCU 2.6.2).
 fn brace_param(mut sh: Sh, inner: str, dq: bool, ns: bool, mut o: Buf) {
-    if bash_core_1(sh.mode) &&
-        (ch(inner, 0) == '#' || ch(inner, 0) == '!') &&
-        ch(inner, inner.len - 1) == ']' {
+    // the mode, tested once: it never changes after startup
+    let bash = bash_core_1(sh.mode)
+    if bash && (ch(inner, 0) == '#' || ch(inner, 0) == '!') && ch(inner, inner.len - 1) == ']' {
         let start = special_name_len(inner, 1) + 1
         if ch(inner, start) == '[' && is_name(inner[1..start]) {
             let name = inner[1..start]
@@ -1228,7 +1228,7 @@ fn brace_param(mut sh: Sh, inner: str, dq: bool, ns: bool, mut o: Buf) {
             return
         }
     }
-    if bash_core_1(sh.mode) && ch(inner, 0) == '!' && inner.len > 1 {
+    if bash && ch(inner, 0) == '!' && inner.len > 1 {
         let ref = inner[1..inner.len]
         if is_name(ref) || is_digits(ref) {
             let (target, present) = param(mut sh, ref)
@@ -1282,14 +1282,14 @@ fn brace_param(mut sh: Sh, inner: str, dq: bool, ns: bool, mut o: Buf) {
         emit_val(mut o, v, dq)
         return
     }
-    if bash_core_1(sh.mode) && ch(rest, 0) == '[' && is_name(name) {
+    if bash && ch(rest, 0) == '[' && is_name(name) {
         let end = indexed_close(rest, 0)
         if end > 0 {
             indexed_expand(mut sh, name, rest[1..end], rest[end + 1..rest.len], '\0', dq, ns, mut o)
             return
         }
     }
-    if bash_core_1(sh.mode) && ch(rest, 0) == '/' && is_name(name) {
+    if bash && ch(rest, 0) == '/' && is_name(name) {
         bash_replace(mut sh, name, rest[1..rest.len], dq, mut o)
         return
     }
@@ -1301,7 +1301,7 @@ fn brace_param(mut sh: Sh, inner: str, dq: bool, ns: bool, mut o: Buf) {
         op = ch(rest, 1)
         wstart = 2
         if !(op == '-' || op == '=' || op == '?' || op == '+') {
-            if bash_core_1(sh.mode) {
+            if bash {
                 bash_slice(mut sh, name, rest[1..rest.len], dq, ns, mut o)
                 return
             }
