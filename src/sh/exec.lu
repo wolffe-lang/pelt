@@ -548,7 +548,7 @@ fn case_plain(sh: Sh, n: int) -> int {
         var j = 0
         while j < sh.ast.nodes[item].words.len {
             let pat = sh.ast.nodes[item].words[j]
-            if !plain_lit(pat) {
+            if !plain_lit(pat, sh.ast.procsub) {
                 return CASE_BAIL
             }
             if pmatch(pat, word) {
@@ -563,8 +563,8 @@ fn case_plain(sh: Sh, n: int) -> int {
 
 /// Whether `w` expands to itself: no quoting, no expansion, no leading
 /// `~`, no byte the expander would mark.
-fn plain_lit(w: str) -> bool {
-    if w.len > 0 && ch(w, 0) == '~' {
+fn plain_lit(w: str, procsub: bool) -> bool {
+    if w.len > 0 && ch(w, 0) == '~' || procsub && procsub_word(w) {
         return false
     }
     for b in w.bytes() {
@@ -578,7 +578,7 @@ fn plain_lit(w: str) -> bool {
 
 /// A `case` word's value when it is plain (`case_plain`).
 fn plain_word(sh: Sh, w: str) -> (bool, str) {
-    if plain_lit(w) && (!sh.ast.procsub || !procsub_word(w)) {
+    if plain_lit(w, sh.ast.procsub) {
         return (true, w)
     }
     var inner = w
@@ -1335,7 +1335,7 @@ fn put_op(mut enc: Buf, op: char, name: str, value: str) {
 /// take back what the command search finds, so nothing is written.
 /// One field without splitting, globbing, effects or special-parameter rules.
 /// An ordinary quoted scalar is copied into the command's scratch region.
-fn status_word(sh: Sh, w: str) -> (bool, str) {
+fn status_word(sh: Sh, w: str, procsub: bool) -> (bool, str) {
     if w.len >= 3 && ch(w, 0) == '"' && ch(w, w.len - 1) == '"' {
         let inner = w[1..w.len - 1]
         var name = ""
@@ -1357,7 +1357,7 @@ fn status_word(sh: Sh, w: str) -> (bool, str) {
         }
         return (true, copy value)
     }
-    if w.len > 0 && ch(w, 0) == '~' {
+    if w.len > 0 && ch(w, 0) == '~' || procsub && procsub_word(w) {
         return (false, "")
     }
     var i = 0
@@ -1418,7 +1418,7 @@ fn readonly_status(sh: Sh, a: Ast, n: int, nowait: bool, bg: bool) -> int {
     var right = ""
     var i = 1
     while i < end {
-        let (ok, value) = status_word(sh, a.nodes[n].words[i])
+        let (ok, value) = status_word(sh, a.nodes[n].words[i], a.procsub)
         if !ok {
             return -1
         }

@@ -1602,7 +1602,7 @@ fn expand_words(mut sh: Sh, words: List[str]) -> List[str] {
 fn expand_word_fields(mut sh: Sh, words: List[str]) -> List[str] {
     var out = List[str]()
     for w in words {
-        if literal_field(w, sh.opt_f) && (!sh.ast.procsub || !procsub_word(w)) {
+        if literal_field(w, sh.opt_f, sh.ast.procsub) {
             (mut out).push(w)
             continue
         }
@@ -1708,7 +1708,7 @@ fn declares(fields: List[str]) -> bool {
 /// would take it, without the expander's two buffers.
 fn expand_one(mut sh: Sh, w: str, flags: int) -> str {
     if flags & X_ASSIGN != 0 {
-        if literal_value(w) && (!sh.ast.procsub || !procsub_word(w)) {
+        if literal_value(w, sh.ast.procsub) {
             return w
         }
         let q = arith_start(w)
@@ -1729,16 +1729,16 @@ fn expand_one(mut sh: Sh, w: str, flags: int) -> str {
 /// expander would mark) is never split, since only what expansions produce
 /// is split (XCU 2.6.5); it is globbed only when it holds a pattern
 /// character and `noglob` (`-f`) is off.
-fn literal_field(w: str, noglob: bool) -> bool {
-    plain_lit(w) && (noglob || !has_magic(w))
+fn literal_field(w: str, noglob: bool, procsub: bool) -> bool {
+    plain_lit(w, procsub) && (noglob || !has_magic(w))
 }
 
 /// Whether the assignment value `w` is itself: literal (`plain_lit`) and
 /// with no `~` anywhere, since in an assignment a tilde prefix may start
 /// after the `=` and after each unquoted `:`. Values are neither split nor
 /// globbed.
-fn literal_value(w: str) -> bool {
-    plain_lit(w) && (w.find("~") else -1) < 0
+fn literal_value(w: str, procsub: bool) -> bool {
+    plain_lit(w, procsub) && (w.find("~") else -1) < 0
 }
 
 /// Where an assignment value's arithmetic expansion would begin: 0 when
