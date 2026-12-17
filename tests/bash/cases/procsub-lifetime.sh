@@ -8,6 +8,7 @@ consume() {
     cat "$saved"
 }
 consume <(printf 'lifetime-data\n')
+child=$!
 if [ -e "$saved" ]; then printf 'after-shell=<open>\n'; else printf 'after-shell=<closed>\n'; fi
 PROBE_PATH=$saved /bin/sh -c '
     if [ -e "$PROBE_PATH" ]; then
@@ -16,3 +17,4 @@ PROBE_PATH=$saved /bin/sh -c '
         printf "after-child=<closed>\n"
     fi
 '
+[ -n "$child" ] && wait "$child" || exit 91
