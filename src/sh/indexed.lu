@@ -789,6 +789,9 @@ fn indexed_rhs(mut sh: Sh, raw: str) -> str {
         if !present && sh.opt_u { unset_error(mut sh, name) }
         return value
     }
+    // assign_value can run a command substitution directly. In a shadow
+    // use the expander that refuses it before parsing or running it.
+    if sh.shadow { return expand_one(mut sh, raw, X_TILDE | X_ASSIGN) }
     assign_value(mut sh, raw)
 }
 
@@ -1151,6 +1154,14 @@ fn indexed_next(key: int) -> int {
     if key == 9223372036854775807 then -1 else key + 1
 }
 
+/// Commit the change of scope or clear the previous value only after
+/// expansion has succeeded, regardless of which path expanded the list.
+fn indexed_begin(mut sh: Sh, name: str, append: bool, scoped: bool) -> bool {
+    if scoped && bash_bare_local(mut sh, name) != 0 { return false }
+    if !append { indexed_clear(mut sh, name) }
+    true
+}
+
 /// Keep the old binding visible until all the list's words have expanded.
 /// An explicit subscript is syntax only in the unexpanded word.
 fn indexed_list(mut sh: Sh, name: str, node: int, append: bool, scoped: bool) {
@@ -1162,38 +1173,136 @@ fn indexed_list(mut sh: Sh, name: str, node: int, append: bool, scoped: bool) {
         // read from the frames and never stored: no effect (Bash 5.3, recorded)
         return
     }
+    let first = if append then indexed_next(indexed_max(sh, name)) else 0
+    if indexed_literals(sh, node, first) {
+        if !indexed_begin(mut sh, name, append, scoped) { return }
+        var i = 0
+        while i < sh.ast.nodes[node].words.len {
+            let w = sh.ast.nodes[node].words[i]
+            let value = if ch(w, 0) == '\'' then w[1..w.len - 1] else w
+            indexed_set(mut sh, name, first + i, value)
+            i += 1
+        }
+        return
+    }
+    let pre = copy region members {
+        pre_members(sh, sh.ast, name, node, first)
+    }
+    if pre.ok {
+        sh.dir_reads += pre.reads
+        if !indexed_begin(mut sh, name, append, scoped) { return }
+        var i = 0
+        while i < pre.enc.len {
+            let sep = nul_at(pre.enc, i)
+            let key = to_int(pre.enc[i..sep]) else 0
+            let end = nul_at(pre.enc, sep + 1)
+            indexed_set(mut sh, name, key, pre.enc[sep + 1..end])
+            i = end + 1
+        }
+        return
+    }
     var pending = List[IndexedSlot]()
-    var next = if append then indexed_next(indexed_max(sh, name)) else 0
+    var next = first
     var i = 0
     while i < sh.ast.nodes[node].words.len {
         let w = sh.ast.nodes[node].words[i]
+        next = indexed_member(mut sh, name, w, next, mut pending)
+        if sh.flow != F_NONE { return }
         i += 1
-        let end = if ch(w, 0) == '[' then indexed_close(w, 0) else -1
-        if end > 0 && ch(w, end + 1) == '=' {
-            let key = indexed_number(mut sh, name, w[1..end], true)
-            if sh.flow != F_NONE { return }
-            let value = indexed_rhs(mut sh, w[end + 2..w.len])
-            if sh.flow != F_NONE { return }
-            (mut pending).push(IndexedSlot { key: key, value: value })
-            next = indexed_next(key)
-        } else {
-            var one = List[str]()
-            (mut one).push(w)
-            let fields = expand_words(mut sh, one)
-            if sh.flow != F_NONE { return }
-            for value in fields {
-                if next < 0 {
-                    fatal(mut sh, "{name}: array index overflow", 1)
-                    return
-                }
-                (mut pending).push(IndexedSlot { key: next, value: value })
-                next = indexed_next(next)
-            }
+    }
+    if !indexed_begin(mut sh, name, append, scoped) { return }
+    for slot in pending { indexed_set(mut sh, name, slot.key, slot.value) }
+}
+
+/// A plain or wholly single-quoted member is one field we already own.
+/// Check the whole list before touching the binding, including the last
+/// key: a list can overflow even when its first element still fits.
+fn indexed_literals(sh: Sh, node: int, first: int) -> bool {
+    let count = sh.ast.nodes[node].words.len
+    if count > 0 && (first < 0 || first > 9223372036854775807 - (count - 1)) { return false }
+    for w in sh.ast.nodes[node].words {
+        if w.len >= 2 && ch(w, 0) == '\'' && ch(w, w.len - 1) == '\'' {
+            if w[1..w.len - 1].contains("'") { return false }
+        } else if ch(w, 0) == '[' ||
+            w.contains("{{") ||
+            !literal_field(w, sh.opt_f, sh.ast.procsub) {
+            return false
         }
     }
-    if scoped && bash_bare_local(mut sh, name) != 0 { return }
-    if !append { indexed_clear(mut sh, name) }
-    for slot in pending { indexed_set(mut sh, name, slot.key, slot.value) }
+    true
+}
+
+/// Expand one list member, keeping explicit indexes and ordinary fields
+/// in order. The old array remains visible until the entire list is ready.
+fn indexed_member(
+    mut sh: Sh,
+    name: str,
+    w: str,
+    first: int,
+    mut pending: List[IndexedSlot],
+) -> int {
+    let end = if ch(w, 0) == '[' then indexed_close(w, 0) else -1
+    if end > 0 && ch(w, end + 1) == '=' {
+        let key = indexed_number(mut sh, name, w[1..end], true)
+        if sh.flow != F_NONE { return -1 }
+        let value = indexed_rhs(mut sh, w[end + 2..w.len])
+        if sh.flow != F_NONE { return -1 }
+        (mut pending).push(IndexedSlot { key: key, value: value })
+        return indexed_next(key)
+    }
+    var one = List[str]()
+    (mut one).push(w)
+    let fields = expand_words(mut sh, one)
+    if sh.flow != F_NONE { return -1 }
+    var next = first
+    for value in fields {
+        if next < 0 {
+            fatal(mut sh, "{name}: array index overflow", 1)
+            return -1
+        }
+        (mut pending).push(IndexedSlot { key: next, value: value })
+        next = indexed_next(next)
+    }
+    next
+}
+
+/// As in pre_expand_viewed, restart only for a read the view cannot yet
+/// answer. An effect, a diagnostic or a value we cannot encode sends
+/// the entire list to the ordinary path. Only key-NUL-value-NUL pairs
+/// leave the region; all intermediate words, fields and slots die here.
+fn pre_members(sh: Sh, a: Ast, name: str, node: int, first: int) -> Pre {
+    let no = Pre { ok: false, enc: "", count: 0, reads: 0 }
+    var view = view_new()
+    var tries = 0
+    loop {
+        var t = shadow_read(sh)
+        t.ext = Ext.Present(view)
+        var pending = List[IndexedSlot]()
+        var next = first
+        var i = 0
+        while i < a.nodes[node].words.len && !t.bail && t.flow == F_NONE {
+            next = indexed_member(mut t, name, a.nodes[node].words[i], next, mut pending)
+            i += 1
+        }
+        view = match t.ext {
+            Absent => view_new(),
+            Present(l) => l,
+        }
+        t.ext = Ext.Absent
+        if !t.bail && t.flow == F_NONE {
+            var out = buf()
+            for slot in pending {
+                if slot.value.contains("\0") { return no }
+                put(mut out, "{slot.key}\0")
+                put(mut out, slot.value)
+                putb(mut out, 0)
+            }
+            return Pre { ok: true, enc: text(out), count: pending.len, reads: t.dir_reads }
+        }
+        if view[0].need_kind == 0 || tries == VIEW_TRIES { return no }
+        view_fill(sh.ext, mut view[0])
+        tries += 1
+    }
 }
 
 /// The builtin receives ordinary expanded arguments: a quoted subscript
