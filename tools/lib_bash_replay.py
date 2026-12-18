@@ -52,7 +52,7 @@ def replay_case(binary, case, expected, *, flag=FLAG, as_sh=False, loader=None, 
         if loader is not None:
             argv = [str(loader), "--library-path", str(loader.parent), *argv]
         actual = execute([*argv, *case["argv"]], stdin, work, dict(clean_environment(home), **extra), 5,
-                         case["effects"])
+                         case["effects"], core_limit=case.get("core_limit"))
     expected = materialize_expectation(case, expected, home)
     changes = compare(expected, actual, case["stderr"])
     if changes:

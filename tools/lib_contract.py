@@ -59,6 +59,7 @@ REQUIRED = [
     "conditional.scalar-arithmetic",
     "procsub.status",
     "procsub.mapfile",
+    "builtin.ulimit-core",
 ]
 
 REGEX_FEATURES = ("conditional.regex", "special.bash-rematch")

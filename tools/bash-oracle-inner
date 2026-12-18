@@ -14,7 +14,7 @@ TOOLS = Path(__file__).resolve().parent
 sys.path.insert(0, str(TOOLS))
 
 from lib_bash_accounting import check_outcome, diff_verdict, validate_ledger
-from lib_bash_oracle import (Refused, check_stage, checked_path, clean_environment, compare, execute,
+from lib_bash_oracle import (CORE_LIMIT_READY, Refused, check_stage, checked_path, clean_environment, compare, execute,
                              local_path, materialize_expectation, require_default, sha256, shell_arguments,
                              verify_identity)
 
@@ -45,8 +45,8 @@ def directories(root):
     return work, clean_environment(home)
 
 
-def invoke(argv, work, env, stdin=b"", effects=(), timeout=5):
-    return execute(argv, stdin, work, env, timeout, effects, reap_tree=True)
+def invoke(argv, work, env, stdin=b"", effects=(), timeout=5, core_limit=None):
+    return execute(argv, stdin, work, env, timeout, effects, reap_tree=True, core_limit=core_limit)
 
 
 def identity_stdout(label, result, allowed_stderr=()):
@@ -119,8 +119,12 @@ def run_case(command, case):
             script.write_bytes(source)
         argv = [*command, *arguments, *case["argv"]]
         options = probe(command, work, env)
-        outcome = invoke(argv, work, dict(env, **extra), stdin, effects=case["effects"])
-        return {"argv": argv, "options": options, "env": env, "cwd": str(work), "outcome": outcome}
+        profile = case.get("core_limit")
+        outcome = invoke(argv, work, dict(env, **extra), stdin, effects=case["effects"], core_limit=profile)
+        result = {"argv": argv, "options": options, "env": env, "cwd": str(work), "outcome": outcome}
+        if profile is not None:
+            result["core_limit_initial_bytes"] = CORE_LIMIT_READY[profile].strip()
+        return result
 
 
 def stage_report(action, command, report):
@@ -181,7 +185,7 @@ def main(action, image):
         report = {"image": image, "identity": actual, "options": options,
                   "runner_sha256": {name: sha256(TOOLS / name) for name in
                                     ("bash-oracle", "bash-oracle-inner", "lib_bash_oracle.py",
-                                     "lib_bash_accounting.py", "lib_reap.py")}}
+                                     "lib_bash_accounting.py", "lib_reap.py", "bash-core-limit-exec")}}
         red = False
         if action == "smoke":
             report["mode_controls"] = exercise_mode_controls(command, work, env)

@@ -4,6 +4,7 @@ from pathlib import Path
 import re
 import stat
 import subprocess
+import sys
 import tempfile
 import time
 
@@ -19,6 +20,7 @@ class Refused(ValueError):
 INVOCATIONS = ("script", "command", "stream", "i-pipe")
 STDERR_POLICIES = ("bytes", "presence", "location", "not-compared")
 LOCATION = re.compile(rb"(?:pelt: )?([^:\n]+): line ([0-9]+): ")
+CORE_LIMIT_READY = {"finite": "4096,8192\n", "unlimited-hard": "4096,unlimited\n"}
 
 
 def shell_arguments(case, source):
@@ -117,7 +119,7 @@ def read_bounded(stream):
     return data
 
 
-def execute(argv, stdin, directory, env, timeout, effects, *, reap_tree=False):
+def execute(argv, stdin, directory, env, timeout, effects, *, reap_tree=False, core_limit=None):
     """Capture raw streams even on timeout, without hanging on inherited pipes.
 
     Real recordings enable tree cleanup in their private Linux PID namespace.
@@ -129,6 +131,16 @@ def execute(argv, stdin, directory, env, timeout, effects, *, reap_tree=False):
             raise Refused("no child subreaper in oracle container")
         before = lib_reap.children()
     timed_out = False
+    ready = None
+    if core_limit is not None:
+        if core_limit not in CORE_LIMIT_READY:
+            raise Refused(f"unknown core-limit fixture: {core_limit}")
+        # The fresh case's parent is outside the working directory and its effects.
+        ready = directory.parent / "core-limit-ready"
+        if ready.exists():
+            raise Refused("stale core-limit readiness marker")
+        launcher = Path(__file__).resolve().with_name("bash-core-limit-exec")
+        argv = [sys.executable, "-I", "-B", str(launcher), core_limit, str(ready), *argv]
     with (tempfile.TemporaryFile(dir=directory) as inf,
           tempfile.TemporaryFile(dir=directory) as out,
           tempfile.TemporaryFile(dir=directory) as err):
@@ -166,6 +178,9 @@ def execute(argv, stdin, directory, env, timeout, effects, *, reap_tree=False):
         out.seek(0)
         err.seek(0)
         stdout, stderr = read_bounded(out), read_bounded(err)
+    if ready is not None:
+        if not ready.is_file() or ready.read_text(encoding="ascii") != CORE_LIMIT_READY[core_limit]:
+            raise Refused(f"core-limit fixture {core_limit} lacked exact readiness: {stderr[:256]!r}")
     return {"status": proc.returncode, "stdout_hex": stdout.hex(), "stderr_hex": stderr.hex(),
             "files": file_effects(directory, effects), "timed_out": timed_out}
 
@@ -238,6 +253,14 @@ def check_stage(root, stage, executed, surface, *, recording=False):
             raise Refused(f"unknown case role or harness feature mapping: {cid}")
         if not isinstance(case["argv"], list) or not all(isinstance(a, str) and "\0" not in a for a in case["argv"]):
             raise Refused(f"invalid argv: {cid}")
+        if "core_limit" in case:
+            if (case.get("feature") != "builtin.ulimit-core" or
+                    case["invocation"] != "script" or
+                    not isinstance(case["core_limit"], str) or
+                    case["core_limit"] not in CORE_LIMIT_READY):
+                raise Refused(f"invalid core-limit fixture: {cid}")
+        elif case.get("feature") == "builtin.ulimit-core":
+            raise Refused(f"missing core-limit fixture: {cid}")
         checked_path(root, case["source"])
         recorded_scratch_home(case)
         for name, fixture in case["fixtures"].items():
