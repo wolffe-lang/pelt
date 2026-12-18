@@ -35,6 +35,7 @@ def main():
                    "--read-only", "--memory=256m", "--memory-swap=256m", "--pids-limit=128",
                    "--userns=keep-id", "-u", f"{os.getuid()}:{os.getgid()}",
                    "--cap-drop=all", "--security-opt=no-new-privileges",
+                   "--ulimit", "core=-1:-1",
                    "--tmpfs", "/scratch:rw,nosuid,nodev,size=64m,mode=1777",
                    "-v", f"{ROOT / 'tools'}:/oracle/tools:ro",
                    "-v", f"{ROOT / 'tests/bash'}:/oracle/data:ro",

@@ -1,0 +1,59 @@
+#!/usr/bin/env python3
+"""Check inventory, identity and setup in the raw core-limit recording."""
+import json
+from pathlib import Path
+import sys
+
+TOOLS = Path(__file__).resolve().parent
+sys.path.insert(0, str(TOOLS))
+from lib_bash_accounting import check_outcome
+from lib_bash_oracle import CORE_LIMIT_READY, Refused, sha256, verify_identity
+
+DATA = TOOLS.parent / "tests/bash"
+IDS = {"ulimit-core-" + suffix for suffix in (
+    "query", "both-zero", "soft", "hard", "both-flags", "symbolic", "unlimited", "bad-value",
+    "soft-high", "hard-raise", "inherit", "fail-guard",
+)}
+
+
+def require(actual, expected, what):
+    if actual != expected:
+        raise Refused(f"{what}: observed {actual!r}; expected {expected!r}")
+
+
+def validate(report):
+    stage_path = DATA / "stage.json"
+    require(report["stage_sha256"], sha256(stage_path), "recorded stage hash")
+    require(report["surface"], "bash-core-1", "recorded surface")
+    require(report["options"], {"posix": False}, "recorded options")
+    verify_identity(json.loads((DATA / "ORACLE").read_text())["identity"], report["identity"])
+    require(report["runner_sha256"]["bash-core-limit-exec"],
+            sha256(TOOLS / "bash-core-limit-exec"), "limit launcher hash")
+    stage = json.loads(stage_path.read_text())["cases"]
+    specs = {case["id"]: case for case in stage}
+    require(len(stage), len(IDS), "stage row count")
+    require(set(specs), IDS, "staged row set")
+    require(set(report["executed"]), IDS, "recorded row set")
+    for row_id, case in specs.items():
+        row = report["executed"][row_id]
+        require(row["verdict"], "recorded", f"{row_id} verdict")
+        require(row["options"], {"posix": False}, f"{row_id} options")
+        require(row["source_sha256"], case["source"]["sha256"], f"{row_id} source")
+        require(row["fixtures_sha256"], {name: spec["sha256"] for name, spec in case["fixtures"].items()},
+                f"{row_id} fixtures")
+        require(row["core_limit_initial_bytes"], CORE_LIMIT_READY[case["core_limit"]].strip(),
+                f"{row_id} initial limits")
+        outcome = row["outcome"]
+        check_outcome(outcome)
+        require(outcome["status"], 0, f"{row_id} driver completed")
+        require(bool(outcome["stderr_hex"]), case["stderr"] == "presence", f"{row_id} diagnostic presence")
+    inherit = bytes.fromhex(report["executed"]["ulimit-core-inherit"]["outcome"]["stdout_hex"])
+    require(inherit.splitlines().count(b"child-core-bytes=0,0"), 1, "external child's inherited byte limits")
+    print(f"RECORDED core-limit rows={len(IDS)} exact; setup and inherited byte limits verified")
+
+
+if __name__ == "__main__":
+    try:
+        validate(json.loads(Path(sys.argv[1]).read_text()))
+    except (IndexError, KeyError, OSError, TypeError, ValueError) as error:
+        raise SystemExit(f"core-limit recording: REFUSED: {error}") from error
