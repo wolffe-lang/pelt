@@ -1,0 +1,40 @@
+#!/usr/bin/env python3
+"""Apply a core-limit fixture to this disposable child, then exec its case."""
+import os
+from pathlib import Path
+import resource
+import sys
+
+
+def main(profile, ready, argv):
+    if not argv or not os.path.isabs(argv[0]):
+        raise ValueError("the case executable must be absolute")
+    if os.geteuid() == 0:
+        raise ValueError("core-limit fixtures require an unprivileged child")
+    if sys.platform == "linux":
+        for line in Path("/proc/self/status").read_text().splitlines():
+            if line.startswith("CapEff:"):
+                if int(line.split()[1], 16) & (1 << 24):
+                    raise ValueError("core-limit fixtures require no CAP_SYS_RESOURCE")
+                break
+        else:
+            raise ValueError("missing effective capability witness")
+    profiles = {"finite": (4096, 8192), "unlimited-hard": (4096, resource.RLIM_INFINITY)}
+    limits = profiles[profile]
+    resource.setrlimit(resource.RLIMIT_CORE, limits)
+    observed = resource.getrlimit(resource.RLIMIT_CORE)
+    if limits != observed:
+        raise ValueError(f"initial core limit {observed} differs from {limits}")
+    soft, hard = observed
+    ready.write_text(f"{soft},{'unlimited' if hard == resource.RLIM_INFINITY else hard}\n", encoding="ascii")
+    os.execv(argv[0], argv)
+
+
+if __name__ == "__main__":
+    witness = Path(sys.argv[2])
+    try:
+        main(sys.argv[1], witness, sys.argv[3:])
+    except (KeyError, OSError, ValueError) as error:
+        witness.unlink(missing_ok=True)
+        print(f"core-limit fixture: REFUSED: {error}", file=sys.stderr)
+        sys.exit(125)

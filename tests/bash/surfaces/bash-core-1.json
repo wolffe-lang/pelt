@@ -1228,6 +1228,27 @@
       "evidence": [
         "procsub-mapfile"
       ]
+    },
+    {
+      "id": "builtin.ulimit-core",
+      "family": "builtins",
+      "summary": "Read and set core-file limits with ulimit -c",
+      "status": "planned",
+      "rows": [
+        "ulimit-core-query",
+        "ulimit-core-both-zero",
+        "ulimit-core-soft",
+        "ulimit-core-hard",
+        "ulimit-core-both-flags",
+        "ulimit-core-symbolic",
+        "ulimit-core-unlimited",
+        "ulimit-core-bad-value",
+        "ulimit-core-soft-high",
+        "ulimit-core-hard-raise",
+        "ulimit-core-inherit",
+        "ulimit-core-fail-guard"
+      ],
+      "evidence": []
     }
   ],
   "later_surfaces": [
