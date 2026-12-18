@@ -69,7 +69,7 @@ fn bi_bindings(mut sh: Sh, args: List[str]) -> int {
 
 fn is_available_builtin(sh: Sh, name: str) -> bool {
     is_regular_builtin(name) ||
-        (name == "source" || name == "declare" || name == "mapfile" || name == "readarray") &&
+        (name == "source" || name == "declare" || name == "mapfile" || name == "readarray" || name == "ulimit") &&
             bash_core_1(sh.mode) ||
         (name == "bindings" || name == "abbr") && friendly_active(sh)
 }
