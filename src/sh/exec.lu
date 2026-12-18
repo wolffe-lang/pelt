@@ -1703,17 +1703,6 @@ fn run_fast(sh: Sh, a: Ast, n: int, nowait: bool, bg: bool) -> Fast {
 /// retry runs a builtin. After a successful read, fast_shadow still
 /// checks for functions and applies redirections before dispatching.
 fn viewed_builtin_fields(sh: Sh, a: Ast, n: int, mut t: Sh) -> List[str] {
-    // A literal command that cannot run here goes straight to the
-    // ordinary path. Otherwise a function would expand its arguments
-    // twice. Check the current function table, not the one at parse time.
-    let word = a.nodes[n].words[0]
-    if word == "[" || !word.contains("{{") && literal_field(word, sh.opt_f, a.procsub) {
-        if !is_pure_builtin(word) && !is_flow_builtin(word) && word != "shift" ||
-            (sh.funcs[word] else -1) >= 0 {
-            t.bail = true
-            return List[str]()
-        }
-    }
     let pre = pre_expand_viewed(sh, a, n, 0)
     if !pre.ok || pre.count == 0 {
         t.bail = true
