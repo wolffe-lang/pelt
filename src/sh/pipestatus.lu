@@ -1,0 +1,66 @@
+//! The last foreground command's raw stage statuses, in lexical order.
+//! Bash Reference Manual, Shell Variables: PIPESTATUS; default-mode
+//! behavior recorded in the pipeline-status cases.
+
+const PIPE_STATUS_NAME: str = "PIPESTATUS"
+
+// Every shell status is a byte. Slice decimal strings from static data
+// rather than allocating a replacement string on every simple command.
+const STATUS_DECIMAL: str = "000001002003004005006007008009010011012013014015016017018019020021022023024025026027028029030031032033034035036037038039040041042043044045046047048049050051052053054055056057058059060061062063064065066067068069070071072073074075076077078079080081082083084085086087088089090091092093094095096097098099100101102103104105106107108109110111112113114115116117118119120121122123124125126127128129130131132133134135136137138139140141142143144145146147148149150151152153154155156157158159160161162163164165166167168169170171172173174175176177178179180181182183184185186187188189190191192193194195196197198199200201202203204205206207208209210211212213214215216217218219220221222223224225226227228229230231232233234235236237238239240241242243244245246247248249250251252253254255"
+
+fn pipe_status_text(status: int) -> str {
+    let s = status & 255
+    let end = s * 3 + 3
+    let len = if s < 10 then 1 else if s < 100 then 2 else 3
+    STATUS_DECIMAL[end - len..end]
+}
+
+fn pipe_status_reset(mut sh: Sh, first: int) {
+    let n = indexed_bind(mut sh, PIPE_STATUS_NAME)
+    indexed_mark(mut sh, n)
+    if indexed_members(sh.ext, n) > 0 {
+        let top = sh.fr_top
+        var l = match sh.ext {
+            Absent => ext_new(),
+            Present(l) => l,
+        }
+        // Reuse the same backing slots. The indexed and scalar journals
+        // put the previous vector back when a fallback subshell ends.
+        indexed_clear_in(mut l[0], n, top)
+        sh.ext = Ext.Present(l)
+    }
+    let value = pipe_status_text(first)
+    if (sh.vals[PIPE_STATUS_NAME] else "") != value {
+        // No `set -a` side effect: this is shell bookkeeping.
+        vset(mut sh, PIPE_STATUS_NAME, value)
+    }
+}
+
+fn pipe_status_one(mut sh: Sh, status: int) {
+    if !sh.shadow && !is_ronly(sh, PIPE_STATUS_NAME) {
+        pipe_status_reset(mut sh, status)
+    }
+}
+
+// The pipeline wait loop has already filled each handle/status pair.
+// Copy forward in launch order, and append the final stage's raw status
+// before pipefail and the enclosing negation act on the overall result.
+fn pipe_status_many(mut sh: Sh, start: int, last: int) {
+    if is_ronly(sh, PIPE_STATUS_NAME) { return }
+    let end = sh.istk.len
+    if start + 1 >= end {
+        pipe_status_reset(mut sh, last)
+        return
+    }
+    let first = sh.istk[start + 1]
+    pipe_status_reset(mut sh, first)
+    var i = start + 3
+    var key = 1
+    while i < end {
+        let status = sh.istk[i]
+        indexed_set(mut sh, PIPE_STATUS_NAME, key, pipe_status_text(status))
+        i += 2
+        key += 1
+    }
+    indexed_set(mut sh, PIPE_STATUS_NAME, key, pipe_status_text(last))
+}

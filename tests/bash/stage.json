@@ -848,6 +848,196 @@
       }
     },
     {
+      "id": "pipeline-status-mixed",
+      "invocation": "script",
+      "role": "feature",
+      "feature": "special.pipestatus",
+      "argv": [],
+      "source": {
+        "path": "cases/pipeline-status-mixed.sh",
+        "sha256": "2eeb1f7bf1c35acb6431070f4185bca7b72ad44081503bfed18413e1e9727333"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "bytes",
+      "expectation": {
+        "path": "expected/pipeline-status-mixed.json",
+        "sha256": "42681cf32c75832255b76a294c8205814013ee87e514ea66df22a38f64b9afdc"
+      }
+    },
+    {
+      "id": "pipeline-status-completion-order",
+      "invocation": "script",
+      "role": "feature",
+      "feature": "special.pipestatus",
+      "argv": [],
+      "source": {
+        "path": "cases/pipeline-status-completion-order.sh",
+        "sha256": "4e5c010d304a0ff52759876f04d7e1844a47137bac8f9a252f3b227e0de78b94"
+      },
+      "fixtures": {
+        "pipeline-order.py": {
+          "path": "fixtures/pipeline-order.py",
+          "sha256": "3fe4ad7b3f7d17a00fd985595e903b148a3ea6eb26263882c3003cdf19da045e"
+        }
+      },
+      "effects": [],
+      "stderr": "bytes",
+      "expectation": {
+        "path": "expected/pipeline-status-completion-order.json",
+        "sha256": "bb09955faff582bd5008f585f6561a18e6f2a471049e49bb5a02396dc1327037"
+      }
+    },
+    {
+      "id": "pipeline-status-first-save",
+      "invocation": "script",
+      "role": "feature",
+      "feature": "special.pipestatus",
+      "argv": [],
+      "source": {
+        "path": "cases/pipeline-status-first-save.sh",
+        "sha256": "3d85107fb6090b332f4eb4895625dc750e29d453fc3d1d29c11018867a0054d7"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "bytes",
+      "expectation": {
+        "path": "expected/pipeline-status-first-save.json",
+        "sha256": "37ca25da3da64749eab1037c38928c44fa687481a2add15c5aba302e9785c78f"
+      }
+    },
+    {
+      "id": "pipeline-status-pipefail",
+      "invocation": "script",
+      "role": "feature",
+      "feature": "special.pipestatus",
+      "argv": [],
+      "source": {
+        "path": "cases/pipeline-status-pipefail.sh",
+        "sha256": "725cb31286e2f6c1f735fe76b4fb923e0bbb5aedfe4dcbf510c60bf49bb30ac8"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "bytes",
+      "expectation": {
+        "path": "expected/pipeline-status-pipefail.json",
+        "sha256": "b571c6d70b05f769c70de5a8edf88fcd3d03282609bb73f4b30ea9cf8b8a4411"
+      }
+    },
+    {
+      "id": "pipeline-status-negated",
+      "invocation": "script",
+      "role": "feature",
+      "feature": "special.pipestatus",
+      "argv": [],
+      "source": {
+        "path": "cases/pipeline-status-negated.sh",
+        "sha256": "89a2ae3f372282b835006ca985e4dc5bfbe2a209592d6ae6d71247468203c3c7"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "bytes",
+      "expectation": {
+        "path": "expected/pipeline-status-negated.json",
+        "sha256": "3c3aa89d0e77a634d76dd9ca7dc4f6978434c2528ee15a328dfb3eb5b9108dce"
+      }
+    },
+    {
+      "id": "pipeline-status-single",
+      "invocation": "script",
+      "role": "feature",
+      "feature": "special.pipestatus",
+      "argv": [],
+      "source": {
+        "path": "cases/pipeline-status-single.sh",
+        "sha256": "c768f1833ca9050c1a0af4a09d7e14357909dd339b75dc351e4f7faee5641cb0"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "bytes",
+      "expectation": {
+        "path": "expected/pipeline-status-single.json",
+        "sha256": "9ac4cef701dac024f87f1a7d8881b34b9fe3d2f8243b77f06f029166484d615f"
+      }
+    },
+    {
+      "id": "pipeline-status-compound",
+      "invocation": "script",
+      "role": "feature",
+      "feature": "special.pipestatus",
+      "argv": [],
+      "source": {
+        "path": "cases/pipeline-status-compound.sh",
+        "sha256": "abf8c9da46d2c4e6ca9fe6d8e965a15a39d8ef91af0cf4313e823a0bae4f4add"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "bytes",
+      "expectation": {
+        "path": "expected/pipeline-status-compound.json",
+        "sha256": "f72c64a7920eac7803587064bab8675ba4111e14cdefd67628e02e40dd11e39b"
+      }
+    },
+    {
+      "id": "pipeline-status-subshell",
+      "invocation": "script",
+      "role": "feature",
+      "feature": "special.pipestatus",
+      "argv": [],
+      "source": {
+        "path": "cases/pipeline-status-subshell.sh",
+        "sha256": "6b74f0a03cfca24c63a8e02a4c6d795b50acbc202551fd891ee0d4f903641c84"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "bytes",
+      "expectation": {
+        "path": "expected/pipeline-status-subshell.json",
+        "sha256": "ab355f93460467601b6d2d787c92a9a2f70aef8427d649816bce2c0cd99d2623"
+      }
+    },
+    {
+      "id": "pipeline-status-async",
+      "invocation": "script",
+      "role": "feature",
+      "feature": "special.pipestatus",
+      "argv": [],
+      "source": {
+        "path": "cases/pipeline-status-async.sh",
+        "sha256": "58f2ac11a65c289935dda793618d14a18e77217c854426a79ef03ddd3e194eff"
+      },
+      "fixtures": {
+        "pipeline-order.py": {
+          "path": "fixtures/pipeline-order.py",
+          "sha256": "3fe4ad7b3f7d17a00fd985595e903b148a3ea6eb26263882c3003cdf19da045e"
+        }
+      },
+      "effects": [],
+      "stderr": "bytes",
+      "expectation": {
+        "path": "expected/pipeline-status-async.json",
+        "sha256": "5fc0d2accc3351267bc3385b168b806bb6ac1f182b6d1490eb20ed07bd5e856a"
+      }
+    },
+    {
+      "id": "pipeline-status-overwrite",
+      "invocation": "script",
+      "role": "feature",
+      "feature": "special.pipestatus",
+      "argv": [],
+      "source": {
+        "path": "cases/pipeline-status-overwrite.sh",
+        "sha256": "34f1f4b347c6be9fd16d92016adc59ea153bc67200d59d8206d6a7fa65f301d0"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "bytes",
+      "expectation": {
+        "path": "expected/pipeline-status-overwrite.json",
+        "sha256": "a29890604b7f6e35f56bcbed8e91a1595c1c7de96bfbcbd74623950737ccd113"
+      }
+    },
+    {
       "id": "conditional-basic",
       "invocation": "script",
       "role": "feature",
