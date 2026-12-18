@@ -93,6 +93,8 @@ fn builtin_args(mut sh: Sh, name: str, args: List[str]) -> int {
         st = bi_getopts(mut sh, args)
     } else if name == "wait" {
         st = bi_wait(mut sh, args)
+    } else if name == "ulimit" && bash_core_1(sh.mode) {
+        st = bi_ulimit(mut sh, args)
     } else if name == "umask" {
         st = bi_umask(mut sh, args)
     } else if name == "kill" {

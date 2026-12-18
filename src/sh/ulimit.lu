@@ -1,0 +1,86 @@
+//! Core-file limits in selected Bash mode, from the Bash manual and the
+//! recorded `ulimit-core-*` cases. The process owns the limits, in bytes;
+//! the builtin displays and accepts KiB, with `unlimited` as a sentinel.
+
+fn bad_core_limit(mut sh: Sh, message: str, status: int) -> int {
+    diag(mut sh, "ulimit: {message}")
+    status
+}
+
+fn bi_ulimit(mut sh: Sh, args: List[str]) -> int {
+    var core = false
+    var soft = false
+    var hard = false
+    var i = 0
+    while i < args.len && args[i].len > 1 && ch(args[i], 0) == '-' {
+        let arg = args[i]
+        i += 1
+        if arg == "--" {
+            break
+        }
+        var j = 1
+        while j < arg.len {
+            let c = ch(arg, j)
+            if c == 'c' {
+                core = true
+            } else if c == 'S' {
+                soft = true
+            } else if c == 'H' {
+                hard = true
+            } else {
+                return bad_core_limit(mut sh, "unsupported option -{c}", 2)
+            }
+            j += 1
+        }
+    }
+    if !core || args.len - i > 1 {
+        return bad_core_limit(mut sh, "expected -c with at most one limit", 2)
+    }
+    let (old_soft, old_hard) = os_core_limit() else |_| {
+        return bad_core_limit(mut sh, "core-file limits are unavailable", 1)
+    }
+    if i == args.len {
+        // With both selectors Bash prints the soft limit, but sets both.
+        let val = if hard && !soft then old_hard else old_soft
+        if val == -1 {
+            emit(mut sh, "unlimited\n")
+        } else {
+            emit(mut sh, "{val / 1024}\n")
+        }
+        return 0
+    }
+    let arg = args[i]
+    var limit = -1
+    if arg == "soft" {
+        limit = old_soft
+    } else if arg == "hard" {
+        limit = old_hard
+    } else if arg != "unlimited" {
+        if !is_digits(arg) {
+            return bad_core_limit(mut sh, "invalid core-file limit", 1)
+        }
+        let kib = to_int(arg) else |_| {
+            return bad_core_limit(mut sh, "core-file limit out of range", 1)
+        }
+        if kib > 9223372036854775807 / 1024 {
+            return bad_core_limit(mut sh, "core-file limit out of range", 1)
+        }
+        limit = kib * 1024
+    }
+    // Forked children reset sh.sub. With an in-process fallback, no frame
+    // can restore a hard limit once it has been lowered; do not mutate it.
+    if sh.sub != 0 {
+        return bad_core_limit(mut sh, "changing core-file limits needs a real subshell process", 1)
+    }
+    let new_soft = if soft || !hard then limit else old_soft
+    let new_hard = if hard || !soft then limit else old_hard
+    os_set_core_limit(new_soft, new_hard) else |error| {
+        let message = match error {
+            denied => "core-file limit change denied",
+            invalid => "invalid soft and hard core-file limits",
+            unsupported => "core-file limits are unavailable",
+        }
+        return bad_core_limit(mut sh, message, 1)
+    }
+    0
+}
