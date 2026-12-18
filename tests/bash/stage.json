@@ -1988,7 +1988,10 @@
       },
       "effects": [],
       "stderr": "bytes",
-      "expectation": null
+      "expectation": {
+        "path": "expected/read-t-fd4.json",
+        "sha256": "0d021c9f9ac316aaf7a8fd33d9189745a13f59d35b5c4e6c6ccb4eda68d48bf1"
+      }
     },
     {
       "id": "read-t-empty-timeout",
@@ -2008,7 +2011,10 @@
       },
       "effects": [],
       "stderr": "bytes",
-      "expectation": null
+      "expectation": {
+        "path": "expected/read-t-empty-timeout.json",
+        "sha256": "026a7c3c5e7623d4bdb4b8e039ba1013975f57c0e1b04bc8a0be12936a4ea391"
+      }
     },
     {
       "id": "read-t-partial",
@@ -2028,7 +2034,10 @@
       },
       "effects": [],
       "stderr": "bytes",
-      "expectation": null
+      "expectation": {
+        "path": "expected/read-t-partial.json",
+        "sha256": "5ea6ee7fae39a4a1145c6b6862c2238f5533de2fd9022a628cce8a9acb78789c"
+      }
     },
     {
       "id": "read-t-resume",
@@ -2048,7 +2057,10 @@
       },
       "effects": [],
       "stderr": "bytes",
-      "expectation": null
+      "expectation": {
+        "path": "expected/read-t-resume.json",
+        "sha256": "f3c07a8e35218d9804f41e552a985239543246a9b260c0d667f8c13c17c6ab0d"
+      }
     },
     {
       "id": "read-t-eof",
@@ -2068,7 +2080,10 @@
       },
       "effects": [],
       "stderr": "bytes",
-      "expectation": null
+      "expectation": {
+        "path": "expected/read-t-eof.json",
+        "sha256": "cb50b4c83331d732b91f9038bdfc2b1bf229c45bf9c80d9c3d73c474f4d00d37"
+      }
     },
     {
       "id": "read-t-fraction",
@@ -2088,7 +2103,10 @@
       },
       "effects": [],
       "stderr": "bytes",
-      "expectation": null
+      "expectation": {
+        "path": "expected/read-t-fraction.json",
+        "sha256": "0e041b407e074aec52703d9ed43f2de200bbd8eee447c161b17a6606f3720390"
+      }
     },
     {
       "id": "read-t-zero-ready",
@@ -2108,7 +2126,10 @@
       },
       "effects": [],
       "stderr": "bytes",
-      "expectation": null
+      "expectation": {
+        "path": "expected/read-t-zero-ready.json",
+        "sha256": "ac38de980a31a2ce53977c30d37837d77fd10342251379e59777ea54240cb07e"
+      }
     },
     {
       "id": "read-t-zero-empty",
@@ -2128,7 +2149,10 @@
       },
       "effects": [],
       "stderr": "bytes",
-      "expectation": null
+      "expectation": {
+        "path": "expected/read-t-zero-empty.json",
+        "sha256": "ef8470a9250aa8ac544f833bae7ebd9926bacc284a50ce5df0d749385d38e157"
+      }
     },
     {
       "id": "read-t-regular",
@@ -2143,7 +2167,10 @@
       "fixtures": {},
       "effects": [],
       "stderr": "bytes",
-      "expectation": null
+      "expectation": {
+        "path": "expected/read-t-regular.json",
+        "sha256": "51406dd7fbfa024af4d0e5f6a941eef7612644729120db0b8cc013110a3dbfe4"
+      }
     },
     {
       "id": "array-read",
