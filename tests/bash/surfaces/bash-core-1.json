@@ -880,6 +880,24 @@
       ]
     },
     {
+      "id": "read.scalar-timeout",
+      "family": "builtins",
+      "summary": "Timed scalar read -t on a redirected descriptor",
+      "status": "planned",
+      "rows": [
+        "read-t-fd4",
+        "read-t-empty-timeout",
+        "read-t-partial",
+        "read-t-resume",
+        "read-t-eof",
+        "read-t-fraction",
+        "read-t-zero-ready",
+        "read-t-zero-empty",
+        "read-t-regular"
+      ],
+      "evidence": []
+    },
+    {
       "id": "mapfile.basic",
       "family": "array",
       "summary": "mapfile and readarray as synonyms, default MAPFILE, clearing, no-subshell binding",
