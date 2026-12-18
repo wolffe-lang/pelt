@@ -4346,7 +4346,10 @@
       "fixtures": {},
       "effects": [],
       "stderr": "bytes",
-      "expectation": null,
+      "expectation": {
+        "path": "expected/ulimit-core-query.json",
+        "sha256": "e9d82683479e1d783a0edfc3e0deee6053fe00756d79ebbd20892eb83b63c677"
+      },
       "core_limit": "finite"
     },
     {
@@ -4362,7 +4365,10 @@
       "fixtures": {},
       "effects": [],
       "stderr": "bytes",
-      "expectation": null,
+      "expectation": {
+        "path": "expected/ulimit-core-both-zero.json",
+        "sha256": "acb053a0fa093da832c9698c9a14817b65cb69e36c072b4cf5de5098e31e417f"
+      },
       "core_limit": "finite"
     },
     {
@@ -4378,7 +4384,10 @@
       "fixtures": {},
       "effects": [],
       "stderr": "bytes",
-      "expectation": null,
+      "expectation": {
+        "path": "expected/ulimit-core-soft.json",
+        "sha256": "09db5b7a5a91c1dcb0fcb99f7333369d16123d3750e9cabcd481c6dc6cbb4366"
+      },
       "core_limit": "finite"
     },
     {
@@ -4394,7 +4403,10 @@
       "fixtures": {},
       "effects": [],
       "stderr": "bytes",
-      "expectation": null,
+      "expectation": {
+        "path": "expected/ulimit-core-hard.json",
+        "sha256": "d4c030c8dcefbd6947850aebc20cdd22cd3f5ecc99d4458208430fc08fc64df2"
+      },
       "core_limit": "finite"
     },
     {
@@ -4410,7 +4422,10 @@
       "fixtures": {},
       "effects": [],
       "stderr": "bytes",
-      "expectation": null,
+      "expectation": {
+        "path": "expected/ulimit-core-both-flags.json",
+        "sha256": "feb3118184b71c451586a5f0eddb70707ee989199fda3201595ac6db03a9cf1d"
+      },
       "core_limit": "finite"
     },
     {
@@ -4426,7 +4441,10 @@
       "fixtures": {},
       "effects": [],
       "stderr": "bytes",
-      "expectation": null,
+      "expectation": {
+        "path": "expected/ulimit-core-symbolic.json",
+        "sha256": "a9ba37a5deda75c1bd126fa123b557f16d9fa832468ce6f3afe9e3f83035c5e9"
+      },
       "core_limit": "finite"
     },
     {
@@ -4442,7 +4460,10 @@
       "fixtures": {},
       "effects": [],
       "stderr": "bytes",
-      "expectation": null,
+      "expectation": {
+        "path": "expected/ulimit-core-unlimited.json",
+        "sha256": "3c961c6b3551c35f0598d1698df895bbbc3ee97f412fc46dc3c9bdd02e0ac8d4"
+      },
       "core_limit": "unlimited-hard"
     },
     {
@@ -4458,7 +4479,10 @@
       "fixtures": {},
       "effects": [],
       "stderr": "presence",
-      "expectation": null,
+      "expectation": {
+        "path": "expected/ulimit-core-bad-value.json",
+        "sha256": "b31038a6e2aae2efb9ede9b9a17bc3eeae99dae51d7a79bfc523542e5ef9f594"
+      },
       "core_limit": "finite"
     },
     {
@@ -4474,7 +4498,10 @@
       "fixtures": {},
       "effects": [],
       "stderr": "presence",
-      "expectation": null,
+      "expectation": {
+        "path": "expected/ulimit-core-soft-high.json",
+        "sha256": "d9b96451a9c909271a2ddf40336978df231ad61c5cdb551457175c040780b6e0"
+      },
       "core_limit": "finite"
     },
     {
@@ -4490,7 +4517,10 @@
       "fixtures": {},
       "effects": [],
       "stderr": "presence",
-      "expectation": null,
+      "expectation": {
+        "path": "expected/ulimit-core-hard-raise.json",
+        "sha256": "84e2e0cd025b4320c3e8019468774d34f6a339c53b7ba859fcb9c97ed313c05c"
+      },
       "core_limit": "finite"
     },
     {
@@ -4511,7 +4541,10 @@
       },
       "effects": [],
       "stderr": "bytes",
-      "expectation": null,
+      "expectation": {
+        "path": "expected/ulimit-core-inherit.json",
+        "sha256": "618f206477460f13e79ac8fe0c19e5e33b6db57d8cb0cdd7151deca569a58379"
+      },
       "core_limit": "finite"
     },
     {
@@ -4527,7 +4560,10 @@
       "fixtures": {},
       "effects": [],
       "stderr": "presence",
-      "expectation": null,
+      "expectation": {
+        "path": "expected/ulimit-core-fail-guard.json",
+        "sha256": "077ef45fe58118bacd52ed5f080fdc4412ff110334b74f7fbdf15909b1964dca"
+      },
       "core_limit": "finite"
     }
   ]
