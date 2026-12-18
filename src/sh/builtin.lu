@@ -1395,7 +1395,6 @@ fn bi_read(mut sh: Sh, args: List[str]) -> int {
     var selected_fd = false
     var raw = false
     var delim = 10
-    var duration = -1
     var i = 0
     while i < args.len && ch(args[i], 0) == '-' && args[i].len > 1 {
         let a = args[i]
@@ -1414,7 +1413,7 @@ fn bi_read(mut sh: Sh, args: List[str]) -> int {
                 k += 1
                 continue
             }
-            if bash_core_1(sh.mode) && (c == 'a' || c == 'u' || c == 't') {
+            if bash_core_1(sh.mode) && (c == 'a' || c == 'u') {
                 var operand = a[k + 1..a.len]
                 if operand.len == 0 {
                     if i + 1 >= args.len {
@@ -1427,14 +1426,9 @@ fn bi_read(mut sh: Sh, args: List[str]) -> int {
                 if c == 'a' {
                     name = operand
                     indexed = true
-                } else if c == 'u' {
+                } else {
                     source = to_int(operand) else -1
                     selected_fd = true
-                } else {
-                    duration = read_timeout_ns(operand) else |_| {
-                        diag(mut sh, "read: invalid timeout")
-                        return 2
-                    }
                 }
                 break
             }
@@ -1457,10 +1451,6 @@ fn bi_read(mut sh: Sh, args: List[str]) -> int {
         i += if next then 2 else 1
     }
     if indexed {
-        if duration >= 0 {
-            diag(mut sh, "read: -t requires scalar targets")
-            return 2
-        }
         return read_indexed(mut sh, name, source, delim, raw)
     }
     if selected_fd {
@@ -1477,23 +1467,10 @@ fn bi_read(mut sh: Sh, args: List[str]) -> int {
     // and the variables are set from views of them (pelt#39: `read`
     // kept ~1,700 B a turn in the root)
     let fd = fd_get(sh, 0)
-    if duration >= 0 && fd < 0 {
-        diag(mut sh, "read: input is closed")
-        return 1
-    }
-    if duration == 0 { return timed_read_probe(mut sh, fd) }
     let (how, enc) = copy region rr {
-        if duration > 0 && !timed_read_is_file(fd) {
-            timed_read_split(sh, fd, delim, raw, args.len - i, duration)
-        } else {
-            read_split(sh, fd, delim, raw, args.len - i)
-        }
+        read_split(sh, fd, delim, raw, args.len - i)
     }
-    if how == READ_WAIT_FAILED {
-        diag(mut sh, "read: timed input unavailable")
-        return 1
-    }
-    if (how == 1 || how == R_EOF_EMPTY) && fd == 0 {
+    if how != 0 && fd == 0 {
         sh.eof0 = true
     }
     if how == R_EOF_EMPTY {
@@ -1509,7 +1486,6 @@ fn bi_read(mut sh: Sh, args: List[str]) -> int {
     if !assign_enc(mut sh, args, i, enc) {
         return 2
     }
-    if how == READ_TIMEOUT { return READ_TIMEOUT }
     if how != 0 then 1 else 0
 }
 
@@ -1628,10 +1604,6 @@ fn read_split(sh: Sh, fd: int, delim: int, raw: bool, n: int) -> (int, str) {
     if eof && s.len == 0 {
         return (R_EOF_EMPTY, "")
     }
-    (if eof then 1 else 0, encode_read_fields(sh, s, raw, n))
-}
-
-fn encode_read_fields(sh: Sh, s: str, raw: bool, n: int) -> str {
     // the line as a marked string: escaped bytes are literal, and a
     // backslash-newline (kept by the delimiter reader) is removed
     var m = buf()
@@ -1656,9 +1628,9 @@ fn encode_read_fields(sh: Sh, s: str, raw: bool, n: int) -> str {
         for field in split_marked(ifs(sh), text(m)) {
             enc_put(mut out, unmark(field))
         }
-        return text(out)
+        return (if eof then 1 else 0, text(out))
     }
-    split_fields(sh, n, text(m))
+    (if eof then 1 else 0, split_fields(sh, n, text(m)))
 }
 
 /// Set `args[from..]` from `enc` (`read_split`'s values), each a view of
