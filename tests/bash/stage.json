@@ -4332,6 +4332,203 @@
         "path": "expected/array-call-command.json",
         "sha256": "8ef1727ecadc18295e0433e7f62d842417e7e262a446661394c5c5c416ec2f08"
       }
+    },
+    {
+      "id": "ulimit-core-query",
+      "invocation": "script",
+      "role": "feature",
+      "feature": "builtin.ulimit-core",
+      "argv": [],
+      "source": {
+        "path": "cases/ulimit-core-query.sh",
+        "sha256": "29dafde7218ef6eb86d927f445268481af5cdada96299159feeb0c8cc09030ff"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "bytes",
+      "expectation": null,
+      "core_limit": "finite"
+    },
+    {
+      "id": "ulimit-core-both-zero",
+      "invocation": "script",
+      "role": "feature",
+      "feature": "builtin.ulimit-core",
+      "argv": [],
+      "source": {
+        "path": "cases/ulimit-core-both-zero.sh",
+        "sha256": "98d009754118ec59914125f3db5bb3e5d6018b6a91913821ab946a0ebb9b4150"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "bytes",
+      "expectation": null,
+      "core_limit": "finite"
+    },
+    {
+      "id": "ulimit-core-soft",
+      "invocation": "script",
+      "role": "feature",
+      "feature": "builtin.ulimit-core",
+      "argv": [],
+      "source": {
+        "path": "cases/ulimit-core-soft.sh",
+        "sha256": "6cf851952bb337cb10480456ddc6bb0324c70130511e5f78d9ee11adf7707fdf"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "bytes",
+      "expectation": null,
+      "core_limit": "finite"
+    },
+    {
+      "id": "ulimit-core-hard",
+      "invocation": "script",
+      "role": "feature",
+      "feature": "builtin.ulimit-core",
+      "argv": [],
+      "source": {
+        "path": "cases/ulimit-core-hard.sh",
+        "sha256": "55e8b38ba2702b0487980d13a4a8beb8d9cb466f5baab14d6d31ae2e8bbddedc"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "bytes",
+      "expectation": null,
+      "core_limit": "finite"
+    },
+    {
+      "id": "ulimit-core-both-flags",
+      "invocation": "script",
+      "role": "feature",
+      "feature": "builtin.ulimit-core",
+      "argv": [],
+      "source": {
+        "path": "cases/ulimit-core-both-flags.sh",
+        "sha256": "7e6c5b154345f35fa95631a4bf12c23f1ea462873dd55961a98c762d7066cee3"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "bytes",
+      "expectation": null,
+      "core_limit": "finite"
+    },
+    {
+      "id": "ulimit-core-symbolic",
+      "invocation": "script",
+      "role": "feature",
+      "feature": "builtin.ulimit-core",
+      "argv": [],
+      "source": {
+        "path": "cases/ulimit-core-symbolic.sh",
+        "sha256": "c95d1507e7a968f5ac19cc1132e61a3b9a87cc9887b72d67629665d965192691"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "bytes",
+      "expectation": null,
+      "core_limit": "finite"
+    },
+    {
+      "id": "ulimit-core-unlimited",
+      "invocation": "script",
+      "role": "feature",
+      "feature": "builtin.ulimit-core",
+      "argv": [],
+      "source": {
+        "path": "cases/ulimit-core-unlimited.sh",
+        "sha256": "a2336aaba4583d6d6184e55e27bde67908b21e156beffa9df0bd7d141524f30c"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "bytes",
+      "expectation": null,
+      "core_limit": "unlimited-hard"
+    },
+    {
+      "id": "ulimit-core-bad-value",
+      "invocation": "script",
+      "role": "feature",
+      "feature": "builtin.ulimit-core",
+      "argv": [],
+      "source": {
+        "path": "cases/ulimit-core-bad-value.sh",
+        "sha256": "6aeb67aa4227352ecf4a7b48acd6105d420f4d03b876ff280a8b75bd666c434f"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "presence",
+      "expectation": null,
+      "core_limit": "finite"
+    },
+    {
+      "id": "ulimit-core-soft-high",
+      "invocation": "script",
+      "role": "feature",
+      "feature": "builtin.ulimit-core",
+      "argv": [],
+      "source": {
+        "path": "cases/ulimit-core-soft-high.sh",
+        "sha256": "241141422e4d90cd4515859bcfcfdb8923ab2af9c6fe0ab645a9df79d0623db5"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "presence",
+      "expectation": null,
+      "core_limit": "finite"
+    },
+    {
+      "id": "ulimit-core-hard-raise",
+      "invocation": "script",
+      "role": "feature",
+      "feature": "builtin.ulimit-core",
+      "argv": [],
+      "source": {
+        "path": "cases/ulimit-core-hard-raise.sh",
+        "sha256": "aa9bd39e2897ca5b615684833474bd848c727b66d46fd98b2c88d75950f3328b"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "presence",
+      "expectation": null,
+      "core_limit": "finite"
+    },
+    {
+      "id": "ulimit-core-inherit",
+      "invocation": "script",
+      "role": "feature",
+      "feature": "builtin.ulimit-core",
+      "argv": [],
+      "source": {
+        "path": "cases/ulimit-core-inherit.sh",
+        "sha256": "00a89b5db1e5842debadf32d97d7b696df8573d37675dabf8e9e30701b4af370"
+      },
+      "fixtures": {
+        "core-limit-child.py": {
+          "path": "fixtures/core-limit-child.py",
+          "sha256": "8b63a950a40fceb83ce293403d90108c0ada68ecf3c9dfc5a9b2bd7dd130ac69"
+        }
+      },
+      "effects": [],
+      "stderr": "bytes",
+      "expectation": null,
+      "core_limit": "finite"
+    },
+    {
+      "id": "ulimit-core-fail-guard",
+      "invocation": "script",
+      "role": "feature",
+      "feature": "builtin.ulimit-core",
+      "argv": [],
+      "source": {
+        "path": "cases/ulimit-core-fail-guard.sh",
+        "sha256": "e5c3b70779a2ad57dc0593424d2a7725a0a78c0e353def3d8bf3ae87074d368b"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "presence",
+      "expectation": null,
+      "core_limit": "finite"
     }
   ]
 }
