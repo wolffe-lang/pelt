@@ -860,7 +860,10 @@
       "fixtures": {},
       "effects": [],
       "stderr": "bytes",
-      "expectation": null
+      "expectation": {
+        "path": "expected/pipeline-status-mixed.json",
+        "sha256": "42681cf32c75832255b76a294c8205814013ee87e514ea66df22a38f64b9afdc"
+      }
     },
     {
       "id": "pipeline-status-completion-order",
@@ -880,7 +883,10 @@
       },
       "effects": [],
       "stderr": "bytes",
-      "expectation": null
+      "expectation": {
+        "path": "expected/pipeline-status-completion-order.json",
+        "sha256": "bb09955faff582bd5008f585f6561a18e6f2a471049e49bb5a02396dc1327037"
+      }
     },
     {
       "id": "pipeline-status-first-save",
@@ -895,7 +901,10 @@
       "fixtures": {},
       "effects": [],
       "stderr": "bytes",
-      "expectation": null
+      "expectation": {
+        "path": "expected/pipeline-status-first-save.json",
+        "sha256": "37ca25da3da64749eab1037c38928c44fa687481a2add15c5aba302e9785c78f"
+      }
     },
     {
       "id": "pipeline-status-pipefail",
@@ -910,7 +919,10 @@
       "fixtures": {},
       "effects": [],
       "stderr": "bytes",
-      "expectation": null
+      "expectation": {
+        "path": "expected/pipeline-status-pipefail.json",
+        "sha256": "b571c6d70b05f769c70de5a8edf88fcd3d03282609bb73f4b30ea9cf8b8a4411"
+      }
     },
     {
       "id": "pipeline-status-negated",
@@ -925,7 +937,10 @@
       "fixtures": {},
       "effects": [],
       "stderr": "bytes",
-      "expectation": null
+      "expectation": {
+        "path": "expected/pipeline-status-negated.json",
+        "sha256": "3c3aa89d0e77a634d76dd9ca7dc4f6978434c2528ee15a328dfb3eb5b9108dce"
+      }
     },
     {
       "id": "pipeline-status-single",
@@ -940,7 +955,10 @@
       "fixtures": {},
       "effects": [],
       "stderr": "bytes",
-      "expectation": null
+      "expectation": {
+        "path": "expected/pipeline-status-single.json",
+        "sha256": "9ac4cef701dac024f87f1a7d8881b34b9fe3d2f8243b77f06f029166484d615f"
+      }
     },
     {
       "id": "pipeline-status-compound",
@@ -955,7 +973,10 @@
       "fixtures": {},
       "effects": [],
       "stderr": "bytes",
-      "expectation": null
+      "expectation": {
+        "path": "expected/pipeline-status-compound.json",
+        "sha256": "f72c64a7920eac7803587064bab8675ba4111e14cdefd67628e02e40dd11e39b"
+      }
     },
     {
       "id": "pipeline-status-subshell",
@@ -970,7 +991,10 @@
       "fixtures": {},
       "effects": [],
       "stderr": "bytes",
-      "expectation": null
+      "expectation": {
+        "path": "expected/pipeline-status-subshell.json",
+        "sha256": "ab355f93460467601b6d2d787c92a9a2f70aef8427d649816bce2c0cd99d2623"
+      }
     },
     {
       "id": "pipeline-status-async",
@@ -990,7 +1014,10 @@
       },
       "effects": [],
       "stderr": "bytes",
-      "expectation": null
+      "expectation": {
+        "path": "expected/pipeline-status-async.json",
+        "sha256": "5fc0d2accc3351267bc3385b168b806bb6ac1f182b6d1490eb20ed07bd5e856a"
+      }
     },
     {
       "id": "pipeline-status-overwrite",
@@ -1005,7 +1032,10 @@
       "fixtures": {},
       "effects": [],
       "stderr": "bytes",
-      "expectation": null
+      "expectation": {
+        "path": "expected/pipeline-status-overwrite.json",
+        "sha256": "a29890604b7f6e35f56bcbed8e91a1595c1c7de96bfbcbd74623950737ccd113"
+      }
     },
     {
       "id": "conditional-basic",
