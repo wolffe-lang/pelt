@@ -70,185 +70,144 @@
       "id": "local.scalar-scope",
       "family": "local",
       "summary": "Scalar local NAME=VALUE with dynamic scope and restore on return",
-      "status": "implemented",
+      "status": "planned",
       "rows": [
         "local-value",
         "local-dynamic",
         "local-restore"
       ],
-      "evidence": [
-        "local-value",
-        "local-dynamic",
-        "local-restore"
-      ]
+      "evidence": []
     },
     {
       "id": "local.bare-default",
       "family": "local",
       "summary": "Bare local NAME as default bash records it, in the selected surface only",
-      "status": "implemented",
+      "status": "planned",
       "rows": [
         "local-bare",
         "local-nounset-readonly",
         "local-posix-kept"
       ],
-      "evidence": [
-        "local-bare",
-        "local-nounset-readonly",
-        "local-posix-kept"
-      ]
+      "evidence": []
     },
     {
       "id": "source.scalar",
       "family": "builtins",
       "summary": "Execute a file in the current shell, including its arguments, search and return status",
-      "status": "implemented",
+      "status": "planned",
       "rows": [
         "source-pathname-args",
         "source-path-and-cwd",
         "source-missing"
       ],
-      "evidence": [
-        "source-pathname-args",
-        "source-path-and-cwd",
-        "source-missing"
-      ]
+      "evidence": []
     },
     {
       "id": "assign.scalar-append",
       "family": "assignment",
       "summary": "Append text to a scalar assignment, preserving assignment-word expansion and scope",
-      "status": "implemented",
+      "status": "planned",
       "rows": [
         "append-scalar-values",
         "append-scalar-order-prefix"
       ],
-      "evidence": [
-        "append-scalar-values",
-        "append-scalar-order-prefix"
-      ]
+      "evidence": []
     },
     {
       "id": "special.seconds",
       "family": "special-parameters",
       "summary": "Read the elapsed seconds counter, reset it by assignment and remove its special meaning by unsetting it",
-      "status": "implemented",
+      "status": "planned",
       "rows": [
         "seconds-elapsed-reset",
         "seconds-unset"
       ],
-      "evidence": [
-        "seconds-elapsed-reset",
-        "seconds-unset"
-      ]
+      "evidence": []
     },
     {
       "id": "special.random",
       "family": "special-parameters",
       "summary": "Read a bounded random sample and restart a sequence by assignment",
-      "status": "implemented",
+      "status": "planned",
       "rows": [
         "random-range-repeat",
         "random-unset"
       ],
-      "evidence": [
-        "random-range-repeat",
-        "random-unset"
-      ]
+      "evidence": []
     },
     {
       "id": "expand.scalar-substring",
       "family": "expansion",
       "summary": "Extract scalar and positional substrings, including arithmetic and negative offsets",
-      "status": "implemented",
+      "status": "planned",
       "rows": [
         "substring-scalar",
         "substring-positional",
         "substring-length-error"
       ],
-      "evidence": [
-        "substring-scalar",
-        "substring-positional",
-        "substring-length-error"
-      ]
+      "evidence": []
     },
     {
       "id": "builtin.echo",
       "family": "builtins",
       "summary": "Print backslashes literally by default and honor Bash's echo escape and newline options",
-      "status": "implemented",
+      "status": "planned",
       "rows": [
         "echo-literal-backslashes",
         "echo-escape-switches"
       ],
-      "evidence": [
-        "echo-literal-backslashes",
-        "echo-escape-switches"
-      ]
+      "evidence": []
     },
     {
       "id": "redir.here-string",
       "family": "redirection",
       "summary": "Here strings supply one unsplit expansion followed by a newline on the selected descriptor",
-      "status": "implemented",
+      "status": "planned",
       "rows": [
         "herestring-bytes",
         "herestring-redirections"
       ],
-      "evidence": [
-        "herestring-bytes",
-        "herestring-redirections"
-      ]
+      "evidence": []
     },
     {
       "id": "expand.scalar-replacement",
       "family": "expansion",
       "summary": "Replace matched text in a scalar, including first, global, anchored and quoted replacement forms",
-      "status": "implemented",
+      "status": "planned",
       "rows": [
         "replace-scalar-patterns",
         "replace-scalar-ampersand",
         "replace-scalar-pattern-quoting"
       ],
-      "evidence": [
-        "replace-scalar-patterns",
-        "replace-scalar-ampersand",
-        "replace-scalar-pattern-quoting"
-      ]
+      "evidence": []
     },
     {
       "id": "expand.scalar-indirection",
       "family": "expansion",
       "summary": "Use the value of a scalar as the name of a scalar or positional parameter",
-      "status": "implemented",
+      "status": "planned",
       "rows": [
         "indirect-scalar",
         "indirect-invalid"
       ],
-      "evidence": [
-        "indirect-scalar",
-        "indirect-invalid"
-      ]
+      "evidence": []
     },
     {
       "id": "printf.shell-quote",
       "family": "builtins",
       "summary": "Bash printf percent-q quotes a scalar so that it can be read back as one shell word",
-      "status": "implemented",
+      "status": "planned",
       "rows": [
         "printf-q-shell-words",
         "printf-q-control-bytes"
       ],
-      "evidence": [
-        "printf-q-shell-words",
-        "printf-q-control-bytes"
-      ]
+      "evidence": []
     },
     {
       "id": "expand.brace-list",
       "family": "expansion",
       "summary": "Expand comma-list braces in ordinary words, including nested lists, while preserving quoted or escaped braces",
-      "status": "implemented",
+      "status": "planned",
       "rows": [
         "braces-list-order",
         "braces-list-quoting",
@@ -256,107 +215,81 @@
         "brace-node-states",
         "brace-alias-i-pipe"
       ],
-      "evidence": [
-        "braces-list-order",
-        "braces-list-quoting",
-        "braces-expansion-order",
-        "brace-node-states",
-        "brace-alias-i-pipe"
-      ]
+      "evidence": []
     },
     {
       "id": "arith.command",
       "family": "arithmetic",
       "summary": "Bash arithmetic commands evaluate a scalar expression and return a truth status",
-      "status": "implemented",
+      "status": "planned",
       "rows": [
         "arith-command-status",
         "arith-command-expansion"
       ],
-      "evidence": [
-        "arith-command-status",
-        "arith-command-expansion"
-      ]
+      "evidence": []
     },
     {
       "id": "arith.for",
       "family": "arithmetic",
       "summary": "Bash C-style arithmetic for loops use scalar init, condition and step expressions",
-      "status": "implemented",
+      "status": "planned",
       "rows": [
         "arith-for-sequence",
         "arith-for-empty-clauses"
       ],
-      "evidence": [
-        "arith-for-sequence",
-        "arith-for-empty-clauses"
-      ]
+      "evidence": []
     },
     {
       "id": "arith.operators",
       "family": "arithmetic",
       "summary": "Bash scalar arithmetic supports increment, decrement, power and comma operators",
-      "status": "implemented",
+      "status": "planned",
       "rows": [
         "arith-operators-incdec",
         "arith-operators-power",
         "arith-operators-comma"
       ],
-      "evidence": [
-        "arith-operators-incdec",
-        "arith-operators-power",
-        "arith-operators-comma"
-      ]
+      "evidence": []
     },
     {
       "id": "arith.bases",
       "family": "arithmetic",
       "summary": "Bash base-qualified integer tokens use digits appropriate to bases 2 through 64",
-      "status": "implemented",
+      "status": "planned",
       "rows": [
         "arith-bases-values",
         "arith-bases-invalid"
       ],
-      "evidence": [
-        "arith-bases-values",
-        "arith-bases-invalid"
-      ]
+      "evidence": []
     },
     {
       "id": "conditional.scalar-arithmetic",
       "family": "conditional",
       "summary": "Basic Bash conditional numeric comparisons evaluate scalar arithmetic operands",
-      "status": "implemented",
+      "status": "planned",
       "rows": [
         "conditional-scalar-arith"
       ],
-      "evidence": [
-        "conditional-scalar-arith"
-      ]
+      "evidence": []
     },
     {
       "id": "array.indexed",
       "family": "array",
       "summary": "Sparse indexed arrays: element and compound assignment, holes, scalar promotion, element zero",
-      "status": "implemented",
+      "status": "planned",
       "rows": [
         "array-list-basic",
         "array-list-order",
         "array-list-sideeffects",
         "array-list-words"
       ],
-      "evidence": [
-        "array-list-basic",
-        "array-list-order",
-        "array-list-sideeffects",
-        "array-list-words"
-      ]
+      "evidence": []
     },
     {
       "id": "array.element",
       "family": "array",
       "summary": "Assign and read sparse indexed elements, using element zero as the scalar value",
-      "status": "implemented",
+      "status": "planned",
       "rows": [
         "array-kind-indexed",
         "array-element-set",
@@ -378,33 +311,13 @@
         "array-call-alias",
         "array-call-command"
       ],
-      "evidence": [
-        "array-kind-indexed",
-        "array-element-set",
-        "array-sparse",
-        "assign-node-states",
-        "array-view-twice",
-        "array-view-write",
-        "array-view-local",
-        "array-view-once-2",
-        "array-seed-unset",
-        "array-seed-nounset",
-        "array-view-once",
-        "array-builtin-output",
-        "array-builtin-shift",
-        "array-builtin-flow",
-        "array-builtin-lookup",
-        "array-builtin-redir",
-        "array-call-late",
-        "array-call-alias",
-        "array-call-command"
-      ]
+      "evidence": []
     },
     {
       "id": "array.index-expression",
       "family": "array",
       "summary": "Use the shell arithmetic evaluator in indexed subscripts, including negative offsets and side effects",
-      "status": "implemented",
+      "status": "planned",
       "rows": [
         "array-index-arith",
         "array-index-sideeffects",
@@ -430,125 +343,81 @@
         "scope-restore",
         "scope-errexit-condition"
       ],
-      "evidence": [
-        "array-index-arith",
-        "array-index-sideeffects",
-        "array-index-radix",
-        "array-index-negative",
-        "array-index-errors",
-        "array-index-bounds",
-        "array-index-malformed",
-        "array-view-index",
-        "array-seed-effects",
-        "scope-semicolon",
-        "scope-brace",
-        "scope-if",
-        "scope-for",
-        "scope-function",
-        "scope-eval",
-        "scope-source",
-        "scope-cmdsub",
-        "scope-subshell",
-        "scope-exit-trap",
-        "scope-errexit",
-        "scope-negative-slice",
-        "scope-restore",
-        "scope-errexit-condition"
-      ]
+      "evidence": []
     },
     {
       "id": "array.indexed-append",
       "family": "array",
       "summary": "Append to indexed lists, individual elements and element zero",
-      "status": "implemented",
+      "status": "planned",
       "rows": [
         "array-element-append",
         "array-list-append"
       ],
-      "evidence": [
-        "array-element-append",
-        "array-list-append"
-      ]
+      "evidence": []
     },
     {
       "id": "array.indexed-keys",
       "family": "array",
       "summary": "Enumerate indexed keys in numeric order",
-      "status": "implemented",
+      "status": "planned",
       "rows": [
         "array-keys"
       ],
-      "evidence": [
-        "array-keys"
-      ]
+      "evidence": []
     },
     {
       "id": "array.index-operators",
       "family": "array",
       "summary": "Evaluate scalar updates, comma, exponentiation and base-qualified integers in indexed subscripts",
-      "status": "implemented",
+      "status": "planned",
       "rows": [
         "array-index-updates",
         "array-index-comma",
         "array-index-power",
         "array-index-bases"
       ],
-      "evidence": [
-        "array-index-updates",
-        "array-index-comma",
-        "array-index-power",
-        "array-index-bases"
-      ]
+      "evidence": []
     },
     {
       "id": "conditional.indexed-elements",
       "family": "conditional",
       "summary": "Expand indexed elements in conditional operands and skip unevaluated subscripts",
-      "status": "implemented",
+      "status": "planned",
       "rows": [
         "array-conditional-elements"
       ],
-      "evidence": [
-        "array-conditional-elements"
-      ]
+      "evidence": []
     },
     {
       "id": "array.indexed-slice",
       "family": "array",
       "summary": "Slice sparse indexed values by key and count or take a substring of one element",
-      "status": "implemented",
+      "status": "planned",
       "rows": [
         "array-sparse-slice",
         "array-element-slice",
         "array-slice-error",
         "array-view-sparse"
       ],
-      "evidence": [
-        "array-sparse-slice",
-        "array-element-slice",
-        "array-slice-error",
-        "array-view-sparse"
-      ]
+      "evidence": []
     },
     {
       "id": "array.indexed-unset",
       "family": "array",
       "summary": "Remove an indexed element, clear its siblings or unset the binding",
-      "status": "implemented",
+      "status": "planned",
       "rows": [
         "array-unset",
         "array-unset-negative"
       ],
-      "evidence": [
-        "array-unset",
-        "array-unset-negative"
-      ]
+      "evidence": []
     },
     {
       "id": "array.indexed-nounset",
       "family": "array",
       "summary": "Distinguish missing from empty indexed elements under nounset and guard expansions",
-      "status": "implemented",
+      "status": "planned",
       "rows": [
         "array-nounset",
         "array-nounset-empty",
@@ -564,55 +433,35 @@
         "nounset-whole-unbound",
         "array-list-nounset"
       ],
-      "evidence": [
-        "array-nounset",
-        "array-nounset-empty",
-        "array-nounset-length",
-        "array-guard",
-        "array-view-unset",
-        "scope-count-nounset",
-        "nounset-element0-unbound",
-        "nounset-element1-unbound",
-        "nounset-scalar-unbound",
-        "nounset-length-unbound",
-        "nounset-length-element-unbound",
-        "nounset-whole-unbound",
-        "array-list-nounset"
-      ]
+      "evidence": []
     },
     {
       "id": "array.indexed-readonly",
       "family": "array",
       "summary": "Protect all members of indexed arrays with readonly -a or declare -ar",
-      "status": "implemented",
+      "status": "planned",
       "rows": [
         "array-readonly",
         "array-readonly-unset"
       ],
-      "evidence": [
-        "array-readonly",
-        "array-readonly-unset"
-      ]
+      "evidence": []
     },
     {
       "id": "array.indexed-export",
       "family": "array",
       "summary": "Keep the export attribute on the binding without handing an indexed array to programs",
-      "status": "implemented",
+      "status": "planned",
       "rows": [
         "array-export",
         "array-list-attributes"
       ],
-      "evidence": [
-        "array-export",
-        "array-list-attributes"
-      ]
+      "evidence": []
     },
     {
       "id": "array.indexed-list-guards",
       "family": "array",
       "summary": "Use alternate and default words for indexed @ and * lists",
-      "status": "implemented",
+      "status": "planned",
       "rows": [
         "array-whole-guard",
         "array-guard-at-words",
@@ -627,26 +476,13 @@
         "array-guard-lifecycle",
         "array-guard-version"
       ],
-      "evidence": [
-        "array-whole-guard",
-        "array-guard-at-words",
-        "array-guard-star-words",
-        "array-guard-at-default",
-        "array-guard-star-default",
-        "array-guard-at-alternate",
-        "array-guard-star-alternate",
-        "array-guard-splitting",
-        "array-guard-embedded",
-        "array-guard-lazy",
-        "array-guard-lifecycle",
-        "array-guard-version"
-      ]
+      "evidence": []
     },
     {
       "id": "array.implicit-declaration",
       "family": "array",
       "summary": "Infer indexed bindings from local and declare compound assignments without -a",
-      "status": "implemented",
+      "status": "planned",
       "rows": [
         "array-local-infer",
         "array-local-mixed",
@@ -658,17 +494,7 @@
         "array-infer-errors",
         "array-list-fields"
       ],
-      "evidence": [
-        "array-local-infer",
-        "array-local-mixed",
-        "array-local-infer-outer",
-        "array-declare-infer-global",
-        "array-declare-infer-function",
-        "array-infer-words",
-        "array-infer-restore",
-        "array-infer-errors",
-        "array-list-fields"
-      ]
+      "evidence": []
     },
     {
       "id": "array.associative",
@@ -719,17 +545,13 @@
       "id": "array.values",
       "family": "array",
       "summary": "Value expansions ${a[k]}, ${a[@]}, ${a[*]} with quoted field rules",
-      "status": "implemented",
+      "status": "planned",
       "rows": [
         "array-fields",
         "array-star",
         "array-unquoted"
       ],
-      "evidence": [
-        "array-fields",
-        "array-star",
-        "array-unquoted"
-      ]
+      "evidence": []
     },
     {
       "id": "array.keys",
@@ -746,13 +568,11 @@
       "id": "array.length",
       "family": "array",
       "summary": "${#a[@]}, ${#a[*]}, ${#a[k]}",
-      "status": "implemented",
+      "status": "planned",
       "rows": [
         "array-length"
       ],
-      "evidence": [
-        "array-length"
-      ]
+      "evidence": []
     },
     {
       "id": "array.guards",
@@ -798,7 +618,7 @@
       "id": "array.declare-a",
       "family": "array",
       "summary": "declare -a and local -a",
-      "status": "implemented",
+      "status": "planned",
       "rows": [
         "array-declare",
         "array-local-declare",
@@ -807,14 +627,7 @@
         "array-list-nested",
         "array-list-writes"
       ],
-      "evidence": [
-        "array-declare",
-        "array-local-declare",
-        "array-context",
-        "array-declare-errors",
-        "array-list-nested",
-        "array-list-writes"
-      ]
+      "evidence": []
     },
     {
       "id": "array.declare-A",
@@ -831,15 +644,12 @@
       "id": "array.declare-p",
       "family": "array",
       "summary": "declare -p array display and reusable output",
-      "status": "implemented",
+      "status": "planned",
       "rows": [
         "array-declare-p",
         "array-declare-reuse"
       ],
-      "evidence": [
-        "array-declare-p",
-        "array-declare-reuse"
-      ]
+      "evidence": []
     },
     {
       "id": "array.readonly",
@@ -865,19 +675,14 @@
       "id": "read.array",
       "family": "array",
       "summary": "read -a, including -r, -d and -u FD with -a",
-      "status": "implemented",
+      "status": "planned",
       "rows": [
         "array-read",
         "array-read-fd",
         "array-read-eof",
         "array-read-errors"
       ],
-      "evidence": [
-        "array-read",
-        "array-read-fd",
-        "array-read-eof",
-        "array-read-errors"
-      ]
+      "evidence": []
     },
     {
       "id": "read.scalar-timeout",
@@ -901,17 +706,13 @@
       "id": "mapfile.basic",
       "family": "array",
       "summary": "mapfile and readarray as synonyms, default MAPFILE, clearing, no-subshell binding",
-      "status": "implemented",
+      "status": "planned",
       "rows": [
         "array-mapfile",
         "mapfile-default",
         "mapfile-errors"
       ],
-      "evidence": [
-        "array-mapfile",
-        "mapfile-default",
-        "mapfile-errors"
-      ]
+      "evidence": []
     },
     {
       "id": "mapfile.opt-d",
@@ -957,13 +758,11 @@
       "id": "mapfile.opt-t",
       "family": "array",
       "summary": "mapfile -t delimiter removal",
-      "status": "implemented",
+      "status": "planned",
       "rows": [
         "array-readarray"
       ],
-      "evidence": [
-        "array-readarray"
-      ]
+      "evidence": []
     },
     {
       "id": "mapfile.opt-u",
@@ -1059,7 +858,7 @@
       "id": "special.bash-rematch",
       "family": "array",
       "summary": "BASH_REMATCH, filled by =~",
-      "status": "implemented",
+      "status": "planned",
       "rows": [
         "conditional-rematch",
         "conditional-rematch-optional",
@@ -1068,62 +867,47 @@
         "conditional-rematch-ambiguous",
         "conditional-rematch-many"
       ],
-      "evidence": [
-        "conditional-rematch",
-        "conditional-rematch-optional",
-        "conditional-rematch-replace",
-        "conditional-rematch-scope",
-        "conditional-rematch-ambiguous",
-        "conditional-rematch-many"
-      ]
+      "evidence": []
     },
     {
       "id": "conditional.basic",
       "family": "conditional",
       "summary": "[[ ]] compound command, test primaries and file tests",
-      "status": "implemented",
+      "status": "planned",
       "rows": [
         "conditional-basic"
       ],
-      "evidence": [
-        "conditional-basic"
-      ]
+      "evidence": []
     },
     {
       "id": "conditional.nosplit",
       "family": "conditional",
       "summary": "No word splitting and no pathname expansion inside [[ ]]",
-      "status": "implemented",
+      "status": "planned",
       "rows": [
         "conditional-nosplit"
       ],
-      "evidence": [
-        "conditional-nosplit"
-      ]
+      "evidence": []
     },
     {
       "id": "conditional.pattern",
       "family": "conditional",
       "summary": "==, = and != as patterns, quoted parts literal, and standalone @(...) alternatives on the right",
-      "status": "implemented",
+      "status": "planned",
       "rows": [
         "conditional-pattern"
       ],
-      "evidence": [
-        "conditional-pattern"
-      ]
+      "evidence": []
     },
     {
       "id": "conditional.boolean",
       "family": "conditional",
       "summary": "&&, ||, !, grouping, short circuit and precedence",
-      "status": "implemented",
+      "status": "planned",
       "rows": [
         "conditional-boolean"
       ],
-      "evidence": [
-        "conditional-boolean"
-      ]
+      "evidence": []
     },
     {
       "id": "conditional.arithmetic-operands",
@@ -1139,7 +923,7 @@
       "id": "conditional.regex",
       "family": "conditional",
       "summary": "=~ as ERE search, status 2 for an invalid expression, quoted parts literal",
-      "status": "implemented",
+      "status": "planned",
       "rows": [
         "conditional-regex",
         "conditional-regex-anchors",
@@ -1157,95 +941,63 @@
         "conditional-regex-numeric-guard",
         "conditional-regex-bounded"
       ],
-      "evidence": [
-        "conditional-regex",
-        "conditional-regex-anchors",
-        "conditional-regex-group-alt",
-        "conditional-regex-brackets",
-        "conditional-regex-interval",
-        "conditional-regex-quote-variable",
-        "conditional-regex-quote-mixed",
-        "conditional-regex-escape",
-        "conditional-regex-empty",
-        "conditional-regex-newline",
-        "conditional-regex-status",
-        "conditional-regex-invalid-logic",
-        "conditional-regex-skip",
-        "conditional-regex-numeric-guard",
-        "conditional-regex-bounded"
-      ]
+      "evidence": []
     },
     {
       "id": "procsub.input",
       "family": "procsub",
       "summary": "<(list)",
-      "status": "implemented",
+      "status": "planned",
       "rows": [
         "procsub-input",
         "procsub-input-multiple",
         "procsub-input-volume",
         "procsub-lifetime"
       ],
-      "evidence": [
-        "procsub-input",
-        "procsub-input-multiple",
-        "procsub-input-volume",
-        "procsub-lifetime"
-      ]
+      "evidence": []
     },
     {
       "id": "procsub.output",
       "family": "procsub",
       "summary": ">(list)",
-      "status": "implemented",
+      "status": "planned",
       "rows": [
         "procsub-output"
       ],
-      "evidence": [
-        "procsub-output"
-      ]
+      "evidence": []
     },
     {
       "id": "procsub.redirect",
       "family": "procsub",
       "summary": "< <(list) and the other redirect forms of the two",
-      "status": "implemented",
+      "status": "planned",
       "rows": [
         "procsub-redir",
         "procsub-output-redir"
       ],
-      "evidence": [
-        "procsub-redir",
-        "procsub-output-redir"
-      ]
+      "evidence": []
     },
     {
       "id": "procsub.status",
       "family": "procsub",
       "summary": "Async process substitution identity, explicit wait, and early exit",
-      "status": "implemented",
+      "status": "planned",
       "rows": [
         "procsub-status",
         "procsub-unused",
         "procsub-sigpipe"
       ],
-      "evidence": [
-        "procsub-status",
-        "procsub-unused",
-        "procsub-sigpipe"
-      ]
+      "evidence": []
     },
     {
       "id": "procsub.mapfile",
       "family": "procsub",
       "summary": "Feed redirected process substitution into indexed mapfile, preserving empty lines",
-      "status": "implemented",
+      "status": "planned",
       "rows": [
         "procsub-mapfile"
       ],
-      "evidence": [
-        "procsub-mapfile"
-      ]
+      "evidence": []
     }
   ],
   "later_surfaces": [
