@@ -95,7 +95,7 @@ The manifest holds exactly these entries, once each. A change that adds, removes
 | `mapfile.opt-C` | mapfile -C callback | planned |
 | `mapfile.opt-c` | mapfile -c quantum | planned |
 | `special.pipestatus` | PIPESTATUS | planned |
-| `special.bash-source` | BASH_SOURCE | planned |
+| `special.bash-source` | BASH_SOURCE | implemented |
 | `special.funcname` | FUNCNAME | planned |
 | `special.bash-rematch` | BASH_REMATCH, filled by =~ | implemented |
 | `conditional.basic` | [[ ]] compound command, test primaries and file tests | implemented |

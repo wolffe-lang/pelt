@@ -991,7 +991,7 @@
       "id": "special.bash-source",
       "family": "array",
       "summary": "BASH_SOURCE",
-      "status": "planned",
+      "status": "implemented",
       "rows": [
         "source-stack-command",
         "source-stack-stream",
@@ -1024,7 +1024,38 @@
         "source-stack-nounset-past-end",
         "source-stack-nounset-past-end-lib"
       ],
-      "evidence": []
+      "evidence": [
+        "source-stack-command",
+        "source-stack-stream",
+        "source-stack-i-pipe",
+        "source-stack-script",
+        "source-stack-eval",
+        "source-stack-cmdsub",
+        "source-stack-pax-root",
+        "source-stack-library-function",
+        "source-stack-library-subshell",
+        "source-stack-nested",
+        "source-stack-path",
+        "source-stack-cwd",
+        "source-stack-after-return",
+        "source-stack-assign-scalar",
+        "source-stack-assign-element",
+        "source-stack-assign-append",
+        "source-stack-assign-declare",
+        "source-stack-assign-local",
+        "source-stack-unset",
+        "source-stack-unset-element",
+        "source-stack-readonly",
+        "source-stack-declare-p",
+        "source-stack-location-lib-top",
+        "source-stack-location-lib-function",
+        "source-stack-location-nested",
+        "source-stack-location-pax",
+        "source-stack-location-syntax",
+        "source-stack-location-after-return",
+        "source-stack-nounset-past-end",
+        "source-stack-nounset-past-end-lib"
+      ]
     },
     {
       "id": "special.funcname",
