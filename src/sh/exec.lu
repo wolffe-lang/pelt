@@ -206,10 +206,6 @@ fn run_node(mut sh: Sh, n: int, k: int) -> int {
 /// What follows a node of kind `k` that answered `st`: `$?`, and a
 /// trap's action for a signal that came during a command.
 fn node_end(mut sh: Sh, k: int, st: int) -> int {
-    if bash_core_1(sh.mode) &&
-        (k == K_SIMPLE || k == K_SUBSHELL || k == K_CONDITIONAL || k == K_ARITH) {
-        pipe_status_one(mut sh, st)
-    }
     if sh.flow == F_NONE || sh.flow == F_EXIT {
         if sh.flow == F_EXIT {
             return sh.status
@@ -4171,7 +4167,6 @@ fn run_pipeline_in(mut sh: Sh, n: int) -> int {
     // with `set -o pipefail` (XCU 2.9.2) the status is the rightmost
     // stage's that failed, or 0; the option is read as the pipeline
     // ends, which no stage of it can have changed (each is a subshell)
-    let keep_status = bash_core_1(sh.mode) && !sh.shadow
     var failed = 0
     var k = kbase
     while k + 1 < sh.istk.len {
@@ -4179,7 +4174,6 @@ fn run_pipeline_in(mut sh: Sh, n: int) -> int {
         var s = sh.istk[k + 1]
         if h >= 0 {
             s = if job >= 0 then proc_status(sh, job, h) else reap(mut sh, h)
-            if keep_status { sh.istk[k + 1] = s }
         }
         if s != 0 {
             failed = s
@@ -4189,7 +4183,6 @@ fn run_pipeline_in(mut sh: Sh, n: int) -> int {
     if job >= 0 {
         jb_free(mut sh, job)
     }
-    if keep_status { pipe_status_many(mut sh, kbase, st) }
     cut_istk(mut sh, kbase)
     read_pending_caps(mut sh)
     if sh.opt_pipefail && st == 0 {
