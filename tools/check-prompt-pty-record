@@ -1,0 +1,62 @@
+#!/usr/bin/env python3
+"""Refuse a prompt PTY recording without the exact six complete witnesses."""
+import json
+from pathlib import Path
+import sys
+
+TOOLS = Path(__file__).resolve().parent
+sys.path.insert(0, str(TOOLS))
+from lib_bash_oracle import Refused, sha256, verify_identity
+from lib_bash_prompt_pty import load_cases
+
+DATA = TOOLS.parent / "tests/bash"
+
+
+def require(want, got, context):
+    if want != got:
+        raise Refused(f"{context}: expected {want!r}, got {got!r}")
+
+
+def main(path):
+    report = json.loads(path.read_text())
+    lock = json.loads((DATA / "ORACLE").read_text())["identity"]
+    verify_identity(lock, report["identity"])
+    require({"posix": False}, report["options"], "default mode probe")
+    needed = ("bash-oracle", "bash-oracle-inner", "lib_bash_oracle.py", "lib_bash_accounting.py",
+              "lib_reap.py", "lib_bash_prompt_pty.py")
+    require({name: sha256(TOOLS / name) for name in needed}, report["runner_sha256"], "runner hashes")
+    path = DATA / "prompt-command/cases.json"
+    require(sha256(path), report["prompt_pty_cases_sha256"], "case hash")
+    cases = load_cases(path)
+    rows = report["prompt_pty_recorded"]
+    require({case["id"] for case in cases}, set(rows), "executed PTY row set")
+    mode = report["prompt_pty_mode"]
+    require(0, mode["status"], "interactive mode probe exit")
+    require(b"MODE:interactive\n", bytes.fromhex(mode["stdout_hex"]), "interactive default-mode witness")
+    print("PROMPT_PTY_MODE interactive default POSIX off")
+    for case in cases:
+        cid = case["id"]
+        got = rows[cid]
+        want = ["primary", *[step["prompt"] for step in case["steps"]]]
+        require(want, [frame["prompt"] for frame in got["frames"]], f"{cid} prompt order")
+        require(0, got["status"], f"{cid} shell status")
+        total = bytes.fromhex(got["stdout_hex"])
+        raw_tty = bytes.fromhex(got["tty_hex"])
+        if not raw_tty or not any(line.startswith(b"HOOK:") for line in total.splitlines()):
+            raise Refused(f"{cid}: missing terminal or hook evidence")
+        previous = b""
+        for frame in got["frames"]:
+            current = bytes.fromhex(frame["stdout_through_prompt_hex"])
+            if not current.startswith(previous) or not total.startswith(current):
+                raise Refused(f"{cid}: stdout observations do not form cumulative prefixes")
+            previous = current
+        require(total, previous, f"{cid} stdout after final prompt")
+        print(f"RECORDED_PROMPT_COMMAND {cid} prompts={len(want)}")
+    print("RECORDED_PROMPT_COMMAND exact rows=6")
+
+
+if __name__ == "__main__":
+    try:
+        main(Path(sys.argv[1]))
+    except (IndexError, KeyError, OSError, TypeError, ValueError) as error:
+        raise SystemExit(f"prompt PTY record: REFUSED: {error}") from error

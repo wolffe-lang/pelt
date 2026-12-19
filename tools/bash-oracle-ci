@@ -6,10 +6,18 @@ root=$(CDPATH= cd -- "$(dirname "$0")/.." && pwd)
 engine=${ORACLE_ENGINE:-podman}
 archive_name=bash-5.3.20-1-x86_64.pkg.tar.zst
 record=
+record_action=record
 case $# in
   0) ;;
-  2) [ "$1" = --record ] || exit 2; record=$2; mkdir -p "$record" ;;
-  *) echo 'usage: tools/bash-oracle-ci [--record DIRECTORY]' >&2; exit 2 ;;
+  2)
+    case "$1" in
+      --record) ;;
+      --record-prompt-pty) record_action=record-prompt-pty ;;
+      *) exit 2 ;;
+    esac
+    record=$2
+    mkdir -p "$record" ;;
+  *) echo 'usage: tools/bash-oracle-ci [--record DIRECTORY | --record-prompt-pty DIRECTORY]' >&2; exit 2 ;;
 esac
 if ! command -v "$engine" >/dev/null 2>&1; then
     echo "bash-oracle-ci: REFUSED: missing container engine: $engine" >&2
@@ -60,7 +68,7 @@ if [ -n "$record" ]; then
     [ "$status" -eq 0 ] || exit "$status"
     printf 'START bash-oracle-record\n'
     status=0
-    python3 -I -B "$root/tools/bash-oracle" record --image "$id" --package "$package" \
+    python3 -I -B "$root/tools/bash-oracle" "$record_action" --image "$id" --package "$package" \
         >"$record/record.json" || status=$?
     printf 'END bash-oracle-record exit=%s\n' "$status"
     [ "$status" -eq 0 ] || exit "$status"

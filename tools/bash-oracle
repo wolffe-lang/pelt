@@ -12,7 +12,7 @@ ROOT = Path(__file__).resolve().parent.parent
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=("verify", "record", "check", "smoke", "timeout-control"))
+    parser.add_argument("action", choices=("verify", "record", "check", "smoke", "timeout-control", "record-prompt-pty"))
     parser.add_argument("--image", help="the observed immutable image ID (sha256:…)")
     parser.add_argument("--package", type=Path, help="the pinned bash package archive used to build the image")
     parser.add_argument("--engine", default=os.environ.get("ORACLE_ENGINE", "podman"))

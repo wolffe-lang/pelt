@@ -188,6 +188,10 @@ def main(action, image):
             red = stage_report(action, command, report)
         elif action in ("check", "record"):
             red = stage_report(action, command, report)
+        elif action == "record-prompt-pty":
+            from lib_bash_prompt_pty import record_prompt_cases
+            report["runner_sha256"]["lib_bash_prompt_pty.py"] = sha256(TOOLS / "lib_bash_prompt_pty.py")
+            report.update(record_prompt_cases(DATA, command, SCRATCH))
         elif action == "timeout-control":
             controlled = timeout_control(command, work, env)
             report.update(controlled)
