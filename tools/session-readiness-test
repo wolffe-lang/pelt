@@ -338,4 +338,77 @@ bad+=check('legacy-step-returns-inside-prompt-query',got[0] and not got[1],repr(
 got=prompt_query_case(colour.step)
 bad+=check('step-ready-after-prompt-query',not got[0] and got[1] and got[2]>=3,repr(got))
 
+# Raw and quiet is not a finished step either. When nothing reaches standard
+# error to pace by (after `exec 2>&0` the line and the prompt are both drawn
+# on the terminal), a step typed in one write can sit raw and quiet with only
+# part of its display drawn. This producer reads the whole step, draws the
+# erase, and stays raw and quiet until the checker has looked at the
+# half-drawn screen three times, or until premature input arrives; only then
+# does it draw the rest of the step and the next prompt.
+SCREEN_PRODUCER = r'''
+from pathlib import Path
+import json,os,select,sys,termios,time
+root=Path(sys.argv[1])
+old=termios.tcgetattr(0)
+raw=old[:]; raw[6]=old[6][:]
+raw[3] &= ~(termios.ICANON|termios.ECHO|termios.ISIG|termios.IEXTEN)
+raw[6][termios.VMIN]=1; raw[6][termios.VTIME]=0
+def keys():
+    # a typed CR reaches the producer as CR or, through ICRNL, as LF
+    got=b''
+    while not got.endswith((b'\r',b'\n')):
+        d=os.read(0,1)
+        if not d: raise RuntimeError('unexpected EOF')
+        got+=d
+    return got[:-1]
+try:
+    termios.tcsetattr(0,termios.TCSANOW,raw)
+    os.write(0,b'$ ')
+    assert keys()==b'\x15late'
+    os.write(0,b'\r$ \x1b[K')
+    (root/'busy').write_text('raw and quiet with the step half drawn')
+    while True:
+        if select.select([0],[],[],0)[0]:
+            early=True; break
+        if (root/'release').exists():
+            early=False; break
+        time.sleep(.01)
+    (root/'result.json').write_text(json.dumps({'early':early}))
+    (root/'busy').unlink()
+    os.write(0,b'late\r\n$ ')
+    assert keys()==b'exit'
+    os.write(0,b'exit\r\n')
+finally:
+    termios.tcsetattr(0,termios.TCSANOW,old)
+'''
+SCREEN_DONE=['| $ late','| $','cursor 1 2']
+
+
+def screen_case(aware):
+    with tempfile.TemporaryDirectory(prefix='session-screen-') as d:
+        root=Path(d); child=root/'producer.py'; child.write_text(SCREEN_PRODUCER)
+        keys=root/'x.keys'; keys.write_text('\\k \\x15late\\r\n\\k exit\\r\n')
+        looks=[0]; actual=ls.Screen.snapshot
+        def observed(screen,start):
+            rows=actual(screen,start)
+            if (root/'busy').exists() and rows!=SCREEN_DONE:
+                looks[0]+=1
+                if looks[0]>=3: (root/'release').write_text('the display may go on')
+            return rows
+        options={'editor_ready':'0'}
+        if aware and 'screen_ready' in inspect.signature(ls.run).parameters:
+            options['screen_ready']={1:SCREEN_DONE}
+        with patch.object(ls.Screen,'snapshot',observed):
+            transcript=ls.run([sys.executable,str(child),str(root)],str(keys),{},**options)
+        result=json.loads((root/'result.json').read_text())
+        assert ls.last_mode is True, ('terminal mode',transcript)
+        assert any(l.startswith('exit 0 ') for l in transcript), transcript
+        return result['early'], ls.last_screens[1], looks[0]
+
+
+got=screen_case(False)
+bad+=check('legacy-quiet-raw-step-samples-half-drawn-screen',got[0] and got[1]==['| $','cursor 0 2'],repr(got))
+got=screen_case(True)
+bad+=check('screen-ready-waits-for-the-whole-step',not got[0] and got[1]==SCREEN_DONE and got[2]>=3,repr(got))
+
 sys.exit(1 if bad else 0)
