@@ -40,6 +40,14 @@ A session case is a set of files in tests/session/:
                   tty_prompt=TEXT  checker-only canonical fixture prompt;
                                 spaces use the same escape as env. Combine
                                 it with editor_ready ranges when a case disables editing.
+                  screen_ready=N[,M]  checker-only steps, each judged in
+                                <name>.screen, that type no more until
+                                the step's recorded screen is drawn: for
+                                steps with no prompt on standard error to
+                                pace by (after `exec 2>&0`), where a raw,
+                                quiet editor may still be drawing the step.
+                                The quiet bound and the screen judged are
+                                unchanged; oracle recorders ignore it.
                   bash=agree|differs  the second opinion (`bash --posix
                                 -i`), on standard output and exit status
                   oracle=bash   the transcript is `bash --posix -i`'s:
@@ -608,7 +616,8 @@ def tty_has_prompt(screen, prompt):
             and not "".join(row[screen.c:]).strip())
 
 
-def run(argv, keys_path, meta, expect=None, argv0=None, editor_ready=None, tty_prompt=None, fixture_env=None):
+def run(argv, keys_path, meta, expect=None, argv0=None, editor_ready=None, tty_prompt=None, fixture_env=None,
+        screen_ready=None):
     """Run one session. `expect` (a parsed oracle transcript) switches
     from quiet-based to prompt-based pacing. `argv0`, when given, is the
     name the program `argv[0]` is invoked by (pelt's `invocation`).
@@ -616,6 +625,9 @@ def run(argv, keys_path, meta, expect=None, argv0=None, editor_ready=None, tty_p
     by default: quiet is not readiness while a command is blocked on I/O.
     They add predicates, not longer quiet/prompt bounds, and are never
     inferred here for canonical reads, child programs or oracle runs.
+    `screen_ready` is an explicit checker-only map of step indices to
+    expected screens where the editor paints only on the PTY. Its
+    snapshot must arrive before quiet can count as readiness.
     Answers the transcript as a list of lines."""
     holder = tempfile.mkdtemp(prefix="pelt-sess.")
     try:
@@ -634,13 +646,15 @@ def run(argv, keys_path, meta, expect=None, argv0=None, editor_ready=None, tty_p
         if meta.get("self") and argv0 is not None:
             env[meta["self"]] = os.path.abspath(argv[0])
         return _session(argv, keystrokes(keys_path), env, work, expect, meta, argv0,
-                        editor_ready, tty_prompt)
+                        editor_ready, tty_prompt, screen_ready)
     finally:
         shutil.rmtree(holder, ignore_errors=True)
 
 
-def _session(argv, keys, env, cwd, expect, meta=None, argv0=None, editor_ready=None, tty_prompt=None):
+def _session(argv, keys, env, cwd, expect, meta=None, argv0=None, editor_ready=None, tty_prompt=None,
+             screen_ready=None):
     meta = meta or {}
+    screen_ready = screen_ready or {}
     editor_steps = set(screen_steps(editor_ready, len(keys) + 1)) if editor_ready else set()
     lr.subreaper()
     before = lr.children()
@@ -705,13 +719,16 @@ def _session(argv, keys, env, cwd, expect, meta=None, argv0=None, editor_ready=N
     def input_ready():
         # Only checker-selected editor fixtures use this protocol. Generic
         # canonical reads, child programs and oracle recording keep theirs.
-        if len(steps) not in editor_steps and tty_prompt is None:
+        index = len(steps)
+        if index not in editor_steps and tty_prompt is None and index not in screen_ready:
             return True
         if p.poll() is not None:
             return True
         if len(steps) in editor_steps and termios.tcgetattr(hold)[3] & termios.ICANON:
             return False
         if tty_prompt is not None and not tty_has_prompt(scr, tty_prompt):
+            return False
+        if index in screen_ready and scr.snapshot(start_row) != screen_ready[index]:
             return False
         return True
 
