@@ -1,0 +1,61 @@
+{
+  "schema": 1,
+  "cases": [
+    {
+      "id": "prompt-command-first",
+      "seed": "printf 'HOOK:first\\n'",
+      "steps": [
+        {"send": "printf 'USER:first\\n'", "prompt": "primary"},
+        {"send": ":", "prompt": "primary"}
+      ]
+    },
+    {
+      "id": "prompt-command-chain",
+      "seed": null,
+      "steps": [
+        {"send": "a() { printf 'HOOK:a\\n'; pc_owned=held; }; b() { printf 'HOOK:b\\n'; }; PROMPT_COMMAND=b; PROMPT_COMMAND=\"a;$PROMPT_COMMAND\"", "prompt": "primary"},
+        {"send": "printf 'USER:var=%s\\n' \"$pc_owned\"", "prompt": "primary"}
+      ]
+    },
+    {
+      "id": "prompt-command-status",
+      "seed": null,
+      "steps": [
+        {"send": "pc_status() { saved=$?; printf 'HOOK:status=%s\\n' \"$saved\"; return 9; }; PROMPT_COMMAND=pc_status", "prompt": "primary"},
+        {"send": "false", "prompt": "primary"},
+        {"send": "printf 'USER:status=%s\\n' \"$?\"", "prompt": "primary"}
+      ]
+    },
+    {
+      "id": "prompt-command-continuation",
+      "seed": null,
+      "steps": [
+        {"send": "pc_cont() { printf 'HOOK:prompt\\n'; }; PROMPT_COMMAND=pc_cont", "prompt": "primary"},
+        {"send": "if true; then", "prompt": "continuation"},
+        {"send": "printf 'USER:continued\\n'", "prompt": "continuation"},
+        {"send": "fi", "prompt": "primary"}
+      ]
+    },
+    {
+      "id": "prompt-command-reconfigure",
+      "seed": null,
+      "steps": [
+        {"send": "pc_one() { printf 'HOOK:one\\n'; }; pc_two() { printf 'HOOK:two\\n'; }; PROMPT_COMMAND=pc_one", "prompt": "primary"},
+        {"send": "PROMPT_COMMAND=pc_two", "prompt": "primary"},
+        {"send": "PROMPT_COMMAND=", "prompt": "primary"},
+        {"send": "PROMPT_COMMAND=pc_one", "prompt": "primary"},
+        {"send": "unset PROMPT_COMMAND", "prompt": "primary"},
+        {"send": ":", "prompt": "primary"}
+      ]
+    },
+    {
+      "id": "prompt-command-cwd",
+      "seed": null,
+      "steps": [
+        {"send": "pc_old=$PWD; pc_cwd() { if [ \"$PWD\" != \"$pc_old\" ]; then printf 'HOOK:cwd=%s\\n' \"${PWD##*/}\"; pc_old=$PWD; fi; }; PROMPT_COMMAND=pc_cwd", "prompt": "primary"},
+        {"send": "cd child", "prompt": "primary"},
+        {"send": "printf 'USER:cwd=%s stored=%s\\n' \"${PWD##*/}\" \"${pc_old##*/}\"", "prompt": "primary"}
+      ]
+    }
+  ]
+}
