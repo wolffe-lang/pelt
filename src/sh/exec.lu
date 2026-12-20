@@ -1050,6 +1050,23 @@ fn assignment_slice(vals: Map[str, str], nounset: bool, raw: str) -> str ! {fall
     trim_pattern(value, pat, op == '#', longest)
 }
 
+/// In POSIX mode every arithmetic write operator contains `=` and a
+/// variable's contents are parsed as a number, never another expression.
+/// Reject expansion before even looking for writes: `$x` could supply
+/// one. With these guards the regular evaluator can only read the shell.
+/// Its errors go through the existing path for the normal diagnostics.
+fn direct_value(mut sh: Sh, raw: str) -> str ! {fallback} {
+    let q = arith_start(raw)
+    if q < 0 then return assignment_slice(sh.vals, sh.opt_u, raw)
+    let end = arith_end(raw, q)
+    if end != raw.len - q then return fallback
+    let expr = raw[q + 3..end - 2]
+    if !arith_plain(expr) || expr.contains("=") then return fallback
+    let (v, problem) = arith(mut sh, expr)
+    if problem.len > 0 then return fallback
+    copy region digits { "{v}" }
+}
+
 /// One foreground assignment, with no command or redirections. A refusal
 /// has not changed the shell; the shadow and ordinary routes remain next.
 /// Use the regular writer for readonly, export, journaling and PATH.
@@ -1062,7 +1079,7 @@ fn direct_assignment(mut sh: Sh, n: int) -> bool {
     }
     let (name, raw, append) = split_assign(sh.ast.nodes[n].words[0])
     if append || !is_name(name) then return false
-    let value = assignment_slice(sh.vals, sh.opt_u, raw) else return false
+    let value = direct_value(mut sh, raw) else return false
     if !set_var(mut sh, name, value) then return false
     sh.status = 0
     true
