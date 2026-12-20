@@ -9,24 +9,24 @@ its own comes after that is complete. Every behaviour is recorded from
 `dash` (the oracle of record) and checked against `bash --posix`, and no
 shell's source is ever read: pelt is clean-room, black-box only.
 
-## Install 0.1.0
+## Install 0.2.0
 
 Release preparation targets macOS arm64 (`aarch64-apple-darwin`) and Linux
 x86-64 (`x86_64-unknown-linux-gnu`). A release workflow creates a **draft**;
-these instructions apply only once `v0.1.0` has been published on the
+these instructions apply only once `v0.2.0` has been published on the
 [release page](https://github.com/wolffe-lang/pelt/releases).
 Other platforms have no prebuilt archive in this release.
 
-Download `pelt-0.1.0-TARGET.tar.gz` and its `.sha256` sidecar into an empty
+Download `pelt-0.2.0-TARGET.tar.gz` and its `.sha256` sidecar into an empty
 directory, replacing `TARGET` with your platform above. Before unpacking, run:
 
 ```sh
 # Linux:
-sha256sum -c pelt-0.1.0-TARGET.tar.gz.sha256
+sha256sum -c pelt-0.2.0-TARGET.tar.gz.sha256
 # macOS:
-shasum -a 256 -c pelt-0.1.0-TARGET.tar.gz.sha256
-tar -xzf pelt-0.1.0-TARGET.tar.gz
-cd pelt-0.1.0-TARGET
+shasum -a 256 -c pelt-0.2.0-TARGET.tar.gz.sha256
+tar -xzf pelt-0.2.0-TARGET.tar.gz
+cd pelt-0.2.0-TARGET
 ./pelt --version
 ```
 
@@ -38,7 +38,7 @@ Homebrew and AUR recipes are prepared separately after published hashes are
 known; preparation does not imply that either package is already available.
 
 Do not replace your system shell to try this preview. `pelt --version` prints
-`pelt 0.1.0`; invoke the archived executable directly for shell commands.
+`pelt 0.2.0`; invoke the archived executable directly for shell commands.
 
 
 ## Status at a glance
@@ -276,13 +276,13 @@ Each gap is named with the primitive it waits on in
 pending case still runs on every pass and is reported, never skipped.
 
 `pelt --bash-subset=bash-core-1` selects an experimental, incomplete
-language mode for script files, `-c`, streamed input and the prompt. For
-now it changes no shell syntax or behavior: the bash features are still
-planned. The mode is off by default, independent of friendly mode, and
-cannot be selected when invoked as `sh` or with `--posix`. A forked shell
+language mode for script files, `-c`, streamed input and the prompt. It
+covers the Bash features listed in the [0.2.0 changelog](CHANGELOG.md),
+not every Bash feature. The mode is off by default, independent of
+friendly mode, and cannot be selected when invoked as `sh` or with `--posix`. A forked shell
 inherits the selection; a new pelt invocation needs its own flag. There
 is no command to change the selection after startup. See the
-[planned surface](tests/bash/surfaces/bash-core-1.md) and the
+[recorded surface](tests/bash/surfaces/bash-core-1.md) and the
 [differences ledger](docs/BASH-DIFFERENCES.md). This mode does not make
 pelt a replacement for bash.
 

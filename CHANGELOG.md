@@ -2,11 +2,13 @@
 
 ## Unreleased
 
-- Accept `--bash-subset=bash-core-1` as an experimental startup selector. Ordinary invocation is unchanged; `sh` and `--posix` refuse the selection. The selector does not add bash syntax or builtins yet.
+## 0.2.0
 
-- Document the first version of a planned, opt-in bash subset, `bash-core-1`: its manifest, its language boundary and a skeleton of the known differences. Every feature is marked planned; nothing pelt does has changed.
+Pelt 0.2.0 adds an experimental Bash subset, enabled with `pelt --bash-subset=bash-core-1`. It supports sparse indexed arrays, basic `[[ ]]` tests and C-locale regular-expression captures, scalar arithmetic commands and C-style loops, process substitution and here strings, `printf %q`, comma-list brace expansion, scalar indirection and pattern replacement, basic `mapfile` and `readarray`, and the `BASH_SOURCE` stack. It also supports core-file limits with `ulimit -c`, and the statuses of a foreground pipeline's stages in `PIPESTATUS`. The subset is off by default and is not a replacement for Bash. Associative arrays, general extended globs, Bash prompt hooks, and resource limits other than the core-file limit remain outside this subset.
 
-- Add a separate pinned default-bash recorder and gate. The first stage tests the recorder only; the POSIX differential and session corpora are unchanged, and no bash-subset feature or executed census score is claimed.
+Timed `read -t` is not in this release. On macOS, the wolf runtime's wait does not report a FIFO whose writer has gone with nothing left to read ([wolf-lang#1484](https://github.com/wolffe-lang/wolf-lang/issues/1484)). A timed read from such a FIFO would wait out its whole timeout instead of seeing the end of the input. Timed read will come in a later release, once the runtime reports that end and every recorded case passes on both Linux and macOS.
+
+The Bash feature census checked 97 rows: 29 supported in the recorded scope, 10 partial, and 58 missing. This is a count of feature rows, not a script-pass rate. Default invocation keeps the existing POSIX behavior; invocation as `sh` and `--posix` do not enable the Bash subset.
 
 ## 0.1.0 — 2026-12-12
 
