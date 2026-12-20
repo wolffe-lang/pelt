@@ -1,0 +1,57 @@
+//! Compare single assignments with the general path on the same parsed
+//! command. The accounting test compares charges, not a tier's byte sizes.
+
+/// Bytes kept after a second assignment to an existing, exported key.
+/// The long name separates the cost of the replay record from that of
+/// the value alone, even on a tier which rounds up small allocations.
+fn assignment_charge(rhs: str, want: str, general: bool) -> int ! {mismatch} {
+    region sample {
+        let key = "a_variable_with_a_name_longer_than_a_small_allocation"
+        var sh = new_sh("assignment")
+        sh.vals["path"] = "top/one/two"
+        sh.vals["n"] = "7"
+        sh.opt_a = true
+        let node = simple_in(mut sh.ast, "{key}={rhs}", 1, ShellMode.Posix)
+        if node < 0 then return mismatch
+        let warm = run(mut sh, node)
+        if warm != 0 || !is_exported(sh, key) then return mismatch
+        sh.vals[key] = "old"
+        sh.status = 17
+        let before = region_bytes(sample)
+        var status = 0
+        if general {
+            let r = copy region turn { run_fast(sh, sh.ast, node, false, false) }
+            if r.kind != R_DONE then return mismatch
+            status = commit_fast(mut sh, r)
+        } else {
+            status = run(mut sh, node)
+        }
+        let charge = region_bytes(sample) - before
+        if status != 0 ||
+            sh.status != 0 ||
+            sh.flow != F_NONE ||
+            value_of(sh, key) != want ||
+            !is_exported(sh, key) {
+            return mismatch
+        }
+        return charge
+    }
+}
+
+fn want_assignment_charge(mut bad: List[str], rhs: str, want: str) {
+    let full = assignment_charge(rhs, want, true) else -1
+    let direct = assignment_charge(rhs, want, false) else -1
+    if direct < 0 || direct >= full {
+        (mut bad).push("assignment replay {rhs}: direct={direct} general={full}")
+    }
+}
+
+fn want_assignment_costs(mut bad: List[str]) {
+    want_assignment_charge(mut bad, "constant", "constant")
+    want_assignment_charge(mut bad, "$path", "top/one/two")
+    want_assignment_charge(mut bad, "\"${{path}}\"", "top/one/two")
+    want_assignment_charge(mut bad, "${{path#*/}}", "one/two")
+    want_assignment_charge(mut bad, "${{path##*/}}", "two")
+    want_assignment_charge(mut bad, "${{path%/*}}", "top/one")
+    want_assignment_charge(mut bad, "${{path%%/*}}", "top")
+}
