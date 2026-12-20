@@ -53,6 +53,11 @@ change, in the history at c34932e) and in the README's status.
   starts unset in a new function frame; repeating the declaration in the
   same frame keeps the local value. An outer read-only name stays read-only.
   Default mode, `--posix` and invocation as `sh` keep their dash behavior.
+- **Standalone assignments in POSIX mode** no longer copy the shell's
+  variable table for a literal, a scalar variable, a prefix or suffix
+  removed by a plain pattern, or arithmetic that only reads variables.
+  Assignments that need other expansions, redirections or tracing still
+  use the general path.
 - **`abbr` accepts common fish-style commands.** Use `abbr gs git status`
   or `abbr --add gs git status`, `abbr --erase` to remove a name,
   `abbr --list` for names only, and `abbr --show` or bare `abbr` to print
