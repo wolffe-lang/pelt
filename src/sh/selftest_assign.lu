@@ -54,4 +54,19 @@ fn want_assignment_costs(mut bad: List[str]) {
     want_assignment_charge(mut bad, "${{path##*/}}", "two")
     want_assignment_charge(mut bad, "${{path%/*}}", "top/one")
     want_assignment_charge(mut bad, "${{path%%/*}}", "top")
+    want_assignment_charge(mut bad, "$((n * 3 - 2))", "19")
+    want_assignment_charge(mut bad, "\"$((n + 010))\"", "15")
+    want_assignment_charge(mut bad, "$((0 && 1/0))", "0")
+    // A write, including one supplied by expansion, must happen exactly once.
+    var sh = new_sh("assignment-effects")
+    sh.vals["n"] = "7"
+    sh.vals["update"] = "n+=2"
+    let code = eval_from(mut sh, "a=$((n+=1)); b=$(($update)); c=$((n=n+3))suffix", 1, false)
+    if code != 0 ||
+        value_of(sh, "a") != "8" ||
+        value_of(sh, "b") != "10" ||
+        value_of(sh, "c") != "13suffix" ||
+        value_of(sh, "n") != "13" {
+        (mut bad).push("assignment arithmetic effects")
+    }
 }
