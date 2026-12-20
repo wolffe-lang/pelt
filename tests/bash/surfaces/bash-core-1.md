@@ -94,7 +94,7 @@ The manifest holds exactly these entries, once each. A change that adds, removes
 | `mapfile.opt-u` | mapfile -u FD | planned |
 | `mapfile.opt-C` | mapfile -C callback | planned |
 | `mapfile.opt-c` | mapfile -c quantum | planned |
-| `special.pipestatus` | PIPESTATUS | planned |
+| `special.pipestatus` | PIPESTATUS | implemented |
 | `special.bash-source` | BASH_SOURCE | implemented |
 | `special.funcname` | FUNCNAME | planned |
 | `special.bash-rematch` | BASH_REMATCH, filled by =~ | implemented |
@@ -109,7 +109,7 @@ The manifest holds exactly these entries, once each. A change that adds, removes
 | `procsub.redirect` | < <(list) and the other redirect forms of the two | implemented |
 | `procsub.mapfile` | Feed redirected process substitution into indexed mapfile, preserving empty lines | implemented |
 | `procsub.status` | Async process substitution identity, explicit wait, and early exit | implemented |
-| `builtin.ulimit-core` | Read and set core-file limits with `ulimit -c` | planned |
+| `builtin.ulimit-core` | Read and set core-file limits with `ulimit -c` | implemented |
 
 ## Later surfaces
 

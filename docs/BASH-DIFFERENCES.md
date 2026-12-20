@@ -100,7 +100,9 @@ The shell does not wait for the inner command just to start the foreground comma
 
 ## Other limits
 
-The recorded brace forms are comma lists, not sequences. Pelt does not promise Bash's exact `RANDOM` sequence. Associative arrays, outbound function export, `time` and `TIMEFORMAT`, `EPOCHREALTIME`, and `ulimit` remain outside this subset. These limits do not turn differential test failures into passes.
+In selected mode, `ulimit -c` reads or sets core-file limits on hosts that supply them. It does not cover other resources such as `ulimit -n`. `PIPESTATUS` records raw foreground stage statuses in stage order, independently of `pipefail` and `!`. A simple command leaves one entry.
+
+The recorded brace forms are comma lists, not sequences. Pelt does not promise Bash's exact `RANDOM` sequence. Associative arrays, outbound function export, `time` and `TIMEFORMAT`, `EPOCHREALTIME`, `PROMPT_COMMAND`, and timed `read -t` remain outside this subset. These limits do not turn differential test failures into passes.
 
 ## Difference ledger
 
