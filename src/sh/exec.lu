@@ -1012,6 +1012,62 @@ fn append_value(vals: Map[str, str], name: str, tail: str) -> str {
     "{head}{tail}"
 }
 
+/// A POSIX assignment value which already lives in the shell: a literal,
+/// a scalar parameter, or a slice after removing an unquoted pattern.
+/// There is no field splitting or pathname expansion on an assignment.
+/// Leave every other expansion, including dynamic LINENO, to expand_one.
+fn assignment_slice(vals: Map[str, str], nounset: bool, raw: str) -> str ! {fallback} {
+    if literal_value(raw, false) then return raw
+    var word = raw
+    if raw.len >= 2 && ch(raw, 0) == '"' && ch(raw, raw.len - 1) == '"' {
+        word = raw[1..raw.len - 1]
+    }
+    if ch(word, 0) != '$' then return fallback
+    var name = word[1..word.len]
+    var rest = ""
+    if word.len >= 4 && ch(word, 1) == '{' && ch(word, word.len - 1) == '}' {
+        let end = 2 + special_name_len(word, 2)
+        name = word[2..end]
+        rest = word[end..word.len - 1]
+    }
+    if !is_name(name) || name == "LINENO" then return fallback
+    let value = vals[name] else {
+        if nounset then return fallback
+        ""
+    }
+    if value.contains("\0") then return fallback
+    if rest.len == 0 then return value
+    let op = ch(rest, 0)
+    if op != '#' && op != '%' then return fallback
+    let longest = ch(rest, 1) == op
+    let start = if longest then 2 else 1
+    let pat = rest[start..rest.len]
+    // A quoted or expanded pattern needs marking. A closing brace before
+    // the last byte may leave a suffix outside the parameter expansion.
+    if !plain_lit(pat, false) || pat.contains("}}") || pat.contains("{{") {
+        return fallback
+    }
+    trim_pattern(value, pat, op == '#', longest)
+}
+
+/// One foreground assignment, with no command or redirections. A refusal
+/// has not changed the shell; the shadow and ordinary routes remain next.
+/// Use the regular writer for readonly, export, journaling and PATH.
+fn direct_assignment(mut sh: Sh, n: int) -> bool {
+    if sh.ast.nodes[n].words.len != 1 ||
+        sh.ast.nodes[n].redirs.len != 0 ||
+        bash_core_1(sh.mode) ||
+        sh.ast.nodes[n].kids.len != 0 {
+        return false
+    }
+    let (name, raw, append) = split_assign(sh.ast.nodes[n].words[0])
+    if append || !is_name(name) then return false
+    let value = assignment_slice(sh.vals, sh.opt_u, raw) else return false
+    if !set_var(mut sh, name, value) then return false
+    sh.status = 0
+    true
+}
+
 /// A simple command (XCU 2.9.1). The common case runs inside
 /// `copy region` (`run_fast`) and only its result is kept; anything the
 /// fast path cannot finish without writing the state runs the ordinary
@@ -1051,6 +1107,9 @@ fn run_simple(mut sh: Sh, n: int) -> int {
         ) &&
         (!nowait || stage_fast(sh.stage_w, sh.stage_cap, sh.caps.len) || last || bg) {
         flush(mut sh)
+        if !nowait && !last && !bg && sh.ast.nodes[n].ints[0] == 1 && direct_assignment(mut sh, n) {
+            return 0
+        }
         let r = copy region turn {
             run_fast(sh, sh.ast, n, nowait || last, bg)
         }
