@@ -96,3 +96,45 @@ fn want_joined_assignments(mut bad: List[str]) {
     }
     if bad.len == before then print("PASS assignment-read-view")
 }
+
+/// The direct scalar route must cut at exactly the same UTF-8 boundary
+/// as the general pattern matcher, including overlapping occurrences.
+fn want_assignment_boundaries(mut bad: List[str]) {
+    let before = bad.len
+    var vals = Map[str, str]()
+    for input in ["", "abababa", "é/de/é"] {
+        vals["v"] = input
+        for op in ["#", "##", "%", "%%"] {
+            for pattern in [
+                "",
+                "*",
+                "aba",
+                "*aba",
+                "aba*",
+                "*é",
+                "é*",
+                "*/",
+                "/*",
+                "?*",
+                "[ab]*",
+                "*[/]",
+            ] {
+                let word = "${{v{op}{pattern}}}"
+                let want = trim_pattern(input, pattern, ch(op, 0) == '#', op.len == 2)
+                let got = assignment_slice(vals, false, word) else "unexpected fallback"
+                if got != want {
+                    (mut bad).push("trim {word} of {input}: {got} instead of {want}")
+                }
+            }
+        }
+    }
+    var sh = new_sh("names")
+    sh.vals["long_name_1"] = "  +040 "
+    let (value, err) = arith(mut sh, "long_name_1 += 010 + 0x2")
+    if err.len != 0 || value != 42 || value_of(sh, "long_name_1") != "42" {
+        (mut bad).push("arithmetic name end or numeric whitespace")
+    }
+    want_arith(mut bad, "missing_24 + 12345", 12345)
+    want_arith_error(mut bad, "1z2")
+    if bad.len == before then print("PASS assignment-boundary-laws")
+}
