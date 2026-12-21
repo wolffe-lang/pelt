@@ -57,8 +57,8 @@ change, in the history at c34932e) and in the README's status.
   same frame keeps the local value. An outer read-only name stays read-only.
   Default mode, `--posix` and invocation as `sh` keep their dash behavior.
 - **Standalone assignments in POSIX mode** no longer copy the shell's
-  variable table for a literal, a scalar variable, a prefix or suffix
-  removed by a plain pattern, or arithmetic that only reads variables.
+  variable table for literals, scalar variables, joins of both, a prefix
+  or suffix removed by a plain pattern, or read-only arithmetic.
   Assignments that need other expansions, redirections or tracing still
   use the general path.
 - **`abbr` accepts common fish-style commands.** Use `abbr gs git status`
