@@ -324,10 +324,7 @@ fn bnot(a: int) -> int {
 /// with an optional sign: the form both a literal in an expression and
 /// a variable's value must take.
 fn parse_const(s: str) -> int ! {parse} {
-    // A digit at either end cannot be whitespace. Most values are
-    // unsigned decimal strings just written by an earlier assignment.
-    var t = s
-    if !is_digit(ch(s, 0)) || !is_digit(ch(s, s.len - 1)) { t = s.trim() }
+    var t = s.trim()
     var neg = false
     if t.len > 0 && (ch(t, 0) == '-' || ch(t, 0) == '+') {
         neg = ch(t, 0) == '-'
@@ -482,9 +479,9 @@ fn arith(mut sh: Sh, s: str) -> (int, str) {
 
 fn read_name(mut r: Ar) -> str {
     let start = r.i
-    // Every caller has just peeked AT_NAME. ar_scan has already walked
-    // this identifier and stopped at its first non-name byte.
-    r.i = r.pk_end
+    while r.i < r.s.len && is_alnum(ch(r.s, r.i)) {
+        r.i += 1
+    }
     r.s[start..r.i]
 }
 
