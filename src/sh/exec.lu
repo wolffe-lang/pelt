@@ -1050,6 +1050,51 @@ fn assignment_slice(vals: Map[str, str], nounset: bool, raw: str) -> str ! {fall
     trim_pattern(value, pat, op == '#', longest)
 }
 
+/// A POSIX assignment can join literals and ordinary scalar reads without
+/// copying the variable table. There is no field splitting or globbing.
+/// Read only the names requested; discard scratch and retry normally if
+/// the word needs quoting, tilde expansion, or any effect. No write is
+/// made here, so the ordinary route still sees the original bindings.
+fn joined_assignment(vals: Map[str, str], nounset: bool, raw: str) -> str ! {fallback} {
+    if !raw.contains("$") then return fallback
+    var word = raw
+    if raw.len >= 2 && ch(raw, 0) == '"' && ch(raw, raw.len - 1) == '"' {
+        word = raw[1..raw.len - 1]
+    }
+    copy region joined {
+        var out = buf()
+        var i = 0
+        while i < word.len {
+            let c = ch(word, i)
+            if c != '$' {
+                if c as int < 7 || c == '~' || c == '`' || c == '\\' || c == '\'' || c == '"' {
+                    return fallback
+                }
+                putb(mut out, byte_at(word, i))
+                i += 1
+                continue
+            }
+            let braced = ch(word, i + 1) == '{'
+            let start = i + (if braced then 2 else 1)
+            if !is_alpha(ch(word, start)) then return fallback
+            i = start + special_name_len(word, start)
+            let name = word[start..i]
+            if name == "LINENO" then return fallback
+            if braced {
+                if ch(word, i) != '}' then return fallback
+                i += 1
+            }
+            let value = vals[name] else {
+                if nounset then return fallback
+                ""
+            }
+            if value.contains("\0") then return fallback
+            put(mut out, value)
+        }
+        text(out)
+    }
+}
+
 /// In POSIX mode every arithmetic write operator contains `=` and a
 /// variable's contents are parsed as a number, never another expression.
 /// Reject expansion before even looking for writes: `$x` could supply
@@ -1057,7 +1102,12 @@ fn assignment_slice(vals: Map[str, str], nounset: bool, raw: str) -> str ! {fall
 /// Its errors go through the existing path for the normal diagnostics.
 fn direct_value(mut sh: Sh, raw: str) -> str ! {fallback} {
     let q = arith_start(raw)
-    if q < 0 then return assignment_slice(sh.vals, sh.opt_u, raw)
+    if q < 0 {
+        let value = assignment_slice(sh.vals, sh.opt_u, raw) else {
+            return joined_assignment(sh.vals, sh.opt_u, raw)
+        }
+        return value
+    }
     let end = arith_end(raw, q)
     if end != raw.len - q then return fallback
     let expr = raw[q + 3..end - 2]
