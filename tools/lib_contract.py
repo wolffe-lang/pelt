@@ -62,6 +62,7 @@ REQUIRED = [
     "builtin.ulimit-core",
     "printf.assign",
     "type.class-and-path",
+    "builtin.bypass",
 ]
 
 REGEX_FEATURES = ("conditional.regex", "special.bash-rematch")

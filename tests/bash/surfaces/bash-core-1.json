@@ -1343,6 +1343,17 @@
         "type-options-kinds",
         "type-options-errors"
       ]
+    },
+    {
+      "id": "builtin.bypass",
+      "family": "builtins",
+      "summary": "Invoke an existing shell builtin even when a function shadows it",
+      "status": "planned",
+      "rows": [
+        "builtin-bypass",
+        "builtin-errors"
+      ],
+      "evidence": []
     }
   ],
   "later_surfaces": [

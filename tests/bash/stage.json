@@ -4845,6 +4845,42 @@
         "path": "expected/type-options-errors.json",
         "sha256": "4fc71f55dbaf2a127cf60c9000f7dc33a20c239aeedf4ab9065bf092bd3b363f"
       }
+    },
+    {
+      "id": "builtin-bypass",
+      "invocation": "script",
+      "role": "feature",
+      "feature": "builtin.bypass",
+      "argv": [],
+      "source": {
+        "path": "cases/builtin-bypass.sh",
+        "sha256": "f56ed5ee27bf0732ed6f928fbb99be4d226b334d13454f721459d673d29c07e4"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "bytes",
+      "expectation": {
+        "path": "expected/builtin-bypass.json",
+        "sha256": "3f6044d291906dd9e9ecfe5e25e3dbc51de99436e7e642c00fdc3754c6ed9165"
+      }
+    },
+    {
+      "id": "builtin-errors",
+      "invocation": "script",
+      "role": "feature",
+      "feature": "builtin.bypass",
+      "argv": [],
+      "source": {
+        "path": "cases/builtin-errors.sh",
+        "sha256": "5925858a898f85aa89ca8156437b7aa27918a21a7c1dbbacbf620a2de642bc80"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "presence",
+      "expectation": {
+        "path": "expected/builtin-errors.json",
+        "sha256": "3a9766c2fe3b65c1153c18974ce1335b93f0e46ba7e8d54ac79edbf475813787"
+      }
     }
   ]
 }
