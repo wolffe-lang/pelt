@@ -1099,6 +1099,7 @@ fn want_seeds(mut bad: List[str]) {
 pub fn self_test() -> List[str] {
     var bad = List[str]()
     want_assignment_costs(mut bad)
+    want_joined_assignments(mut bad)
     want_status_routes(mut bad)
     want_small_fixes(mut bad)
     want_temp_files(mut bad)
