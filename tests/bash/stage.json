@@ -4809,6 +4809,42 @@
         "path": "expected/printf-v-errors.json",
         "sha256": "05797fc4608ae1ddbb977ce3c7d9c97228f79a29134ce68bab7a4be285e15cce"
       }
+    },
+    {
+      "id": "type-options-kinds",
+      "invocation": "script",
+      "role": "feature",
+      "feature": "type.class-and-path",
+      "argv": [],
+      "source": {
+        "path": "cases/type-options-kinds.sh",
+        "sha256": "a504d16769bdc92e76cb09f9cee121e338e897b6543e804185c5345169f2b01b"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "bytes",
+      "expectation": {
+        "path": "expected/type-options-kinds.json",
+        "sha256": "90845a304706bbc2639c0cb0db03e7a6f47c56b3c04a445af59fff5ccf64bf18"
+      }
+    },
+    {
+      "id": "type-options-errors",
+      "invocation": "script",
+      "role": "feature",
+      "feature": "type.class-and-path",
+      "argv": [],
+      "source": {
+        "path": "cases/type-options-errors.sh",
+        "sha256": "02b5b3f6531cc367c5fcae4ab03eb896d2cab28f83a500f10d8a3bf3c3f6a184"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "presence",
+      "expectation": {
+        "path": "expected/type-options-errors.json",
+        "sha256": "7db89ea9f88787e2592c7d6f2667d29abb83a5cdbd34cc48b2c4c1a174437341"
+      }
     }
   ]
 }

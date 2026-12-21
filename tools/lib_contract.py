@@ -61,6 +61,7 @@ REQUIRED = [
     "procsub.mapfile",
     "builtin.ulimit-core",
     "printf.assign",
+    "type.class-and-path",
 ]
 
 REGEX_FEATURES = ("conditional.regex", "special.bash-rematch")
