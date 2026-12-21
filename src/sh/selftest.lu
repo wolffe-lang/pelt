@@ -857,7 +857,9 @@ fn want_status_routes(mut bad: List[str]) {
     var i = 0
     while i < names.len {
         var sh = new_sh("selftest")
-        sh.vals["x"] = "3"
+        // Keep the splitting witness on the general route. The same
+        // unquoted command with x=3 is checked in want_single_fields.
+        sh.vals["x"] = if names[i] == "unquoted" then "3 4" else "3"
         sh.ronly["x"] = true
         if names[i] == "nounset" {
             sh.opt_u = true
@@ -1104,6 +1106,8 @@ pub fn self_test() -> List[str] {
     want_call_view(mut bad)
     want_status_dispatch(mut bad)
     want_quoted_names(mut bad)
+    want_single_fields(mut bad)
+    want_comparison_fields(mut bad)
     want_status_routes(mut bad)
     want_small_fixes(mut bad)
     want_temp_files(mut bad)

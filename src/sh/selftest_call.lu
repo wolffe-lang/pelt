@@ -103,3 +103,85 @@ fn want_quoted_names(mut bad: List[str]) {
     }
     if bad.len == before then print("PASS quoted-name-boundaries")
 }
+
+/// An unquoted parameter is one field only if its present value survives
+/// the current splitting and pathname expansion rules as-is.
+fn want_scalar_field(mut bad: List[str], value: str, separators: str, noglob: bool, accept: bool) {
+    var sh = new_sh("scalar-field")
+    sh.vals["x"] = value
+    sh.vals["IFS"] = separators
+    sh.opt_f = noglob
+    for word in ["$x", "${{x}}"] {
+        let (ok, field) = status_word(sh, word, false)
+        if ok != accept || ok && field != value {
+            (mut bad).push(
+                "single field {word}={escaped(value)} IFS={escaped(separators)} noglob={noglob}",
+            )
+        }
+        if accept {
+            let fields = expand_word_fields(mut sh, [word])
+            if fields.len != 1 || fields[0] != value {
+                (mut bad).push("single field changed in command expansion")
+            }
+        }
+    }
+}
+
+fn want_single_fields(mut bad: List[str]) {
+    let before = bad.len
+    want_scalar_field(mut bad, "3", " \t\n", false, true)
+    want_scalar_field(mut bad, "", "", false, false)
+    want_scalar_field(mut bad, "a b", " \t\n", false, false)
+    want_scalar_field(mut bad, "a:b", ":", false, false)
+    want_scalar_field(mut bad, "a b", "", false, true)
+    want_scalar_field(mut bad, "a*b", " ", false, false)
+    want_scalar_field(mut bad, "a?b", " ", false, false)
+    want_scalar_field(mut bad, "[ab]", " ", false, false)
+    want_scalar_field(mut bad, "a*b", " ", true, true)
+    want_scalar_field(mut bad, "héllo", ":", false, true)
+    var sh = new_sh("single-field")
+    sh.vals["x"] = "3"
+    sh.ronly["x"] = true
+    let n = simple_in(mut sh.ast, "test $x -eq 3", 1, ShellMode.Posix)
+    if n < 0 || readonly_status(sh, sh.ast, n, false, false) != 0 {
+        (mut bad).push("unquoted scalar missed the status route")
+    }
+    sh.vals["LINENO"] = "7"
+    for word in ["$absent", "$LINENO", "$@", "$1", "$x/suffix", "${{x:=word}}", "$((x+=1))"] {
+        let (ok, _field) = status_word(sh, word, false)
+        if ok then (mut bad).push("unsafe unquoted field {word}")
+    }
+    if bad.len == before then print("PASS unquoted-single-field")
+}
+
+/// A read-only comparison has three fields already. Neither its result
+/// nor its refusal needs an argument list or a diagnostic string here.
+fn comparison_charge(left: str, op: str, right: str, want: int) -> int ! {mismatch} {
+    region sample {
+        var sh = new_sh("comparison")
+        sh.vals["l"] = left
+        sh.vals["r"] = right
+        let n = simple_in(mut sh.ast, "test \"$l\" {op} \"$r\"", 1, ShellMode.Posix)
+        if n < 0 then return mismatch
+        let before = region_bytes(sample)
+        let result = readonly_status(sh, sh.ast, n, false, false)
+        if result != want then return mismatch
+        return region_bytes(sample) - before
+    }
+}
+
+fn want_comparison_fields(mut bad: List[str]) {
+    let before = bad.len
+    for op in ["=", "!=", "-eq", "-ne", "-lt", "-le", "-gt", "-ge"] {
+        let want = if op == "!=" || op == "-ne" || op == "-lt" || op == "-le" then 0 else 1
+        let cost = comparison_charge(" -2 ", op, "+3", want) else -1
+        if cost != 0 { (mut bad).push("comparison fields {op} charge={cost}") }
+    }
+    for invalid in ["", "bad", "9223372036854775808", "3x"] {
+        let _cost = comparison_charge(invalid, "-eq", "0", -1) else {
+            (mut bad).push("comparison accepted bad operand {invalid}")
+            continue
+        }
+    }
+    if bad.len == before then print("PASS comparison-fields")
+}
