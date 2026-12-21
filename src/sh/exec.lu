@@ -1519,6 +1519,16 @@ fn put_op(mut enc: Buf, op: char, name: str, value: str) {
     putb(mut enc, 0)
 }
 
+/// A digit alone in a quoted POSIX parameter is positional. Never
+/// interpret a positional prefix of a longer word as the whole field.
+fn positional_status(sh: Sh, name: str) -> (bool, str) {
+    if name.len != 1 || ch(name, 0) < '1' || ch(name, 0) > '9' || bash_core_1(sh.mode) {
+        return (false, "")
+    }
+    let (value, present) = positional_in(sh.arg0, sh.pos, byte_at(name, 0) - 48)
+    (present || !sh.opt_u, value)
+}
+
 /// The simple command `n` with the state read only: expanded,
 /// redirected, and run when it is a program or a pure built-in. Under a
 /// capture (`caps_fast`) a built-in's output and a waited program's
@@ -1530,17 +1540,14 @@ fn put_op(mut enc: Buf, op: char, name: str, value: str) {
 /// An ordinary quoted scalar is copied into the command's scratch region.
 fn status_word(sh: Sh, w: str, procsub: bool) -> (bool, str) {
     if w.len >= 3 && ch(w, 0) == '"' && ch(w, w.len - 1) == '"' {
-        let inner = w[1..w.len - 1]
-        var name = ""
-        if inner.len >= 4 && inner.starts_with("${{") && inner.ends_with("}}") {
-            name = inner[2..inner.len - 1]
-        } else if inner.len >= 2 && ch(inner, 0) == '$' {
-            name = inner[1..inner.len]
+        if w.len < 4 || ch(w, 1) != '$' then return (false, "")
+        let name = if w.len >= 6 && ch(w, 2) == '{' && ch(w, w.len - 2) == '}' {
+            w[3..w.len - 2]
         } else {
-            return (false, "")
+            w[2..w.len - 1]
         }
-        if !is_name(name) ||
-            name == "LINENO" ||
+        if !is_name(name) then return positional_status(sh, name)
+        if name == "LINENO" ||
             sh.seconds_on && name == "SECONDS" ||
             sh.random_on && name == "RANDOM" {
             return (false, "")
@@ -1657,6 +1664,11 @@ fn run_fast(sh: Sh, a: Ast, n: int, nowait: bool, bg: bool) -> Fast {
         r.status_route = true
         r.status = status
         return r
+    }
+    // A known function cannot finish in a speculative shadow. Check
+    // only after the ordinary status shortcut has had its turn.
+    if sh.funcs.len > 0 && a.nodes[n].ints[0] == 0 && known_call(sh, a, n) {
+        return slow()
     }
     // The shadow is built here, in `t` itself, rather than by
     // `shadow_of`: a state returned from a call is copied whole into
@@ -2845,9 +2857,47 @@ struct Pre {
     reads: int,
 }
 
+/// A simple command whose first word is already a function name. Resolve
+/// it at each call, never at parse time. The fast shadow would expand
+/// the arguments and then refuse the function; leave that work to the
+/// ordinary path alone. Declaration utilities have different word rules.
+fn known_call(sh: Sh, a: Ast, n: int) -> bool {
+    if sh.funcs.len == 0 ||
+        a.nodes[n].ints[0] != 0 ||
+        a.nodes[n].words.len == 0 ||
+        a.nodes[n].redirs.len != 0 ||
+        bash_core_1(sh.mode) ||
+        sh.opt_x ||
+        sh.shadow {
+        return false
+    }
+    let name = a.nodes[n].words[0]
+    is_name(name) && (sh.funcs[name] else -1) >= 0 && !may_declare(name)
+}
+
+/// Prepare the same NUL-separated fields as pre_of, before the callee
+/// replaces the positional parameters. On refusal, not one word has had
+/// an effect; pre_expand restarts at the beginning in the usual way.
+fn simple_call_fields(sh: Sh, words: List[str]) -> Pre {
+    var out = buf()
+    for word in words {
+        let (ok, value) = status_word(sh, word, false)
+        if !ok || value.contains("\0") {
+            return Pre { ok: false, enc: "", count: 0, reads: 0 }
+        }
+        put(mut out, value)
+        putb(mut out, 0)
+    }
+    Pre { ok: true, enc: text(out), count: words.len, reads: 0 }
+}
+
 fn pre_expand(sh: Sh, a: Ast, n: int, na: int) -> Pre {
     if a.nodes[n].flags & NF_ARRAYS != 0 {
         return pre_expand_viewed(sh, a, n, na)
+    }
+    if na == 0 && known_call(sh, a, n) {
+        let pre = simple_call_fields(sh, a.nodes[n].words)
+        if pre.ok then return pre
     }
     var t = shadow_read(sh)
     t.line = a.nodes[n].line
