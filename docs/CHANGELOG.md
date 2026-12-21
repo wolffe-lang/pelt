@@ -57,6 +57,9 @@ change, in the history at c34932e) and in the README's status.
   starts unset in a new function frame; repeating the declaration in the
   same frame keeps the local value. An outer read-only name stays read-only.
   Default mode, `--posix` and invocation as `sh` keep their dash behavior.
+- **POSIX function calls** skip a redundant expansion attempt when the
+  command is already a known function. Simple arguments use the caller's
+  variables and positional parameters directly, before the call changes them.
 - **Standalone assignments in POSIX mode** no longer copy the shell's
   variable table for literals, scalar variables, joins of both, a prefix
   or suffix removed by a plain pattern, or read-only arithmetic.
