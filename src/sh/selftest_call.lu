@@ -1,0 +1,105 @@
+//! Function-call expansion before the function body runs.
+
+/// The fast-path refusal and the ordinary argument preparation for the
+/// same known function must not allocate for unrelated variables. Keep
+/// both in the region under observation, without a nested turn region.
+fn call_scratch(extra: int) -> int ! {mismatch} {
+    region sample {
+        var sh = new_sh("call")
+        sh.funcs["send"] = 0
+        sh.vals["x"] = "two words"
+        (mut sh.pos).push("outer")
+        for i in 0..extra {
+            sh.vals["extra_{i}"] = "unused"
+        }
+        let n = simple_in(mut sh.ast, "send \"$x\" \"$1\" end", 1, ShellMode.Posix)
+        if n < 0 then return mismatch
+        let before = region_bytes(sample)
+        let fast = run_fast(sh, sh.ast, n, false, false)
+        let pre = pre_expand(sh, sh.ast, n, 0)
+        let used = region_bytes(sample) - before
+        if fast.kind != R_SLOW ||
+            !pre.ok ||
+            pre.count != 4 ||
+            pre.reads != 0 ||
+            pre.enc != "send\0two words\0outer\0end\0" {
+            return mismatch
+        }
+        return used
+    }
+}
+
+fn want_call_view(mut bad: List[str]) {
+    let before = bad.len
+    let small = call_scratch(0) else -1
+    let wide = call_scratch(64) else -1
+    if small < 0 || wide != small {
+        (mut bad).push("function argument scratch depends on unrelated variables: {small}/{wide}")
+    }
+    var sh = new_sh("call-effects")
+    let st = eval_from(
+        mut sh,
+        "set -- parent; n=4; f() {{ seen=\"$1:$2:$3:$4\"; }}; f \"$1\" \"$n\" \"$((n+=1))\" \"$n\"; after=$1",
+        1,
+        false,
+    )
+    if st != 0 ||
+        value_of(sh, "seen") != "parent:4:5:5" ||
+        value_of(sh, "after") != "parent" ||
+        value_of(sh, "n") != "5" {
+        (mut bad).push("function argument order, effects or restoration")
+    }
+    let (ok, value) = status_word(sh, "\"$1\"", false)
+    sh.opt_u = true
+    let (missing, _empty) = status_word(sh, "\"${{2}}\"", false)
+    if !ok || value != "parent" || missing {
+        (mut bad).push("quoted positional field or nounset fallback")
+    }
+    if bad.len == before then print("PASS function-argument-view")
+}
+
+/// The shortcut must recheck function bindings at execution time and
+/// reject an assignment prefix even when the command itself is simple.
+fn want_status_dispatch(mut bad: List[str]) {
+    var sh = new_sh("status-dispatch")
+    sh.vals["number"] = "7"
+    let plain = simple_in(mut sh.ast, "test \"$number\" -lt 9", 1, ShellMode.Posix)
+    let prefix = simple_in(mut sh.ast, "x=4 test \"$number\" -lt 9", 1, ShellMode.Posix)
+    if plain < 0 || prefix < 0 {
+        (mut bad).push("status dispatch did not parse")
+        return
+    }
+    let initial = copy region initial_status { run_fast(sh, sh.ast, plain, false, false) }
+    let assigned = copy region assigned_status { run_fast(sh, sh.ast, prefix, false, false) }
+    sh.funcs["test"] = 0
+    let named = copy region named_status { run_fast(sh, sh.ast, plain, false, false) }
+    if initial.kind != R_DONE ||
+        !initial.status_route ||
+        initial.status != 0 ||
+        assigned.kind != R_SLOW ||
+        named.kind != R_SLOW {
+        (mut bad).push("late function binding or prefix escaped status dispatch")
+        return
+    }
+    print("PASS status-dispatch")
+}
+
+fn want_quoted_names(mut bad: List[str]) {
+    let before = bad.len
+    var sh = new_sh("quoted-names")
+    sh.vals["count_4"] = " 42 "
+    (mut sh.pos).push("one two")
+    for word in ["\"$count_4\"", "\"${{count_4}}\""] {
+        let (ok, value) = status_word(sh, word, false)
+        if !ok || value != " 42 " { (mut bad).push("quoted scalar {word}") }
+    }
+    for word in ["\"$1\"", "\"${{1}}\""] {
+        let (ok, value) = status_word(sh, word, false)
+        if !ok || value != "one two" { (mut bad).push("quoted positional {word}") }
+    }
+    for word in ["\"$10\"", "\"$1x\"", "\"$LINENO\"", "\"$count_4$1\"", "\"${{v:=side}}\""] {
+        let (ok, _value) = status_word(sh, word, false)
+        if ok { (mut bad).push("non-scalar accepted: {word}") }
+    }
+    if bad.len == before then print("PASS quoted-name-boundaries")
+}
