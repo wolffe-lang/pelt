@@ -1048,7 +1048,7 @@ fn bi_builtin(mut sh: Sh, args: List[str]) -> int {
         let name = args[i]
         i += 1
         if name == "builtin" { continue }
-        if !(is_special_builtin(name) || is_available_builtin(sh, name)) {
+        if name == "false" || !(is_special_builtin(name) || is_available_builtin(sh, name)) {
             diag(mut sh, "builtin: {name}: not a shell builtin")
             return 1
         }
