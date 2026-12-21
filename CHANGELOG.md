@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **Selected Bash mode:** Classify commands with `type -t` and query executable paths with `type -p` or `type -P`.
 - **Selected Bash mode:** Assign formatted output without printing it using `printf -v`, including to indexed array members.
 ## 0.2.0
 

@@ -111,6 +111,21 @@ array kinds, and shell string representation do not change.
 
 In default and POSIX mode, `-v` is still a literal format, not an option.
 
+## Command classification
+
+In Bash mode, `type -t` reports `alias`, `keyword`, `function`, `builtin` or
+`file`. `type -p` prints only a file selected by ordinary lookup. A name
+found as an alias, keyword, function or builtin succeeds without printing a
+path. `type -P` looks for a file even if another kind of command has that
+name. A miss in these forms is silent and makes the final status 1. Paths
+already in the command hash still count; a query does not populate it.
+
+`type -a` and `-f` are not implemented. In particular, Bash's verbose `-a`
+prints canonical function definitions, not just names and classifications.
+The original plain `type` display is unchanged. Pelt recognizes its own
+keywords and aliases; Bash itself requires `expand_aliases` in scripts for
+these alias lookups. None of the new options is enabled in POSIX mode.
+
 ## Other limits
 
 In selected mode, `ulimit -c` reads or sets core-file limits on hosts that supply them. It does not cover other resources such as `ulimit -n`. `PIPESTATUS` records raw foreground stage statuses in stage order, independently of `pipefail` and `!`. A simple command leaves one entry.
