@@ -60,6 +60,7 @@ REQUIRED = [
     "procsub.status",
     "procsub.mapfile",
     "builtin.ulimit-core",
+    "printf.assign",
 ]
 
 REGEX_FEATURES = ("conditional.regex", "special.bash-rematch")

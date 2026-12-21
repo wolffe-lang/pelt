@@ -4755,6 +4755,60 @@
         "sha256": "077ef45fe58118bacd52ed5f080fdc4412ff110334b74f7fbdf15909b1964dca"
       },
       "core_limit": "finite"
+    },
+    {
+      "id": "printf-v-values",
+      "invocation": "script",
+      "role": "feature",
+      "feature": "printf.assign",
+      "argv": [],
+      "source": {
+        "path": "cases/printf-v-values.sh",
+        "sha256": "ed166ace731781407bcd8940163dc18451e0f3e528bdb0d11cfcbef5fdff8f08"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "bytes",
+      "expectation": {
+        "path": "expected/printf-v-values.json",
+        "sha256": "53b21de46a1e48e5a7cd8a195886561168ae4f042ef3ffc37bda11f3520400d8"
+      }
+    },
+    {
+      "id": "printf-v-scope",
+      "invocation": "script",
+      "role": "feature",
+      "feature": "printf.assign",
+      "argv": [],
+      "source": {
+        "path": "cases/printf-v-scope.sh",
+        "sha256": "2fe0d234b32aa308f485d19082458b7e5109ca79cf46e2720b6f18434f3b6ae9"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "bytes",
+      "expectation": {
+        "path": "expected/printf-v-scope.json",
+        "sha256": "dc87a3326464e2534980ca17818505e44a0e35e9e04db461004fc43894d4ead8"
+      }
+    },
+    {
+      "id": "printf-v-errors",
+      "invocation": "script",
+      "role": "feature",
+      "feature": "printf.assign",
+      "argv": [],
+      "source": {
+        "path": "cases/printf-v-errors.sh",
+        "sha256": "b4e05507c6f6d9c1e841ae9f3eb7e187e396b18b60f26fb048dd1e902b307804"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "presence",
+      "expectation": {
+        "path": "expected/printf-v-errors.json",
+        "sha256": "05797fc4608ae1ddbb977ce3c7d9c97228f79a29134ce68bab7a4be285e15cce"
+      }
     }
   ]
 }

@@ -1313,6 +1313,18 @@
         "ulimit-core-inherit",
         "ulimit-core-fail-guard"
       ]
+    },
+    {
+      "id": "printf.assign",
+      "family": "builtins",
+      "summary": "Assign formatted output to a shell variable or indexed element with printf -v",
+      "status": "planned",
+      "rows": [
+        "printf-v-values",
+        "printf-v-scope",
+        "printf-v-errors"
+      ],
+      "evidence": []
     }
   ],
   "later_surfaces": [
