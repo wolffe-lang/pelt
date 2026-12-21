@@ -74,7 +74,8 @@ fn is_available_builtin(sh: Sh, name: str) -> bool {
                 name == "declare" ||
                 name == "mapfile" ||
                 name == "readarray" ||
-                name == "ulimit"
+                name == "ulimit" ||
+                name == "builtin"
         ) &&
             bash_core_1(sh.mode) ||
         (name == "bindings" || name == "abbr") && friendly_active(sh)

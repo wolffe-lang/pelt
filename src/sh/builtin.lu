@@ -80,6 +80,8 @@ fn builtin_args(mut sh: Sh, name: str, args: List[str]) -> int {
         st = bi_cd(mut sh, args)
     } else if name == "command" {
         st = bi_command(mut sh, args)
+    } else if name == "builtin" && bash_core_1(sh.mode) {
+        st = bi_builtin(mut sh, args)
     } else if name == "read" {
         st = bi_read(mut sh, args)
     } else if (name == "mapfile" || name == "readarray") && bash_core_1(sh.mode) {
@@ -1029,6 +1031,36 @@ fn bi_command(mut sh: Sh, args: List[str]) -> int {
     // the utility, never a function: no `command_not_found_handle`
     let rest = args[i..args.len]
     run_external(mut sh, rest, List[str](), List[str](), false, via, false)
+}
+
+/// `builtin [name [arg...]]`: dispatch without looking at aliases,
+/// functions or PATH. Peel nested wrappers without growing the call stack.
+fn bi_builtin(mut sh: Sh, args: List[str]) -> int {
+    var i = 0
+    loop {
+        if i < args.len && args[i] == "--" {
+            i += 1
+        } else if i < args.len && args[i].len > 1 && args[i].starts_with("-") {
+            diag(mut sh, "builtin: {args[i]}: no such option")
+            return 2
+        }
+        if i >= args.len { return 0 }
+        let name = args[i]
+        i += 1
+        if name == "builtin" { continue }
+        if !(is_special_builtin(name) || is_available_builtin(sh, name)) {
+            diag(mut sh, "builtin: {name}: not a shell builtin")
+            return 1
+        }
+        var sub = (mut sh.argpool).pop() else List[str]()
+        (mut sub).clear()
+        for j in i..args.len { (mut sub).push(args[j]) }
+        let st = builtin_args(mut sh, name, sub)
+        (mut sub).clear()
+        (mut sh.argpool).push(take sub)
+        return st
+    }
+    0
 }
 
 /// Where a name the command search reaches would be found: through the
