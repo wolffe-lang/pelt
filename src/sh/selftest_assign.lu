@@ -70,3 +70,29 @@ fn want_assignment_costs(mut bad: List[str]) {
         (mut bad).push("assignment arithmetic effects")
     }
 }
+
+/// The joined value must cost less than a replay even when several
+/// references occur. A later expansion with effects runs only once.
+fn want_joined_assignments(mut bad: List[str]) {
+    let before = bad.len
+    want_assignment_charge(mut bad, "\"${{path}}/leaf\"", "top/one/two/leaf")
+    want_assignment_charge(mut bad, "$n-$path-$n", "7-top/one/two-7")
+    want_assignment_charge(mut bad, "dir/${{n}}th", "dir/7th")
+    want_assignment_charge(mut bad, "\"${{missing}}:$n\"", ":7")
+    var sh = new_sh("joined-assignments")
+    let code = eval_from(
+        mut sh,
+        "n=1; a=pre${{n}}$((n+=1)); b=\"${{n}}${{v:=ok}}\"; c=left\\$n; d=~:~",
+        1,
+        false,
+    )
+    if code != 0 ||
+        value_of(sh, "n") != "2" ||
+        value_of(sh, "a") != "pre12" ||
+        value_of(sh, "v") != "ok" ||
+        value_of(sh, "b") != "2ok" ||
+        value_of(sh, "c") != "left$n" {
+        (mut bad).push("joined assignment fallback effects")
+    }
+    if bad.len == before then print("PASS assignment-read-view")
+}
