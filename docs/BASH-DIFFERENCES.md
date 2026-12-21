@@ -126,6 +126,16 @@ The original plain `type` display is unchanged. Pelt recognizes its own
 keywords and aliases; Bash itself requires `expand_aliases` in scripts for
 these alias lookups. None of the new options is enabled in POSIX mode.
 
+## Calling a shadowed builtin
+
+In Bash mode, `builtin name [arg ...]` calls a builtin directly, without
+looking up a function, alias or executable of that name. It returns the
+builtin's status. No name succeeds, an unknown name returns 1, and an
+invalid option returns 2. Use `--` to end option parsing. Only builtins
+pelt provides are available; this does not add Bash's other builtins or
+change which syntactic forms are parsed as declarations. In POSIX mode,
+`builtin` remains an ordinary command name subject to normal lookup.
+
 ## Other limits
 
 In selected mode, `ulimit -c` reads or sets core-file limits on hosts that supply them. It does not cover other resources such as `ulimit -n`. `PIPESTATUS` records raw foreground stage statuses in stage order, independently of `pipefail` and `!`. A simple command leaves one entry.

@@ -6,6 +6,7 @@ change, in the history at c34932e) and in the README's status.
 
 ## Unreleased
 
+- **Selected Bash mode:** Call a builtin directly with `builtin`, even when a same-name function is defined.
 - **Selected Bash mode:** Classify commands with `type -t` and query executable paths with `type -p` or `type -P`.
 - **Selected Bash mode:** Assign formatted output without printing it using `printf -v`, including to indexed array members.
 - **Selected Bash mode:** `PIPESTATUS` reports the raw statuses of the most recent foreground pipeline in stage order, before `pipefail` or `!` changes the overall status. A simple command leaves one entry.

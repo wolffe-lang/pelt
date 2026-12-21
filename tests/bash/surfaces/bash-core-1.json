@@ -1348,12 +1348,15 @@
       "id": "builtin.bypass",
       "family": "builtins",
       "summary": "Invoke an existing shell builtin even when a function shadows it",
-      "status": "planned",
+      "status": "implemented",
       "rows": [
         "builtin-bypass",
         "builtin-errors"
       ],
-      "evidence": []
+      "evidence": [
+        "builtin-bypass",
+        "builtin-errors"
+      ]
     }
   ],
   "later_surfaces": [
