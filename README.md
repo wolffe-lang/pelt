@@ -277,12 +277,11 @@ pending case still runs on every pass and is reported, never skipped.
 
 `pelt --bash-subset=bash-core-1` selects an experimental, incomplete
 language mode for script files, `-c`, streamed input and the prompt. It
-covers the Bash features listed in the [0.2.0 changelog](CHANGELOG.md),
+covers the features in the [recorded surface](tests/bash/surfaces/bash-core-1.md),
 not every Bash feature. The mode is off by default, independent of
 friendly mode, and cannot be selected when invoked as `sh` or with `--posix`. A forked shell
 inherits the selection; a new pelt invocation needs its own flag. There
 is no command to change the selection after startup. See the
-[recorded surface](tests/bash/surfaces/bash-core-1.md) and the
 [differences ledger](docs/BASH-DIFFERENCES.md). This mode does not make
 pelt a replacement for bash.
 

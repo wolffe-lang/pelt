@@ -98,6 +98,19 @@ printf '<%s>\n' "${lines[@]}"
 
 The shell does not wait for the inner command just to start the foreground command. The foreground and inner commands have separate statuses. Use the saved `$!` with `wait` when the status of the last process substitution matters. An early close by the reader can end its writer with `SIGPIPE`.
 
+## Formatted assignment
+
+In Bash mode, `printf -v name format [arg ...]` saves the formatted bytes
+instead of writing them to stdout. It preserves trailing newlines and stores
+only the bytes before the first NUL. It can update the visible local binding,
+index zero of an array, or a member such as `'a[i+1]'`. An invalid name or a
+missing operand returns 2; a readonly target returns 1 without changing it.
+If formatting returns 1, the text produced up to that point is still assigned.
+Quote an indexed target to prevent pathname expansion. The supported formats,
+array kinds, and shell string representation do not change.
+
+In default and POSIX mode, `-v` is still a literal format, not an option.
+
 ## Other limits
 
 In selected mode, `ulimit -c` reads or sets core-file limits on hosts that supply them. It does not cover other resources such as `ulimit -n`. `PIPESTATUS` records raw foreground stage statuses in stage order, independently of `pipefail` and `!`. A simple command leaves one entry.

@@ -1318,13 +1318,17 @@
       "id": "printf.assign",
       "family": "builtins",
       "summary": "Assign formatted output to a shell variable or indexed element with printf -v",
-      "status": "planned",
+      "status": "implemented",
       "rows": [
         "printf-v-values",
         "printf-v-scope",
         "printf-v-errors"
       ],
-      "evidence": []
+      "evidence": [
+        "printf-v-values",
+        "printf-v-scope",
+        "printf-v-errors"
+      ]
     }
   ],
   "later_surfaces": [

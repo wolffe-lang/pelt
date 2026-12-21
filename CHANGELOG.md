@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **Selected Bash mode:** Assign formatted output without printing it using `printf -v`, including to indexed array members.
 ## 0.2.0
 
 Pelt 0.2.0 adds an experimental Bash subset, enabled with `pelt --bash-subset=bash-core-1`. It supports sparse indexed arrays, basic `[[ ]]` tests and C-locale regular-expression captures, scalar arithmetic commands and C-style loops, process substitution and here strings, `printf %q`, comma-list brace expansion, scalar indirection and pattern replacement, basic `mapfile` and `readarray`, and the `BASH_SOURCE` stack. It also supports core-file limits with `ulimit -c`, and the statuses of a foreground pipeline's stages in `PIPESTATUS`. The subset is off by default and is not a replacement for Bash. Associative arrays, general extended globs, Bash prompt hooks, and resource limits other than the core-file limit remain outside this subset.
