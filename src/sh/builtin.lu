@@ -1180,9 +1180,7 @@ fn type_lookup(mut sh: Sh, args: List[str], from: int, form: char, force_path: b
         let name = args[i]
         var kind = ""
         if !force_path {
-            if alias_set(sh, name) {
-                kind = "alias"
-            } else if is_reserved(name) || name == "[[" || name == "]]" {
+            if is_reserved(name) || name == "[[" || name == "]]" {
                 kind = "keyword"
             } else if (sh.funcs[name] else -1) >= 0 {
                 kind = "function"
