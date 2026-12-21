@@ -4,7 +4,9 @@ printf 'missing=%s\n' "$?"
 type -P printf
 printf 'forced-miss=%s\n' "$?"
 type -tp printf
-printf 'class-over-path=%s\n' "$?"
+printf 'path-last=%s\n' "$?"
+type -pt printf
+printf 'class-last=%s\n' "$?"
 type -tP printf
 printf 'forced-over-class=%s\n' "$?"
 type -t --
