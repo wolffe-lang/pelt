@@ -1083,15 +1083,8 @@ fn unary_test(mut sh: Sh, mut t: Tst, op: str, a: str) -> bool {
     (mode & 512) != 0
 }
 
-/// Both comparison routes parse the same trimmed signed decimal. A
-/// digit at each end rules out surrounding whitespace without trimming.
-fn test_integer(s: str) -> int ! {parse} {
-    if is_digit(ch(s, 0)) && is_digit(ch(s, s.len - 1)) then return to_int(s)
-    to_int(s.trim())
-}
-
 fn int_operand(mut t: Tst, s: str) -> int {
-    let n = test_integer(s) else |_| {
+    let n = to_int(s.trim()) else |_| {
         if t.err.len == 0 {
             t.err = "{s}: an integer is required"
         }
@@ -1133,11 +1126,6 @@ fn binary_test(sh: Sh, mut t: Tst, a: str, op: str, b: str) -> bool {
     }
     let x = int_operand(mut t, a)
     let y = int_operand(mut t, b)
-    integer_relation(x, op, y)
-}
-
-/// The operator has already been checked by the calling parser.
-fn integer_relation(x: int, op: str, y: int) -> bool {
     if op == "-eq" {
         return x == y
     }

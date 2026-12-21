@@ -1572,9 +1572,6 @@ fn status_word(sh: Sh, w: str, procsub: bool) -> (bool, str) {
             c == 42 ||
             c == 63 ||
             c == 91 {
-            if i == 0 && c == 36 && !bash_core_1(sh.mode) {
-                return single_scalar_field(sh.vals, sh.opt_f, w)
-            }
             return (false, "")
         }
         i += 1
@@ -1636,20 +1633,26 @@ fn readonly_status(sh: Sh, a: Ast, n: int, nowait: bool, bg: bool) -> int {
         }
         i += 1
     }
+    var status = if name == "false" then 1 else 0
     if comparison {
-        // The three operands are already known. No Tst argument list or
-        // diagnostic is needed: a bad integer takes the ordinary route.
-        if op == "=" || op == "!=" {
-            return if (left == right) == (op == "=") then 0 else 1
-        }
-        if op != "-eq" && op != "-ne" && op != "-gt" && op != "-ge" && op != "-lt" && op != "-le" {
+        if op != "=" &&
+            op != "!=" &&
+            op != "-eq" &&
+            op != "-ne" &&
+            op != "-gt" &&
+            op != "-ge" &&
+            op != "-lt" &&
+            op != "-le" {
             return -1
         }
-        let x = test_integer(left) else return -1
-        let y = test_integer(right) else return -1
-        return if integer_relation(x, op, y) then 0 else 1
+        var t = Tst { args: List[str](), i: 0, err: "" }
+        let value = binary_test(sh, mut t, left, op, right)
+        if t.err.len > 0 {
+            return -1
+        }
+        status = if value then 0 else 1
     }
-    if name == "false" then 1 else 0
+    status
 }
 
 fn run_fast(sh: Sh, a: Ast, n: int, nowait: bool, bg: bool) -> Fast {

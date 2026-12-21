@@ -1637,42 +1637,12 @@ fn expand_words(mut sh: Sh, words: List[str]) -> List[str] {
     expand_word_fields(mut sh, words)
 }
 
-/// An unquoted scalar expansion is already one field when it is nonempty,
-/// no byte is an IFS separator, and pathname expansion cannot act on it.
-/// Reject marks and even a possible bracket expression rather than trying
-/// to recognize quoted or incomplete patterns here. POSIX mode only.
-fn single_scalar_field(vals: Map[str, str], noglob: bool, word: str) -> (bool, str) {
-    if word.len < 2 || ch(word, 0) != '$' then return (false, "")
-    var name = word[1..word.len]
-    if word.len >= 4 && ch(word, 1) == '{' && ch(word, word.len - 1) == '}' {
-        name = word[2..word.len - 1]
-    }
-    if !is_name(name) || name == "LINENO" then return (false, "")
-    let value = vals[name] else return (false, "")
-    if value.len == 0 then return (false, "")
-    let separators = ifs_in(vals)
-    for b in value.bytes() {
-        let c = b as int
-        if c < 7 || !noglob && (c == 42 || c == 63 || c == 91) || in_ifs(separators, c) {
-            return (false, "")
-        }
-    }
-    (true, value)
-}
-
 fn expand_word_fields(mut sh: Sh, words: List[str]) -> List[str] {
     var out = List[str]()
     for w in words {
         if literal_field(w, sh.opt_f, sh.ast.procsub) {
             (mut out).push(w)
             continue
-        }
-        if ch(w, 0) == '$' && !bash_core_1(sh.mode) {
-            let (one, value) = single_scalar_field(sh.vals, sh.opt_f, w)
-            if one {
-                (mut out).push(value)
-                continue
-            }
         }
         var o = buf()
         xw(mut sh, w, 0, w.len, X_TILDE, mut o)
