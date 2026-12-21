@@ -1057,7 +1057,10 @@ fn assignment_slice(vals: Map[str, str], nounset: bool, raw: str) -> str ! {fall
 /// Its errors go through the existing path for the normal diagnostics.
 fn direct_value(mut sh: Sh, raw: str) -> str ! {fallback} {
     let q = arith_start(raw)
-    if q < 0 then return assignment_slice(sh.vals, sh.opt_u, raw)
+    if q < 0 {
+        let _value = assignment_slice(sh.vals, sh.opt_u, raw) else return fallback
+        return fallback
+    }
     let end = arith_end(raw, q)
     if end != raw.len - q then return fallback
     let expr = raw[q + 3..end - 2]
