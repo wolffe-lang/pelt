@@ -383,6 +383,7 @@ fn printf_var(mut sh: Sh, args: List[str]) -> int {
     }
     cap_cut(mut sh, start)
     if bracket < 0 {
+        if value.len == 0 { return st }
         if set_var(mut sh, target, value) { return st }
         diag(mut sh, "printf: {target}: is read-only")
         return 1
