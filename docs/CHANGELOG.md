@@ -10,6 +10,7 @@ change, in the history at c34932e) and in the README's status.
 - **Selected Bash mode:** Classify commands with `type -t` and query executable paths with `type -p` or `type -P`.
 - **Selected Bash mode:** Assign formatted output without printing it using `printf -v`, including to indexed array members.
 - **Selected Bash mode:** `PIPESTATUS` reports the raw statuses of the most recent foreground pipeline in stage order, before `pipefail` or `!` changes the overall status. A simple command leaves one entry.
+- **Selected Bash mode:** An indexed element assignment expands its value before evaluating its subscript, so changes the subscript makes are not visible to that expansion.
 - **Selected Bash mode:** Read and set core-file limits with `ulimit -c`. Limits are inherited by children. Other resources and default shell modes are unchanged.
 - **Selected Bash mode:** A comparison such as `[ "${#a[@]}" = 0 ]` no longer retains a copy of its arguments each time it runs.
 - **Selected Bash mode:** List declarations such as `local a=(one two)` reuse literal words. When expansion only reads shell state, pelt discards the temporary fields after each list. Lists that assign variables during expansion or run command substitutions still use the original path.
