@@ -802,12 +802,11 @@ fn indexed_assign(mut sh: Sh, w: str, end: int) {
         // read from the frames and never stored: no effect (Bash 5.3, recorded)
         return
     }
+    let key = indexed_number(mut sh, name, w[start + 1..end], true)
+    if sh.flow != F_NONE { return }
     let append = ch(w, end + 1) == '+'
     let from = if append then end + 3 else end + 2
-    // The index can assign variables that the value has already read.
     let tail = indexed_rhs(mut sh, w[from..w.len])
-    if sh.flow != F_NONE { return }
-    let key = indexed_number(mut sh, name, w[start + 1..end], true)
     if sh.flow != F_NONE { return }
     if append {
         let (prior, _had) = indexed_get(sh, name, key)
