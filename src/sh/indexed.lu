@@ -1203,12 +1203,21 @@ fn indexed_list(mut sh: Sh, name: str, node: int, append: bool, scoped: bool) {
         return
     }
     var pending = List[IndexedSlot]()
-    var next = first
+    var order = IndexedOrder { next: first, deferred: -1 }
     var i = 0
     while i < sh.ast.nodes[node].words.len {
-        let w = sh.ast.nodes[node].words[i]
-        next = indexed_member(mut sh, name, w, next, mut pending)
+        indexed_member_value(mut sh, sh.ast.nodes[node].words[i], i, mut order, mut pending)
         if sh.flow != F_NONE { return }
+        i += 1
+    }
+    i = order.deferred
+    while i >= 0 && i < pending.len {
+        let member = pending[i].key
+        let w = if member >= 0 then sh.ast.nodes[node].words[member] else ""
+        let key = indexed_member_key(mut sh, name, w, order.next)
+        if sh.flow != F_NONE { return }
+        pending[i].key = key
+        order.next = indexed_next(key)
         i += 1
     }
     if !indexed_begin(mut sh, name, append, scoped) { return }
@@ -1233,37 +1242,53 @@ fn indexed_literals(sh: Sh, node: int, first: int) -> bool {
     true
 }
 
-/// Expand one list member, keeping explicit indexes and ordinary fields
-/// in order. The old array remains visible until the entire list is ready.
-fn indexed_member(
+/// Implicit keys before the first explicit subscript need no evaluation.
+/// After that point a slot holds its original word's position, or -1
+/// for an implicit field. The same slot receives the final key later.
+struct IndexedOrder {
+    next: int,
+    deferred: int,
+}
+
+fn indexed_member_value(
     mut sh: Sh,
-    name: str,
     w: str,
-    first: int,
+    member: int,
+    mut order: IndexedOrder,
     mut pending: List[IndexedSlot],
-) -> int {
+) {
     let end = if ch(w, 0) == '[' then indexed_close(w, 0) else -1
     if end > 0 && ch(w, end + 1) == '=' {
-        let key = indexed_number(mut sh, name, w[1..end], true)
-        if sh.flow != F_NONE { return -1 }
         let value = indexed_rhs(mut sh, w[end + 2..w.len])
-        if sh.flow != F_NONE { return -1 }
-        (mut pending).push(IndexedSlot { key: key, value: value })
-        return indexed_next(key)
+        if sh.flow != F_NONE { return }
+        if order.deferred < 0 { order.deferred = pending.len }
+        (mut pending).push(IndexedSlot { key: member, value: value })
+        return
     }
     var one = List[str]()
     (mut one).push(w)
     let fields = expand_words(mut sh, one)
-    if sh.flow != F_NONE { return -1 }
-    var next = first
+    if sh.flow != F_NONE { return }
     for value in fields {
-        if next < 0 {
-            fatal(mut sh, "{name}: array index overflow", 1)
-            return -1
+        if order.deferred < 0 && order.next < 0 { order.deferred = pending.len }
+        var key = -1
+        if order.deferred < 0 {
+            key = order.next
+            order.next = indexed_next(key)
         }
-        (mut pending).push(IndexedSlot { key: next, value: value })
-        next = indexed_next(next)
+        (mut pending).push(IndexedSlot { key: key, value: value })
     }
+}
+
+/// Called only after every value has expanded. An empty word represents
+/// a deferred implicit field; an explicit word has already been checked
+/// for its closing bracket and assignment operator.
+fn indexed_member_key(mut sh: Sh, name: str, w: str, next: int) -> int {
+    if w.len > 0 {
+        let end = indexed_close(w, 0)
+        return indexed_number(mut sh, name, w[1..end], true)
+    }
+    if next < 0 { fatal(mut sh, "{name}: array index overflow", 1) }
     next
 }
 
@@ -1279,27 +1304,41 @@ fn pre_members(sh: Sh, a: Ast, name: str, node: int, first: int) -> Pre {
         var t = shadow_read(sh)
         t.ext = Ext.Present(view)
         var pending = List[IndexedSlot]()
-        var next = first
+        var order = IndexedOrder { next: first, deferred: -1 }
         var i = 0
         while i < a.nodes[node].words.len && !t.bail && t.flow == F_NONE {
-            next = indexed_member(mut t, name, a.nodes[node].words[i], next, mut pending)
+            indexed_member_value(mut t, a.nodes[node].words[i], i, mut order, mut pending)
             i += 1
+        }
+        if !t.bail && t.flow == F_NONE {
+            var out = buf()
+            i = 0
+            while i < pending.len && !t.bail && t.flow == F_NONE {
+                let value = pending[i].value
+                if value.contains("\0") { return no }
+                var key = pending[i].key
+                if order.deferred >= 0 && i >= order.deferred {
+                    let w = if key >= 0 then a.nodes[node].words[key] else ""
+                    key = indexed_member_key(mut t, name, w, order.next)
+                    order.next = indexed_next(key)
+                }
+                if !t.bail && t.flow == F_NONE {
+                    put(mut out, "{key}\0")
+                    put(mut out, value)
+                    putb(mut out, 0)
+                }
+                i += 1
+            }
+            if !t.bail && t.flow == F_NONE {
+                t.ext = Ext.Absent
+                return Pre { ok: true, enc: text(out), count: pending.len, reads: t.dir_reads }
+            }
         }
         view = match t.ext {
             Absent => view_new(),
             Present(l) => l,
         }
         t.ext = Ext.Absent
-        if !t.bail && t.flow == F_NONE {
-            var out = buf()
-            for slot in pending {
-                if slot.value.contains("\0") { return no }
-                put(mut out, "{slot.key}\0")
-                put(mut out, slot.value)
-                putb(mut out, 0)
-            }
-            return Pre { ok: true, enc: text(out), count: pending.len, reads: t.dir_reads }
-        }
         if view[0].need_kind == 0 || tries == VIEW_TRIES { return no }
         view_fill(sh.ext, mut view[0])
         tries += 1
