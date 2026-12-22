@@ -1395,6 +1395,24 @@
       }
     },
     {
+      "id": "array-compound-value-order",
+      "invocation": "script",
+      "role": "feature",
+      "feature": "array.indexed",
+      "argv": [],
+      "source": {
+        "path": "cases/array-compound-value-order.sh",
+        "sha256": "eaa5d968337f7dc24ac1d5af41d3c47347ab4155ca4f3caf81e494eb2d8cc32f"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "presence",
+      "expectation": {
+        "path": "expected/array-compound-value-order.json",
+        "sha256": "6b9a0564c4c47bc99a439cc3fa2c04fdd5f77dd83c7de9f586317a859f2bcd11"
+      }
+    },
+    {
       "id": "array-list-words",
       "invocation": "script",
       "role": "feature",
