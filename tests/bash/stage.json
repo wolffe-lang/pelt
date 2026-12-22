@@ -1233,6 +1233,24 @@
       }
     },
     {
+      "id": "array-element-value-order",
+      "invocation": "script",
+      "role": "feature",
+      "feature": "array.index-expression",
+      "argv": [],
+      "source": {
+        "path": "cases/array-element-value-order.sh",
+        "sha256": "70b4ea04ce6555c8c816664c1d776e3e06f37d5d4289077c5957ef19884f3050"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "bytes",
+      "expectation": {
+        "path": "expected/array-element-value-order.json",
+        "sha256": "3cb349e558ac8f28b35d32b0937d920463b374f574df15bd62621fa6b74f049c"
+      }
+    },
+    {
       "id": "array-index-radix",
       "invocation": "script",
       "role": "feature",
