@@ -458,6 +458,14 @@ fn arith_var(mut sh: Sh, mut r: Ar, name: str) -> int {
 
 /// Evaluate `s`. The error, when there is one, is in the second field.
 fn arith(mut sh: Sh, s: str) -> (int, str) {
+    arith_eval(mut sh, s, false)
+}
+
+/// The direct POSIX assignment path has already ruled out every `=`
+/// and all substitutions. In that grammar the outer expression is a
+/// conditional: probing for a write would scan its first name and the
+/// next token, then rewind. Nested expressions use the usual parser.
+fn arith_eval(mut sh: Sh, s: str, read_only_posix: bool) -> (int, str) {
     var r = Ar {
         s: s,
         bash: bash_core_1(sh.mode),
@@ -472,7 +480,11 @@ fn arith(mut sh: Sh, s: str) -> (int, str) {
     if r.i >= r.s.len {
         return (0, "")
     }
-    let v = arith_expr(mut sh, mut r)
+    let v = if read_only_posix {
+        cond_expr(mut sh, mut r)
+    } else {
+        arith_expr(mut sh, mut r)
+    }
     ws(mut r)
     if r.err.len == 0 && r.i < r.s.len {
         ar_err(mut r, "syntax error in \"{s}\"")
