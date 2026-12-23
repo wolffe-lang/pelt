@@ -136,5 +136,26 @@ fn want_assignment_boundaries(mut bad: List[str]) {
     }
     want_arith(mut bad, "missing_24 + 12345", 12345)
     want_arith_error(mut bad, "1z2")
+    // Reusing a read-only expression must preserve precedence and lazy
+    // evaluation, and a refusal must not change the caller's variables.
+    for expr in [
+        "long_name_1 + 1",
+        "long_name_1 ? (long_name_1 + 1) : 1 / 0",
+        "0 ? 1 / 0 : long_name_1 + 1",
+        "  1 + long_name_1 * 2 / 2  ",
+    ] {
+        let direct = direct_value(mut sh, "$(({expr}))") else "refused"
+        let (full, problem) = arith(mut sh, expr)
+        if direct != "43" || full != 43 || problem.len != 0 {
+            (mut bad).push("read-only arithmetic {expr}")
+        }
+    }
+    sh.opt_u = true
+    for expr in ["missing_24 + 1", "long_name_1 += 1", "long_name_1 +", "1 / 0"] {
+        let direct = direct_value(mut sh, "$(({expr}))") else "refused"
+        if direct != "refused" || value_of(sh, "long_name_1") != "42" {
+            (mut bad).push("arithmetic refusal {expr}")
+        }
+    }
     if bad.len == before then print("PASS assignment-boundary-laws")
 }
