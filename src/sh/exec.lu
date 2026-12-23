@@ -1047,85 +1047,7 @@ fn assignment_slice(vals: Map[str, str], nounset: bool, raw: str) -> str ! {fall
     if !plain_lit(pat, false) || pat.contains("}}") || pat.contains("{{") {
         return fallback
     }
-    trim_plain_assignment(value, pat, op == '#', longest)
-}
-
-/// A literal pattern only needs an edge comparison. A single star on
-/// the outside of the removed part lets that literal occur anywhere;
-/// the nearest or farthest occurrence selects the same cut as trying
-/// each character boundary. The caller already excluded quoting and
-/// escapes. Leave every other pattern to the general matcher.
-fn trim_plain_assignment(value: str, pattern: str, prefix: bool, longest: bool) -> str {
-    var anchor = pattern
-    let star = if prefix then ch(pattern, 0) == '*' else ch(pattern, pattern.len - 1) == '*'
-    if star {
-        if pattern.len == 1 then return if longest then "" else value
-        anchor = if prefix then pattern[1..pattern.len] else pattern[0..pattern.len - 1]
-    }
-    for b in anchor.bytes() {
-        let c = b as int
-        if c == 42 || c == 63 || c == 91 {
-            return trim_pattern(value, pattern, prefix, longest)
-        }
-    }
-    if !star {
-        if prefix { return value.strip_prefix(anchor) else value }
-        return value.strip_suffix(anchor) else value
-    }
-    let at = if prefix == longest {
-        value.rfind(anchor) else return value
-    } else {
-        value.find(anchor) else return value
-    }
-    if prefix then value[at + anchor.len..value.len] else value[0..at]
-}
-
-/// A POSIX assignment can join literals and ordinary scalar reads without
-/// copying the variable table. There is no field splitting or globbing.
-/// Read only the names requested; discard scratch and retry normally if
-/// the word needs quoting, tilde expansion, or any effect. No write is
-/// made here, so the ordinary route still sees the original bindings.
-fn joined_assignment(vals: Map[str, str], nounset: bool, raw: str) -> str ! {fallback} {
-    if !raw.contains("$") then return fallback
-    var word = raw
-    if raw.len >= 2 && ch(raw, 0) == '"' && ch(raw, raw.len - 1) == '"' {
-        word = raw[1..raw.len - 1]
-    }
-    copy region joined {
-        var out = buf()
-        var i = 0
-        while i < word.len {
-            let c = ch(word, i)
-            if c != '$' {
-                if c as int < 7 || c == '~' || c == '`' || c == '\\' || c == '\'' || c == '"' {
-                    return fallback
-                }
-                putb(mut out, byte_at(word, i))
-                i += 1
-                continue
-            }
-            let braced = ch(word, i + 1) == '{'
-            let start = i + (if braced then 2 else 1)
-            if !is_alpha(ch(word, start)) then return fallback
-            i = start + 1
-            while i < word.len && is_alnum(ch(word, i)) {
-                i += 1
-            }
-            let name = word[start..i]
-            if name == "LINENO" then return fallback
-            if braced {
-                if ch(word, i) != '}' then return fallback
-                i += 1
-            }
-            let value = vals[name] else {
-                if nounset then return fallback
-                ""
-            }
-            if value.contains("\0") then return fallback
-            put(mut out, value)
-        }
-        text(out)
-    }
+    trim_pattern(value, pat, op == '#', longest)
 }
 
 /// In POSIX mode every arithmetic write operator contains `=` and a
@@ -1135,17 +1057,12 @@ fn joined_assignment(vals: Map[str, str], nounset: bool, raw: str) -> str ! {fal
 /// Its errors go through the existing path for the normal diagnostics.
 fn direct_value(mut sh: Sh, raw: str) -> str ! {fallback} {
     let q = arith_start(raw)
-    if q < 0 {
-        let value = assignment_slice(sh.vals, sh.opt_u, raw) else {
-            return joined_assignment(sh.vals, sh.opt_u, raw)
-        }
-        return value
-    }
+    if q < 0 then return assignment_slice(sh.vals, sh.opt_u, raw)
     let end = arith_end(raw, q)
     if end != raw.len - q then return fallback
     let expr = raw[q + 3..end - 2]
     if !arith_plain(expr) || expr.contains("=") then return fallback
-    let (v, problem) = arith_eval(mut sh, expr, true)
+    let (v, problem) = arith(mut sh, expr)
     if problem.len > 0 then return fallback
     copy region digits { "{v}" }
 }
