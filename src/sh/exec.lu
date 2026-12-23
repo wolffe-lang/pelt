@@ -1145,7 +1145,7 @@ fn direct_value(mut sh: Sh, raw: str) -> str ! {fallback} {
     if end != raw.len - q then return fallback
     let expr = raw[q + 3..end - 2]
     if !arith_plain(expr) || expr.contains("=") then return fallback
-    let (v, problem) = arith(mut sh, expr)
+    let (v, problem) = arith_eval(mut sh, expr, true)
     if problem.len > 0 then return fallback
     copy region digits { "{v}" }
 }
