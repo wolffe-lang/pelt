@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
-"""The Bash export option stays out of other modes, and pelt never imports it."""
+"""Mode boundaries, faithful definitions, and kernel rejection for function export."""
 import argparse
+import errno
+import os
 from pathlib import Path
 import subprocess
 import tempfile
@@ -41,6 +43,24 @@ def main():
             result = run(argv, f"type {NAME} >/dev/null 2>&1; printf '%s\\n' \"$?\"", root, supplied)
             expect(result, 0, b"127\n", False)
             print(f"PASS export-f-no-import-{label}")
+        selected = [pelt, FLAG]
+        result = run(selected, "alias greet='printf alias';\n"
+                     "demo() { greet; }\nexport -f demo; printf '%s:' \"$?\"; demo", root, env)
+        expect(result, 0, b"1:alias", True)
+        print("PASS export-f-refuses-alias-spliced-source")
+        result = run(selected, "demo() { IFS= read -r message; printf '%s\\n' \"$message\"; } <<END\n"
+                     "here-document\nEND\nexport -f demo; printf '%s:' \"$?\"; demo", root, env)
+        expect(result, 0, b"1:here-document\n", True)
+        print("PASS export-f-refuses-external-here-document-source")
+        # A fixed-size observation, not an export policy: above the
+        # execution environment thresholds exercised by the corpus.
+        (root / "large").write_bytes(b"demo() { : '" + b"x" * (1152 * 1024) + b"'; }\n")
+        for label, command in (("spawn", "/bin/true"), ("exec", "exec /bin/true")):
+            result = run(selected, f". ./large; export -f demo || exit 92; {command}", root, env)
+            expect(result, 126, b"", True)
+            if os.strerror(errno.E2BIG).encode() not in result.stderr:
+                raise SystemExit(f"FAIL export-f-kernel-{label}: unexpected diagnostic {result.stderr!r}")
+            print(f"PASS export-f-kernel-{label}")
 
 
 if __name__ == "__main__":
