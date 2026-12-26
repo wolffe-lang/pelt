@@ -136,11 +136,27 @@ pelt provides are available; this does not add Bash's other builtins or
 change which syntactic forms are parsed as declarations. In POSIX mode,
 `builtin` remains an ordinary command name subject to normal lookup.
 
+## Exporting a function
+
+In selected Bash mode, `export -f NAME` passes a named function to Bash child
+processes. `export -nf NAME` removes that mark without changing the function.
+`unset -f NAME` removes both. A redefinition keeps the mark, and a same-name
+scalar and its export mark remain independent. Pelt never imports functions
+from the environment, even in selected mode. The default, `--posix` and `sh`
+modes still reject `export -f`.
+
+A body must be available as one faithful slice of the parsed definition. An
+alias-expanded body or a here-document ending outside that slice is refused
+rather than exported with changed meaning. If an exported function is
+redefined with such a body, children are not given the old definition.
+Function export listing with `export -pf` is not implemented. The kernel's
+execution limits still apply when a child is started.
+
 ## Other limits
 
 In selected mode, `ulimit -c` reads or sets core-file limits on hosts that supply them. It does not cover other resources such as `ulimit -n`. `PIPESTATUS` records raw foreground stage statuses in stage order, independently of `pipefail` and `!`. A simple command leaves one entry.
 
-The recorded brace forms are comma lists, not sequences. Pelt does not promise Bash's exact `RANDOM` sequence. Associative arrays, outbound function export, `time` and `TIMEFORMAT`, `EPOCHREALTIME`, `PROMPT_COMMAND`, and timed `read -t` remain outside this subset. These limits do not turn differential test failures into passes.
+The recorded brace forms are comma lists, not sequences. Pelt does not promise Bash's exact `RANDOM` sequence. Associative arrays, `time` and `TIMEFORMAT`, `EPOCHREALTIME`, `PROMPT_COMMAND`, and timed `read -t` remain outside this subset. These limits do not turn differential test failures into passes.
 
 ## Difference ledger
 

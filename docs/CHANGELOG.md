@@ -6,6 +6,8 @@ change, in the history at c34932e) and in the README's status.
 
 ## Unreleased
 
+- **Selected Bash mode:** Export a named function to Bash children with `export -f` and remove that mark with `export -nf`. Pelt never imports functions from the environment.
+
 - Reading a script file no longer keeps a second copy of its bytes alongside the decoded text.
 
 - **Selected Bash mode:** Call a builtin directly with `builtin`, even when a same-name function is defined.
