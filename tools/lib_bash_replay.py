@@ -3,6 +3,7 @@
 import argparse
 import json
 from pathlib import Path
+import re
 import shutil
 import sys
 import tempfile
@@ -29,6 +30,20 @@ def load(path):
     return json.loads(path.read_text(encoding="utf-8"))
 
 
+def report_fractional_clock(work):
+    path = work / "read-t-clock-observation"
+    measured = ""
+    if not path.is_symlink() and path.is_file():
+        try:
+            with path.open(encoding="ascii") as f:
+                measured = f.read(256).strip()
+        except (OSError, UnicodeError):
+            pass
+    if not re.fullmatch(r"elapsed_ns=-?[0-9]+ requested_ns=[0-9]+ expected_min_ns=[0-9]+ expected_max_ns=[0-9]+", measured):
+        measured = "measurement unavailable"
+    print(f"TIMING read-t-fraction {measured}", flush=True)
+
+
 def replay_case(binary, case, expected, *, flag=FLAG, as_sh=False, loader=None, scratch=None):
     with tempfile.TemporaryDirectory(prefix="pelt-bash-replay-", dir=scratch) as tmp:
         # Resolve the trusted temporary root, not a path beneath it.
@@ -51,8 +66,12 @@ def replay_case(binary, case, expected, *, flag=FLAG, as_sh=False, loader=None, 
         argv = [str(binary), *([flag] if flag else []), *arguments]
         if loader is not None:
             argv = [str(loader), "--library-path", str(loader.parent), *argv]
-        actual = execute([*argv, *case["argv"]], stdin, work, dict(clean_environment(home), **extra), 5,
-                         case["effects"], core_limit=case.get("core_limit"))
+        try:
+            actual = execute([*argv, *case["argv"]], stdin, work, dict(clean_environment(home), **extra), 5,
+                             case["effects"], core_limit=case.get("core_limit"))
+        finally:
+            if case["id"] == "read-t-fraction":
+                report_fractional_clock(work)
     expected = materialize_expectation(case, expected, home)
     changes = compare(expected, actual, case["stderr"])
     if changes:

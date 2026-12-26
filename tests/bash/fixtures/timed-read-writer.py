@@ -24,9 +24,13 @@ def main(which):
         Path("before-read").write_text(str(time.monotonic_ns()), encoding="ascii")
     elif which == "check-clock":
         elapsed = time.monotonic_ns() - int(Path("before-read").read_text(encoding="ascii"))
-        # Coarse sanity window for a 350 ms requested timeout; timings are not golden output.
-        if not 210_000_000 <= elapsed <= 2_400_000_000:
-            raise ValueError(f"fractional read outside its coarse deadline window: {elapsed} ns")
+        # Report the coarse window separately from the recorded stdout.
+        low, high = 210_000_000, 2_400_000_000
+        measured = f"elapsed_ns={elapsed} requested_ns=350000000 expected_min_ns={low} expected_max_ns={high}"
+        with Path("read-t-clock-observation").open("w", encoding="ascii") as observation:
+            print(measured, file=observation)
+        if not low <= elapsed <= high:
+            raise ValueError(f"fractional read outside its coarse deadline window: {measured}")
         print("fractional deadline observed")
     else:
         with open("data.fifo", "wb", buffering=0) as output:
