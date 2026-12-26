@@ -2,6 +2,7 @@
 //! BASH(1) manual, Shell Builtin Commands / read, and the read-t cases.
 
 const READ_TIMEOUT: int = 142
+
 const READ_WAIT_FAILED: int = 4
 
 /// Parse seconds to a nonnegative nanosecond duration. Preserve a
