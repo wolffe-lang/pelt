@@ -1265,7 +1265,6 @@ fn fnset(mut sh: Sh, name: str, body: int) {
 fn fndel(mut sh: Sh, name: str) {
     jot(mut sh, J_FN, name)
     let _f = (mut sh.funcs).remove(name) else 0
-    if bash_core_1(sh.mode) { store_function_export(mut sh, name, "") }
 }
 
 fn aset(mut sh: Sh, name: str, value: str) {
