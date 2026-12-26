@@ -4918,7 +4918,10 @@
       },
       "effects": [],
       "stderr": "bytes",
-      "expectation": null
+      "expectation": {
+        "path": "expected/export-f-transfer.json",
+        "sha256": "cea49c9afa4f59dbe964cdaff3eee2fd5276c8b084f5501dc99394892a34f908"
+      }
     },
     {
       "id": "export-f-unexport",
@@ -4938,7 +4941,10 @@
       },
       "effects": [],
       "stderr": "bytes",
-      "expectation": null
+      "expectation": {
+        "path": "expected/export-f-unexport.json",
+        "sha256": "d70a28c747e21ce986cfe1420c268d3fae25259eabd8f850c8592a9be73d2e9e"
+      }
     },
     {
       "id": "export-f-unset",
@@ -4958,7 +4964,10 @@
       },
       "effects": [],
       "stderr": "bytes",
-      "expectation": null
+      "expectation": {
+        "path": "expected/export-f-unset.json",
+        "sha256": "faf24c96f866f4661dcb8d1a3f64d5311b225930539585a3da0f6ab0105a1926"
+      }
     },
     {
       "id": "export-f-unknown",
@@ -4973,7 +4982,10 @@
       "fixtures": {},
       "effects": [],
       "stderr": "presence",
-      "expectation": null
+      "expectation": {
+        "path": "expected/export-f-unknown.json",
+        "sha256": "28e791acd7e3d9c41178d96c85dbf7f42bd38502f801c07e8771cac92d8a0233"
+      }
     },
     {
       "id": "export-f-exec",
@@ -4988,7 +5000,10 @@
       "fixtures": {},
       "effects": [],
       "stderr": "bytes",
-      "expectation": null
+      "expectation": {
+        "path": "expected/export-f-exec.json",
+        "sha256": "0b4a29075539cfb1738ef4d1a3db4f33f3e61dc7da09c86db3799fea0747ae11"
+      }
     },
     {
       "id": "export-f-subshell",
@@ -5008,7 +5023,10 @@
       },
       "effects": [],
       "stderr": "bytes",
-      "expectation": null
+      "expectation": {
+        "path": "expected/export-f-subshell.json",
+        "sha256": "2ecbeca4d2a9ff16886d197dd0cbd4bf4a62b511c59ba4cd12a8dc2954f5470c"
+      }
     },
     {
       "id": "export-f-size-fits",
@@ -5028,7 +5046,10 @@
       },
       "effects": [],
       "stderr": "bytes",
-      "expectation": null
+      "expectation": {
+        "path": "expected/export-f-size-fits.json",
+        "sha256": "2e10bff1a9e62ab5d8f8881ce8277e19985cea305e5bcb0f4762f0db3adc0fd8"
+      }
     },
     {
       "id": "export-f-size-too-big",
@@ -5048,7 +5069,10 @@
       },
       "effects": [],
       "stderr": "presence",
-      "expectation": null
+      "expectation": {
+        "path": "expected/export-f-size-too-big.json",
+        "sha256": "a6d49b92dc735338c6d37ef41ed44b6606167e79a1ffa61b7ad38866c4eb42d9"
+      }
     }
   ]
 }
