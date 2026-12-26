@@ -1971,6 +1971,208 @@
       }
     },
     {
+      "id": "read-t-fd4",
+      "invocation": "script",
+      "role": "feature",
+      "feature": "read.scalar-timeout",
+      "argv": [],
+      "source": {
+        "path": "cases/read-t-fd4.sh",
+        "sha256": "6d584ef03be961c454d3c411f8feef93c850a16e74264ede33eedc528acc6ef8"
+      },
+      "fixtures": {
+        "timed-read-writer.py": {
+          "path": "fixtures/timed-read-writer.py",
+          "sha256": "2113abe8fffc3e146a2f37883de8d7bc8c22d488897f14af26b82442be4e99d9"
+        }
+      },
+      "effects": [],
+      "stderr": "bytes",
+      "expectation": {
+        "path": "expected/read-t-fd4.json",
+        "sha256": "0d021c9f9ac316aaf7a8fd33d9189745a13f59d35b5c4e6c6ccb4eda68d48bf1"
+      }
+    },
+    {
+      "id": "read-t-empty-timeout",
+      "invocation": "script",
+      "role": "feature",
+      "feature": "read.scalar-timeout",
+      "argv": [],
+      "source": {
+        "path": "cases/read-t-empty-timeout.sh",
+        "sha256": "a3ecfe073cae9fa815181bb016401f8097ea39bbec1e8b3aec01784b2c23b338"
+      },
+      "fixtures": {
+        "timed-read-writer.py": {
+          "path": "fixtures/timed-read-writer.py",
+          "sha256": "2113abe8fffc3e146a2f37883de8d7bc8c22d488897f14af26b82442be4e99d9"
+        }
+      },
+      "effects": [],
+      "stderr": "bytes",
+      "expectation": {
+        "path": "expected/read-t-empty-timeout.json",
+        "sha256": "026a7c3c5e7623d4bdb4b8e039ba1013975f57c0e1b04bc8a0be12936a4ea391"
+      }
+    },
+    {
+      "id": "read-t-partial",
+      "invocation": "script",
+      "role": "feature",
+      "feature": "read.scalar-timeout",
+      "argv": [],
+      "source": {
+        "path": "cases/read-t-partial.sh",
+        "sha256": "85f705faa593bf9556eb48d9a954e2208c62a8c47f8ddb6d4cba0bbf08093111"
+      },
+      "fixtures": {
+        "timed-read-writer.py": {
+          "path": "fixtures/timed-read-writer.py",
+          "sha256": "2113abe8fffc3e146a2f37883de8d7bc8c22d488897f14af26b82442be4e99d9"
+        }
+      },
+      "effects": [],
+      "stderr": "bytes",
+      "expectation": {
+        "path": "expected/read-t-partial.json",
+        "sha256": "5ea6ee7fae39a4a1145c6b6862c2238f5533de2fd9022a628cce8a9acb78789c"
+      }
+    },
+    {
+      "id": "read-t-resume",
+      "invocation": "script",
+      "role": "feature",
+      "feature": "read.scalar-timeout",
+      "argv": [],
+      "source": {
+        "path": "cases/read-t-resume.sh",
+        "sha256": "c53a749724a07962763f0a6e1cad80642c6e697c5298aa3b9fac0cfa5b59dc00"
+      },
+      "fixtures": {
+        "timed-read-writer.py": {
+          "path": "fixtures/timed-read-writer.py",
+          "sha256": "2113abe8fffc3e146a2f37883de8d7bc8c22d488897f14af26b82442be4e99d9"
+        }
+      },
+      "effects": [],
+      "stderr": "bytes",
+      "expectation": {
+        "path": "expected/read-t-resume.json",
+        "sha256": "f3c07a8e35218d9804f41e552a985239543246a9b260c0d667f8c13c17c6ab0d"
+      }
+    },
+    {
+      "id": "read-t-eof",
+      "invocation": "script",
+      "role": "feature",
+      "feature": "read.scalar-timeout",
+      "argv": [],
+      "source": {
+        "path": "cases/read-t-eof.sh",
+        "sha256": "b2e4e042dd35dfa5e23d0e2a9a9727badfafd190fc91c675d9e46b5d3eed5500"
+      },
+      "fixtures": {
+        "timed-read-writer.py": {
+          "path": "fixtures/timed-read-writer.py",
+          "sha256": "2113abe8fffc3e146a2f37883de8d7bc8c22d488897f14af26b82442be4e99d9"
+        }
+      },
+      "effects": [],
+      "stderr": "bytes",
+      "expectation": {
+        "path": "expected/read-t-eof.json",
+        "sha256": "cb50b4c83331d732b91f9038bdfc2b1bf229c45bf9c80d9c3d73c474f4d00d37"
+      }
+    },
+    {
+      "id": "read-t-fraction",
+      "invocation": "script",
+      "role": "feature",
+      "feature": "read.scalar-timeout",
+      "argv": [],
+      "source": {
+        "path": "cases/read-t-fraction.sh",
+        "sha256": "a8d5d84755cf2b880d6e066f50682e3015f34b79d128ee7d3e63fd97026f2a62"
+      },
+      "fixtures": {
+        "timed-read-writer.py": {
+          "path": "fixtures/timed-read-writer.py",
+          "sha256": "2113abe8fffc3e146a2f37883de8d7bc8c22d488897f14af26b82442be4e99d9"
+        }
+      },
+      "effects": [],
+      "stderr": "bytes",
+      "expectation": {
+        "path": "expected/read-t-fraction.json",
+        "sha256": "0e041b407e074aec52703d9ed43f2de200bbd8eee447c161b17a6606f3720390"
+      }
+    },
+    {
+      "id": "read-t-zero-ready",
+      "invocation": "script",
+      "role": "feature",
+      "feature": "read.scalar-timeout",
+      "argv": [],
+      "source": {
+        "path": "cases/read-t-zero-ready.sh",
+        "sha256": "9018b4ea92d09ac10cc93739eb012b9a8fc1f8002a12bcc388707b75541f4a3e"
+      },
+      "fixtures": {
+        "timed-read-writer.py": {
+          "path": "fixtures/timed-read-writer.py",
+          "sha256": "2113abe8fffc3e146a2f37883de8d7bc8c22d488897f14af26b82442be4e99d9"
+        }
+      },
+      "effects": [],
+      "stderr": "bytes",
+      "expectation": {
+        "path": "expected/read-t-zero-ready.json",
+        "sha256": "ac38de980a31a2ce53977c30d37837d77fd10342251379e59777ea54240cb07e"
+      }
+    },
+    {
+      "id": "read-t-zero-empty",
+      "invocation": "script",
+      "role": "feature",
+      "feature": "read.scalar-timeout",
+      "argv": [],
+      "source": {
+        "path": "cases/read-t-zero-empty.sh",
+        "sha256": "d539d15b4da2f2ee1eba9283e45a3170ea7b6bbf391c56c213d4514eb5ff04eb"
+      },
+      "fixtures": {
+        "timed-read-writer.py": {
+          "path": "fixtures/timed-read-writer.py",
+          "sha256": "2113abe8fffc3e146a2f37883de8d7bc8c22d488897f14af26b82442be4e99d9"
+        }
+      },
+      "effects": [],
+      "stderr": "bytes",
+      "expectation": {
+        "path": "expected/read-t-zero-empty.json",
+        "sha256": "ef8470a9250aa8ac544f833bae7ebd9926bacc284a50ce5df0d749385d38e157"
+      }
+    },
+    {
+      "id": "read-t-regular",
+      "invocation": "script",
+      "role": "feature",
+      "feature": "read.scalar-timeout",
+      "argv": [],
+      "source": {
+        "path": "cases/read-t-regular.sh",
+        "sha256": "e350c00a700b9b99c0d7ab06043c86229d5e9ae9b3f9001697f4451b524d221b"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "bytes",
+      "expectation": {
+        "path": "expected/read-t-regular.json",
+        "sha256": "51406dd7fbfa024af4d0e5f6a941eef7612644729120db0b8cc013110a3dbfe4"
+      }
+    },
+    {
       "id": "array-read",
       "invocation": "script",
       "role": "feature",
