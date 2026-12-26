@@ -1,0 +1,47 @@
+#!/usr/bin/env python3
+"""The Bash export option stays out of other modes, and pelt never imports it."""
+import argparse
+from pathlib import Path
+import subprocess
+import tempfile
+
+FLAG = "--bash-subset=bash-core-1"
+NAME = "pelt_opaque_env_row"
+
+
+def run(argv, body, work, env):
+    return subprocess.run([*argv, "-c", body], cwd=work, env=env, stdin=subprocess.DEVNULL,
+                          capture_output=True, timeout=5)
+
+
+def expect(result, status, stdout, stderr_present):
+    actual = (result.returncode, result.stdout, bool(result.stderr))
+    wanted = (status, stdout, stderr_present)
+    if actual != wanted:
+        raise SystemExit(f"FAIL argv={result.args!r}: observed {actual!r}, wanted {wanted!r}")
+
+
+def main():
+    args = argparse.ArgumentParser(description=__doc__)
+    args.add_argument("pelt", type=Path)
+    pelt = str(args.parse_args().pelt.resolve(strict=True))
+    with tempfile.TemporaryDirectory(prefix="pelt-export-isolation-") as root:
+        root = Path(root)
+        home = root / "home"
+        home.mkdir(mode=0o700)
+        sh = root / "sh"
+        sh.symlink_to(pelt)
+        env = {"HOME": str(home), "SHELL": "/bin/sh", "PATH": "/usr/bin:/bin", "LC_ALL": "C", "TZ": "UTC"}
+        isolated = (("default", [pelt]), ("posix", [pelt, "--posix"]), ("sh", [str(sh)]))
+        for label, argv in isolated:
+            expect(run(argv, "demo() { :; }; export -f demo; printf reached", root, env), 2, b"", True)
+            print(f"PASS export-f-disabled-{label}")
+        for label, argv in (*isolated, ("selected", [pelt, FLAG])):
+            supplied = dict(env, **{f"BASH_FUNC_{NAME}%%": "() { printf 'not imported\\n'; }"})
+            result = run(argv, f"type {NAME} >/dev/null 2>&1; printf '%s\\n' \"$?\"", root, supplied)
+            expect(result, 0, b"127\n", False)
+            print(f"PASS export-f-no-import-{label}")
+
+
+if __name__ == "__main__":
+    main()
