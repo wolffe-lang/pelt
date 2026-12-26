@@ -21,6 +21,7 @@ REQUIRED = [
     "local.scalar-scope", "local.bare-default", "array.indexed", "array.associative",
     "array.subscript-arith", "array.compound-list", "array.append", "array.values", "array.keys",
     "array.length", "array.guards", "array.trim", "array.slice", "array.unset", "array.declare-a",
+    "builtin.export-function",
     "array.declare-A", "array.declare-p", "array.readonly", "array.declare-g", "read.array",
     "mapfile.basic", "mapfile.opt-d", "mapfile.opt-n", "mapfile.opt-O", "mapfile.opt-s",
     "mapfile.opt-t", "mapfile.opt-u", "mapfile.opt-C", "mapfile.opt-c", "special.pipestatus",

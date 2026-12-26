@@ -4899,6 +4899,116 @@
         "path": "expected/builtin-errors.json",
         "sha256": "3a9766c2fe3b65c1153c18974ce1335b93f0e46ba7e8d54ac79edbf475813787"
       }
+    },
+    {
+      "id": "export-f-transfer",
+      "invocation": "script",
+      "role": "feature",
+      "feature": "builtin.export-function",
+      "argv": [],
+      "source": {
+        "path": "cases/export-f-transfer.sh",
+        "sha256": "eb905fed44e9f15d0710faf03364f630ea32f75262ee268271b2d438ab8af7f5"
+      },
+      "fixtures": {
+        "export-f-env.py": {
+          "path": "fixtures/export-f-env.py",
+          "sha256": "bb341498d338a09edc372a57424e86337471c88646533babf93fb80bdb2b3d07"
+        }
+      },
+      "effects": [],
+      "stderr": "bytes",
+      "expectation": null
+    },
+    {
+      "id": "export-f-unexport",
+      "invocation": "script",
+      "role": "feature",
+      "feature": "builtin.export-function",
+      "argv": [],
+      "source": {
+        "path": "cases/export-f-unexport.sh",
+        "sha256": "daebf0128c6cd11b2e2c415fbf255a86dc22f37a710a269fba871bcf05bcf219"
+      },
+      "fixtures": {
+        "export-f-env.py": {
+          "path": "fixtures/export-f-env.py",
+          "sha256": "bb341498d338a09edc372a57424e86337471c88646533babf93fb80bdb2b3d07"
+        }
+      },
+      "effects": [],
+      "stderr": "bytes",
+      "expectation": null
+    },
+    {
+      "id": "export-f-unset",
+      "invocation": "script",
+      "role": "feature",
+      "feature": "builtin.export-function",
+      "argv": [],
+      "source": {
+        "path": "cases/export-f-unset.sh",
+        "sha256": "54ad422168b0eab3bc7f280377af22af20ab2a9e27104a7729dc187c8d629ec4"
+      },
+      "fixtures": {
+        "export-f-env.py": {
+          "path": "fixtures/export-f-env.py",
+          "sha256": "bb341498d338a09edc372a57424e86337471c88646533babf93fb80bdb2b3d07"
+        }
+      },
+      "effects": [],
+      "stderr": "bytes",
+      "expectation": null
+    },
+    {
+      "id": "export-f-unknown",
+      "invocation": "script",
+      "role": "feature",
+      "feature": "builtin.export-function",
+      "argv": [],
+      "source": {
+        "path": "cases/export-f-unknown.sh",
+        "sha256": "8581e839654e18b6fbf63b60d36674e129e1b2b9c62e20c8d86979d9acb65784"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "presence",
+      "expectation": null
+    },
+    {
+      "id": "export-f-exec",
+      "invocation": "script",
+      "role": "feature",
+      "feature": "builtin.export-function",
+      "argv": [],
+      "source": {
+        "path": "cases/export-f-exec.sh",
+        "sha256": "80d34ca9ee58fb6d8df963447d34b19bfcadee5e06fffc29bd0f09a4c93f3cd1"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "bytes",
+      "expectation": null
+    },
+    {
+      "id": "export-f-subshell",
+      "invocation": "script",
+      "role": "feature",
+      "feature": "builtin.export-function",
+      "argv": [],
+      "source": {
+        "path": "cases/export-f-subshell.sh",
+        "sha256": "1b9898a9c6416ba785f835c4cd089e2c94872fe9fbc13be94887219db9e15d76"
+      },
+      "fixtures": {
+        "export-f-env.py": {
+          "path": "fixtures/export-f-env.py",
+          "sha256": "bb341498d338a09edc372a57424e86337471c88646533babf93fb80bdb2b3d07"
+        }
+      },
+      "effects": [],
+      "stderr": "bytes",
+      "expectation": null
     }
   ]
 }
