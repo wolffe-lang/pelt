@@ -77,6 +77,8 @@ struct P {
     /// Above 0: no substitution (the lexer's own parse of `$(…)`, which
     /// only finds where it ends).
     no_alias: int,
+    /// A function whose parse substituted an alias has no faithful raw slice.
+    alias_serial: int,
 }
 
 fn new_parser(src: str, line: int) -> P {
@@ -115,6 +117,7 @@ fn new_parser_in(src: str, line: int, mode: ShellMode) -> P {
         blank_end: -1,
         cand: false,
         no_alias: 0,
+        alias_serial: 0,
     }
 }
 
@@ -154,6 +157,7 @@ fn alias_reset(mut p: P) {
     p.blank_end = -1
     p.cand = false
     p.no_alias = 0
+    p.alias_serial = 0
 }
 
 fn fail(mut p: P, msg: str) {
@@ -953,6 +957,7 @@ fn alias_at(mut p: P, mut a: Ast, cmd: bool) -> bool {
         return false
     }
     alias_splice(mut p, name, value)
+    if bash_core_1(p.mode) { p.alias_serial += 1 }
     true
 }
 
@@ -1694,9 +1699,23 @@ fn parse_func(mut p: P, mut a: Ast, name: str, line: int) -> int {
         unexpected(mut p)
         return -1
     }
+    let plain = bash_core_1(p.mode) && p.ast_src.len == 0 && p.pend.len == 0
+    let source_start = p.tstart
+    let serial = p.alias_serial
     let body = parse_command(mut p, mut a)
     let n = add(mut a, K_FUNC, name, line)
     (mut a.nodes[n].kids).push(body)
+    if plain && body >= 0 && p.err.len == 0 && p.ast_src.len == 0 && p.alias_serial == serial {
+        // The compound-command parser peeks beyond its final word. A
+        // newline can read a here-document whose text lies beyond that
+        // peek; that is not a complete slice of this function.
+        let end = if p.have then p.tstart else p.pos
+        if p.pend.len == 0 && !(p.have && p.tk == T_NL && p.pos > end + 1) && end > source_start {
+            (mut a.nodes[n].words).push(p.src)
+            (mut a.nodes[n].ints).push(source_start)
+            (mut a.nodes[n].ints).push(end)
+        }
+    }
     n
 }
 

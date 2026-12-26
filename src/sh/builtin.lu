@@ -569,6 +569,9 @@ fn set_pos(mut sh: Sh, args: List[str], from: int) {
 /// `export` and `readonly`, including `-p`.
 fn bi_export(mut sh: Sh, name: str, args: List[str]) -> int {
     let ro = name == "readonly"
+    if !ro && bash_core_1(sh.mode) && wants_function_export(args) {
+        return bi_export_functions(mut sh, args)
+    }
     // `-p` and `--` (XCU 2.15 `export`, `readonly`; XBD 12.2's `--`):
     // either alone, or both, lists
     var i = 0

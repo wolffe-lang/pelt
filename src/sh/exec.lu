@@ -192,11 +192,13 @@ fn run_node(mut sh: Sh, n: int, k: int) -> int {
     } else if k == K_CASE {
         st = run_case(mut sh, n)
     } else if k == K_FUNC {
+        let name = sh.ast.nodes[n].text
+        let body = sh.ast.nodes[n].kids[0]
         if bash_core_1(sh.mode) {
-            let body = sh.ast.nodes[n].kids[0]
             sh.ast.nodes[body].src = source_here(sh.src_top, sh.istk, sh.sstk)
         }
-        fnset(mut sh, sh.ast.nodes[n].text, sh.ast.nodes[n].kids[0])
+        fnset(mut sh, name, body)
+        if bash_core_1(sh.mode) { refresh_function_export(mut sh, name, n) }
         keep(mut sh.ast)
         st = 0
     }
@@ -3433,6 +3435,7 @@ fn sync_env(sh: Sh) {
                 env_set(k, sh.vals[k] else "") else |_| {}
             }
         }
+        if bash_core_1(sh.mode) { sync_function_exports(sh) }
     }
 }
 
@@ -3469,6 +3472,7 @@ fn sync_env_fast(sh: Sh, tvals: Map[str, str], texported: Map[str, bool]) {
                 env_set(k, tvals[k] else "") else |_| {}
             }
         }
+        if bash_core_1(sh.mode) { sync_function_exports(sh) }
     }
 }
 
@@ -3511,6 +3515,7 @@ fn exec_env(sh: Sh, extra: List[str]) -> List[str] {
             (mut out).push("{k}={sh.vals[k] else ""}")
         }
     }
+    if bash_core_1(sh.mode) { append_function_exports(sh, mut out) }
     out
 }
 
@@ -3598,6 +3603,10 @@ fn read_pending_caps(mut sh: Sh) {
     }
 }
 
+/// E2BIG as the supported Unix hosts report it through Wolf's
+/// process error word (specification, `os.fs.error`).
+const HOST_E2BIG: int = 7
+
 /// Start `path` with `args` and the descriptor table as its map. A
 /// descriptor that is an open capture goes, when the caller waits, to
 /// one pipe read to its end here; when it does not (a pipeline stage),
@@ -3666,7 +3675,8 @@ fn start_child(
         io => { -125 },
         unsupported => { -126 },
     }
-    if hd == -125 && no_magic(path) {
+    let too_big = hd < 0 && bash_core_1(sh.mode) && os_error() == HOST_E2BIG
+    if hd == -125 && !too_big && no_magic(path) {
         // the kernel would not run it and it has no `#!` line: a shell
         // is invoked with the file as its operand (XCU 2.9.1.4), and as
         // dash's that shell is `/bin/sh`. At wolf 0.2.35 the
@@ -3683,6 +3693,10 @@ fn start_child(
     if hd < 0 {
         if cap_r >= 0 {
             fs_close(cap_r) else |_| {}
+        }
+        if too_big {
+            diag(mut sh, "{cmd}: {os_error_text(HOST_E2BIG)}")
+            return (-1, 126)
         }
         let (why, st) = cannot_run(path, -hd)
         if why == "Permission denied" {
@@ -4058,6 +4072,10 @@ fn replace_shell(mut sh: Sh, args: List[str], names: List[str]) -> int {
     // first: the program is the shell's process from here on
     jc_leave(mut sh)
     let first = try_exec(path, args, env, map)
+    if bash_core_1(sh.mode) && os_error() == HOST_E2BIG {
+        diag(mut sh, "exec: {cmd}: {os_error_text(HOST_E2BIG)}")
+        return 126
+    }
     if first == 125 && no_magic(path) {
         // no `#!` line: `/bin/sh FILE ARG…` in the shell's place, as
         // dash's

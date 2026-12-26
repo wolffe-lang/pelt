@@ -102,6 +102,8 @@ fn bash_core_1(mode: ShellMode) -> bool {
 /// builds nothing for it (pelt#295). `proc_node` stays in the state: a
 /// forked child sets it for every node it runs.
 struct ShExt {
+    /// Only locally selected exported functions; no input comes from env.
+    function_exports: Map[str, str],
     indexed: List[Indexed],
     index_undo: List[IndexedUndo],
     proc_fds: List[ProcFd],
@@ -131,6 +133,7 @@ enum Ext {
 fn ext_new() -> List[ShExt] {
     var l = List[ShExt]()
     (mut l).push(ShExt {
+        function_exports: Map[str, str](),
         indexed: List[Indexed](),
         index_undo: List[IndexedUndo](),
         proc_fds: List[ProcFd](),
@@ -1121,6 +1124,7 @@ fn jot(mut sh: Sh, tab: int, name: str) {
     } else if tab == J_FN {
         i = sh.funcs[name] else -1
         had = i >= 0
+        if bash_core_1(sh.mode) { s = function_export_value(sh.ext, name) }
     } else if tab == J_HASH {
         s = sh.hash[name] else ""
         had = s.len > 0
@@ -1192,6 +1196,7 @@ fn journal_back(mut sh: Sh, base: int) {
             } else {
                 let _f = (mut sh.funcs).remove(name) else 0
             }
+            if bash_core_1(sh.mode) { store_function_export(mut sh, name, s) }
         } else if tab == J_HASH {
             if had == 1 {
                 sh.hash[name] = s
@@ -1260,6 +1265,7 @@ fn fnset(mut sh: Sh, name: str, body: int) {
 fn fndel(mut sh: Sh, name: str) {
     jot(mut sh, J_FN, name)
     let _f = (mut sh.funcs).remove(name) else 0
+    if bash_core_1(sh.mode) { store_function_export(mut sh, name, "") }
 }
 
 fn aset(mut sh: Sh, name: str, value: str) {

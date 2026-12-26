@@ -1,0 +1,147 @@
+//! Outbound function export in selected Bash mode. Only a local parse
+//! and an explicit `export -f` can create an entry. The startup
+//! environment is never a source of function definitions.
+
+/// A previously exported name redefined with an unrepresentable body:
+/// retain the attribute for the next definition, not the old child code.
+const FN_EXPORT_NO_SLICE: str = "\0"
+
+fn function_export_value(ext: Ext, name: str) -> str {
+    match ext {
+        Absent => "",
+        Present(l) => l[0].function_exports[name] else "",
+    }
+}
+
+fn store_function_export(mut sh: Sh, name: str, value: str) {
+    if value.len == 0 && function_export_value(sh.ext, name).len == 0 { return }
+    var l = match sh.ext {
+        Absent => ext_new(),
+        Present(old) => old,
+    }
+    if value.len == 0 {
+        let _old = (mut l[0].function_exports).remove(name) else ""
+    } else {
+        l[0].function_exports[name] = value
+    }
+    sh.ext = Ext.Present(l)
+}
+
+/// A function node is allocated after its compound body. Find the
+/// definition attached to the bound body, not a same-name definition
+/// in an unexecuted arm or an earlier body replaced under that name.
+fn function_definition(a: Ast, body: int) -> int {
+    var i = body + 1
+    while i < a.top {
+        if a.nodes[i].kind == K_FUNC && a.nodes[i].kids[0] == body { return i }
+        i += 1
+    }
+    -1
+}
+
+/// The environment receiver recognizes the outer brace-defined function.
+/// Put the original compound command inside it, preserving subshells,
+/// assignments, quoting and redirections without using the job display.
+fn function_export_form(a: Ast, definition: int) -> str {
+    if definition < 0 || a.nodes[definition].words.len == 0 { return FN_EXPORT_NO_SLICE }
+    let src = a.nodes[definition].words[0]
+    let start = a.nodes[definition].ints[0]
+    let end = a.nodes[definition].ints[1]
+    let body = src[start..end]
+    if body.contains("\0") { return FN_EXPORT_NO_SLICE }
+    "() {{\n{body}\n}}"
+}
+
+fn refresh_function_export(mut sh: Sh, name: str, definition: int) {
+    if function_export_value(sh.ext, name).len > 0 {
+        let value = function_export_form(sh.ast, definition)
+        store_function_export(mut sh, name, value)
+    }
+}
+
+fn wants_function_export(args: List[str]) -> bool {
+    for arg in args {
+        if arg == "--" || arg.len < 2 || ch(arg, 0) != '-' { return false }
+        if arg.contains("f") { return true }
+    }
+    false
+}
+
+fn bi_export_functions(mut sh: Sh, args: List[str]) -> int {
+    var remove = false
+    var i = 0
+    while i < args.len && args[i].starts_with("-") && args[i].len > 1 {
+        let opt = args[i]
+        i += 1
+        if opt == "--" { break }
+        for k in 1..opt.len {
+            let c = ch(opt, k)
+            if c == 'n' {
+                remove = true
+            } else if c != 'f' {
+                diag(mut sh, "export: unsupported function option -{c}")
+                return 2
+            }
+        }
+    }
+    if i == args.len {
+        diag(mut sh, "export: function export requires a name")
+        return 2
+    }
+    var status = 0
+    while i < args.len {
+        let name = args[i]
+        i += 1
+        let body = if is_name(name) then (sh.funcs[name] else -1) else -1
+        if body < 0 {
+            diag(mut sh, "export: no function named {name}")
+            status = 1
+            continue
+        }
+        let value = if remove {
+            ""
+        } else {
+            function_export_form(sh.ast, function_definition(sh.ast, body))
+        }
+        if value == FN_EXPORT_NO_SLICE {
+            diag(mut sh, "export: cannot preserve the definition of {name}")
+            status = 1
+            continue
+        }
+        jot(mut sh, J_FN, name)
+        store_function_export(mut sh, name, value)
+    }
+    status
+}
+
+fn function_export_key(name: str) -> str {
+    "BASH_FUNC_{name}%%"
+}
+
+fn sync_function_exports(sh: Sh) {
+    match sh.ext {
+        Absent => {},
+        Present(l) => {
+            for name in l[0].function_exports.keys() {
+                let value = l[0].function_exports[name] else FN_EXPORT_NO_SLICE
+                if value != FN_EXPORT_NO_SLICE {
+                    env_set(function_export_key(name), value) else |_| {}
+                }
+            }
+        },
+    }
+}
+
+fn append_function_exports(sh: Sh, mut env: List[str]) {
+    match sh.ext {
+        Absent => {},
+        Present(l) => {
+            for name in l[0].function_exports.keys() {
+                let value = l[0].function_exports[name] else FN_EXPORT_NO_SLICE
+                if value != FN_EXPORT_NO_SLICE {
+                    (mut env).push("{function_export_key(name)}={value}")
+                }
+            }
+        },
+    }
+}
