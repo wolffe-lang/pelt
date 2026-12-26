@@ -110,6 +110,7 @@ The manifest holds exactly these entries, once each. A change that adds, removes
 | `procsub.mapfile` | Feed redirected process substitution into indexed mapfile, preserving empty lines | implemented |
 | `procsub.status` | Async process substitution identity, explicit wait, and early exit | implemented |
 | `builtin.ulimit-core` | Read and set core-file limits with `ulimit -c` | implemented |
+| `builtin.export-function` | Export designated shell functions to Bash child processes | planned |
 | `builtin.bypass` | Invoke an existing shell builtin even when a function shadows it | implemented |
 | `type.class-and-path` | Classify command lookup with type -t and report executable paths with -p and -P | implemented |
 | `printf.assign` | Assign formatted output to a shell variable or indexed element with printf -v | implemented |

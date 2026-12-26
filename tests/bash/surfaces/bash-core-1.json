@@ -1359,6 +1359,21 @@
         "builtin-bypass",
         "builtin-errors"
       ]
+    },
+    {
+      "id": "builtin.export-function",
+      "family": "builtins",
+      "summary": "Export designated shell functions to Bash child processes",
+      "status": "planned",
+      "rows": [
+        "export-f-transfer",
+        "export-f-unexport",
+        "export-f-unset",
+        "export-f-unknown",
+        "export-f-exec",
+        "export-f-subshell"
+      ],
+      "evidence": []
     }
   ],
   "later_surfaces": [
