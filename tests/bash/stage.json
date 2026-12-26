@@ -5009,6 +5009,46 @@
       "effects": [],
       "stderr": "bytes",
       "expectation": null
+    },
+    {
+      "id": "export-f-size-fits",
+      "invocation": "script",
+      "role": "feature",
+      "feature": "builtin.export-function",
+      "argv": [],
+      "source": {
+        "path": "cases/export-f-size-fits.sh",
+        "sha256": "51d3cb423668824290fe9ceed2296fd6bf5f48cb0e28b390aac0ecc78e4e2b58"
+      },
+      "fixtures": {
+        "export-f-size.py": {
+          "path": "fixtures/export-f-size.py",
+          "sha256": "0deaf652df1adfed1208225eacd4d80eae573170810d21b63ca4f51adf9d13f2"
+        }
+      },
+      "effects": [],
+      "stderr": "bytes",
+      "expectation": null
+    },
+    {
+      "id": "export-f-size-too-big",
+      "invocation": "script",
+      "role": "feature",
+      "feature": "builtin.export-function",
+      "argv": [],
+      "source": {
+        "path": "cases/export-f-size-too-big.sh",
+        "sha256": "23d9f9f34dd1c14958b134842e1018518aba9f623818869359a7fa09c34935f7"
+      },
+      "fixtures": {
+        "export-f-size.py": {
+          "path": "fixtures/export-f-size.py",
+          "sha256": "0deaf652df1adfed1208225eacd4d80eae573170810d21b63ca4f51adf9d13f2"
+        }
+      },
+      "effects": [],
+      "stderr": "presence",
+      "expectation": null
     }
   ]
 }
