@@ -17,16 +17,24 @@ def await_marker(name):
         time.sleep(0.005)
 
 
+def shared_clock_ns():
+    # The two helper processes need the same epoch. This reads the OS
+    # CLOCK_MONOTONIC directly, without Python's older macOS private origin.
+    return time.clock_gettime_ns(time.CLOCK_MONOTONIC)
+
+
 def main(which):
     if which == "await-ready":
         await_marker("writer-ready")
     elif which == "begin-clock":
-        Path("before-read").write_text(str(time.monotonic_ns()), encoding="ascii")
+        Path("before-read").write_text(str(shared_clock_ns()), encoding="ascii")
     elif which == "check-clock":
-        elapsed = time.monotonic_ns() - int(Path("before-read").read_text(encoding="ascii"))
+        elapsed = shared_clock_ns() - int(Path("before-read").read_text(encoding="ascii"))
         # Report the coarse window separately from the recorded stdout.
         low, high = 210_000_000, 2_400_000_000
-        measured = f"elapsed_ns={elapsed} requested_ns=350000000 expected_min_ns={low} expected_max_ns={high}"
+        version = ".".join(map(str, sys.version_info[:3]))
+        measured = (f"elapsed_ns={elapsed} requested_ns=350000000 expected_min_ns={low} "
+                    f"expected_max_ns={high} python={version} clock=CLOCK_MONOTONIC")
         with Path("read-t-clock-observation").open("w", encoding="ascii") as observation:
             print(measured, file=observation)
         if not low <= elapsed <= high:

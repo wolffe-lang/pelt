@@ -39,7 +39,8 @@ def report_fractional_clock(work):
                 measured = f.read(256).strip()
         except (OSError, UnicodeError):
             pass
-    if not re.fullmatch(r"elapsed_ns=-?[0-9]+ requested_ns=[0-9]+ expected_min_ns=[0-9]+ expected_max_ns=[0-9]+", measured):
+    if not re.fullmatch(r"elapsed_ns=-?[0-9]+ requested_ns=[0-9]+ expected_min_ns=[0-9]+ expected_max_ns=[0-9]+ "
+                        r"python=[0-9]+\.[0-9]+\.[0-9]+ clock=CLOCK_MONOTONIC", measured):
         measured = "measurement unavailable"
     print(f"TIMING read-t-fraction {measured}", flush=True)
 
