@@ -53,6 +53,18 @@ struct Startup {
 
 const SUBSET_PREFIX: str = "--bash-subset="
 
+/// A script is read once, as strict UTF-8. The shell reports every
+/// filesystem error as an open failure, separately from invalid text.
+fn read_script(name: str) -> str ! {io, utf8} {
+    let src = fs_read_text(name) else |e| match e {
+        not_found => { return io },
+        denied => { return io },
+        io => { return io },
+        utf8 => { return utf8 },
+    }
+    src
+}
+
 fn run_main_as(invoked_sh: bool, args: List[str], trace_mode: bool) -> int {
     var i = 0
     var posix_mode = false
@@ -187,13 +199,15 @@ fn run_main_as(invoked_sh: bool, args: List[str], trace_mode: bool) -> int {
     } else if !read_stdin && i < args.len {
         name = args[i]
         i += 1
-        let bytes = fs_read_bytes(name) else |_| {
-            eprint("pelt: cannot open {name}")
-            return 127
-        }
-        src = str_from_utf8(bytes) else |_| {
-            eprint("pelt: {name}: not UTF-8 text")
-            return 2
+        src = read_script(name) else |e| match e {
+            io => {
+                eprint("pelt: cannot open {name}")
+                return 127
+            },
+            utf8 => {
+                eprint("pelt: {name}: not UTF-8 text")
+                return 2
+            },
         }
     } else if !dump_tree && !parse_only {
         while i < args.len {
