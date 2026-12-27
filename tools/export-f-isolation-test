@@ -9,6 +9,17 @@ import tempfile
 
 FLAG = "--bash-subset=bash-core-1"
 NAME = "pelt_opaque_env_row"
+TRUE = "/usr/bin/true"
+
+
+def require_true(work, env):
+    try:
+        result = subprocess.run([TRUE], cwd=work, env=env, stdin=subprocess.DEVNULL,
+                                capture_output=True, timeout=5)
+    except (OSError, subprocess.TimeoutExpired) as error:
+        raise SystemExit(f"REFUSED export-f-kernel: cannot run {TRUE}: {error}") from None
+    if result.returncode != 0:
+        raise SystemExit(f"REFUSED export-f-kernel: {TRUE} exited {result.returncode}: {result.stderr!r}")
 
 
 def run(argv, body, work, env):
@@ -34,6 +45,7 @@ def main():
         sh = root / "sh"
         sh.symlink_to(pelt)
         env = {"HOME": str(home), "SHELL": "/bin/sh", "PATH": "/usr/bin:/bin", "LC_ALL": "C", "TZ": "UTC"}
+        require_true(root, env)
         isolated = (("default", [pelt]), ("posix", [pelt, "--posix"]), ("sh", [str(sh)]))
         for label, argv in isolated:
             expect(run(argv, "demo() { :; }; export -f demo; printf reached", root, env), 2, b"", True)
@@ -55,7 +67,7 @@ def main():
         # A fixed-size observation, not an export policy: above the
         # execution environment thresholds exercised by the corpus.
         (root / "large").write_bytes(b"demo() { : '" + b"x" * (1152 * 1024) + b"'; }\n")
-        for label, command in (("spawn", "/bin/true"), ("exec", "exec /bin/true")):
+        for label, command in (("spawn", TRUE), ("exec", f"exec {TRUE}")):
             result = run(selected, f". ./large; export -f demo || exit 92; {command}", root, env)
             expect(result, 126, b"", True)
             if os.strerror(errno.E2BIG).encode() not in result.stderr:
