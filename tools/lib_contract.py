@@ -21,7 +21,7 @@ REQUIRED = [
     "local.scalar-scope", "local.bare-default", "array.indexed", "array.associative",
     "array.subscript-arith", "array.compound-list", "array.append", "array.values", "array.keys",
     "array.length", "array.guards", "array.trim", "array.slice", "array.unset", "array.declare-a",
-    "array.declare-A", "array.declare-p", "array.readonly", "array.declare-g", "read.array",
+    "array.declare-A", "array.declare-p", "array.readonly", "array.declare-g", "read.array", "read.scalar-timeout",
     "mapfile.basic", "mapfile.opt-d", "mapfile.opt-n", "mapfile.opt-O", "mapfile.opt-s",
     "mapfile.opt-t", "mapfile.opt-u", "mapfile.opt-C", "mapfile.opt-c", "special.pipestatus",
     "special.bash-source", "special.funcname", "special.bash-rematch", "conditional.basic",
