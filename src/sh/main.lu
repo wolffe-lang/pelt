@@ -56,13 +56,8 @@ const SUBSET_PREFIX: str = "--bash-subset="
 /// A script is read once, as strict UTF-8. The shell reports every
 /// filesystem error as an open failure, separately from invalid text.
 fn read_script(name: str) -> str ! {io, utf8} {
-    let src = fs_read_text(name) else |e| match e {
-        not_found => { return io },
-        denied => { return io },
-        io => { return io },
-        utf8 => { return utf8 },
-    }
-    src
+    let bytes = fs_read_bytes(name) else |_| { return io }
+    str_from_utf8(bytes) else |_| { return utf8 }
 }
 
 fn run_main_as(invoked_sh: bool, args: List[str], trace_mode: bool) -> int {
