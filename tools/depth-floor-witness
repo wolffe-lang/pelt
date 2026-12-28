@@ -1,0 +1,98 @@
+#!/usr/bin/env python3
+"""Required Linux x86-64 recursion floors at the historical 8 MiB stack."""
+import argparse
+import os
+from pathlib import Path
+import platform
+import resource
+import signal
+import subprocess
+import tempfile
+
+
+STACK = 8 * 1024 * 1024
+FLOORS = {
+    "native": [("func", 224)],
+    "release": [("dot", n) for n in range(1115, 1122)] + [("func", n) for n in range(1304, 1310)],
+}
+WANT = (0, b"bottom\nafter\n", b"")
+
+
+def observe(work, env, shape, depth):
+    if shape == "dot":
+        (work / "d.sh").write_text('if [ "$k" -gt 0 ]; then k=$((k - 1)); . ./d.sh; else echo bottom; fi\n')
+        source = f"k={depth}; . ./d.sh\necho after\n"
+    else:
+        source = ('f() { if [ "$1" -gt 0 ]; then f $(($1 - 1)); else echo bottom; fi; }\n'
+                  f"f {depth}\necho after\n")
+    (work / "deep.sh").write_text(source)
+    p = subprocess.run(["../sh", "deep.sh"], cwd=work, env=env, stdin=subprocess.DEVNULL,
+                       capture_output=True, timeout=12)
+    return p.returncode, p.stdout, p.stderr
+
+
+def classify(result):
+    if result == WANT:
+        return "complete"
+    status, _, stderr = result
+    if status != 0 and b"stack overflow" in stderr.lower():
+        return "stack-overflow"
+    if status in (-signal.SIGSEGV, 128 + signal.SIGSEGV):
+        return "sigsegv"
+    return "other"
+
+
+def main():
+    args = argparse.ArgumentParser(description=__doc__)
+    args.add_argument("--tier", choices=FLOORS, required=True)
+    args.add_argument("--attempts", type=int, choices=range(1, 49), default=4, metavar="1..48")
+    args.add_argument("pelt", type=Path)
+    ns = args.parse_args()
+    if platform.system() != "Linux" or platform.machine() != "x86_64":
+        print("REFUSED depth-floor requires Linux x86-64", flush=True)
+        return 75
+    try:
+        binary = ns.pelt.resolve(strict=True)
+        resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
+        resource.setrlimit(resource.RLIMIT_STACK, (STACK, STACK))
+        if resource.getrlimit(resource.RLIMIT_STACK) != (STACK, STACK):
+            raise ValueError("stack is not exactly 8 MiB")
+        with tempfile.TemporaryDirectory(prefix="pelt-depth-floor-") as temp:
+            root = Path(temp)
+            home, work = root / "home", root / "work"
+            home.mkdir(mode=0o700)
+            work.mkdir()
+            (root / "sh").symlink_to(binary)
+            env = {"HOME": str(home), "SHELL": "/bin/sh", "PATH": "/usr/bin:/bin", "LC_ALL": "C", "TZ": "UTC"}
+            shapes = sorted({shape for shape, _ in FLOORS[ns.tier]})
+            for shape in shapes:
+                actual = observe(work, env, shape, 1)
+                if actual != WANT:
+                    raise ValueError(f"small {shape} control: {actual!r}")
+            print(f"DEPTH-STACK tier={ns.tier} soft={STACK} hard={STACK}", flush=True)
+            failures, other = 0, 0
+            for shape, depth in FLOORS[ns.tier]:
+                summary = dict(complete=0, **{"stack-overflow": 0, "sigsegv": 0, "other": 0})
+                for attempt in range(1, ns.attempts + 1):
+                    actual = observe(work, env, shape, depth)
+                    result = classify(actual)
+                    summary[result] += 1
+                    if result != "complete":
+                        code, out, err = actual
+                        print(f"DEPTH-OBS tier={ns.tier} shape={shape} depth={depth} attempt={attempt} "
+                              f"status={code} reason={result} stdout={out[:256]!r} stderr={err[:256]!r}", flush=True)
+                good = summary["complete"]
+                verdict = "PASS" if good == ns.attempts else "FAIL"
+                failures += verdict == "FAIL"
+                other += summary["other"]
+                print(f"{verdict} depth-floor tier={ns.tier} shape={shape} depth={depth} "
+                      f"complete={good}/{ns.attempts} overflow={summary['stack-overflow']} "
+                      f"sigsegv={summary['sigsegv']} other={summary['other']}", flush=True)
+            return 2 if other else int(bool(failures))
+    except (OSError, ValueError, subprocess.TimeoutExpired) as error:
+        print(f"REFUSED depth-floor: {error}", flush=True)
+        return 75
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
