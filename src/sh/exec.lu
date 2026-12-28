@@ -3458,7 +3458,7 @@ fn sync_env_fast(sh: Sh, tvals: Map[str, str], texported: Map[str, bool]) -> int
                         last = k
                     }
                     let v = tvals[k] else ""
-                    if kv[eq + 1..kv.len] != v {
+                    if kv[eq + 1..kv.len] != v || held > 0 {
                         env_set(k, v) else |_| {}
                         changed += 1
                     }
