@@ -725,7 +725,7 @@ fn std_fds_missing(mut fds: List[int]) {
     for fd in 0..3 {
         let _st = fs_fstat(fd) else |_| {
             if os_error() == HOST_EBADF {
-                fds[fd] = FD_CLOSED
+                fds[fd] = fd
             }
             List[int]()
         }
