@@ -420,6 +420,11 @@ jobs:
         if: ${{ matrix.builds && !cancelled() }}
         run: tools/difftest --bin target/${{ matrix.tier }}
 
+      - name: historical recursion floors at 8 MiB, ${{ matrix.tier }} tier
+        if: ${{ matrix.builds && matrix.os == 'ubuntu-24.04' && !cancelled() }}
+        timeout-minutes: 5
+        run: python3 -I -B tools/depth-floor-witness --tier ${{ matrix.tier }} target/${{ matrix.tier }}/pelt
+
       - name: the harness sees a difference (the planted red)
         # The release leg's: the selftest runs the release build.
         if: ${{ matrix.builds && matrix.tier == 'release' && !cancelled() }}
