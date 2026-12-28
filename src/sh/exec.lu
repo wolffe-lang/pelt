@@ -2192,7 +2192,7 @@ fn fast_shadow(sh: Sh, a: Ast, n: int, nowait: bool, bg: bool, mut t: Sh) -> Fas
             to = pw
         }
     }
-    sync_env_fast(sh, t.vals, t.exported)
+    let _changed = sync_env_fast(sh, t.vals, t.exported)
     var k = 0
     while k < names.len {
         env_set(names[k], values[k]) else |_| {}
@@ -3419,24 +3419,9 @@ fn env_wants(sh: Sh, k: str) -> bool {
 /// or never exported, a command's own assignment left from an earlier
 /// spawn, a name the shell cannot hold (`a.b=1`, which dash drops too).
 /// The lists it reads die with the region.
-fn sync_env(sh: Sh) {
-    region scratch {
-        for kv in env_vars() {
-            let eq = kv.find("=") else -1
-            if eq > 0 {
-                let k = kv[0..eq]
-                if !env_wants(sh, k) {
-                    env_unset(k) else |_| {}
-                }
-            }
-        }
-        for k in sh.exported.keys() {
-            if env_wants(sh, k) {
-                env_set(k, sh.vals[k] else "") else |_| {}
-            }
-        }
-        if bash_core_1(sh.mode) { sync_function_exports(sh) }
-    }
+/// Answers how many names it set or removed.
+fn sync_env(sh: Sh) -> int {
+    sync_env_fast(sh, sh.vals, Map[str, bool]())
 }
 
 /// Whether the fast path's shadow `t` hands `k` to a program: exported
@@ -3451,7 +3436,8 @@ fn fast_wants(sh: Sh, tvals: Map[str, str], texported: Map[str, bool], k: str) -
 
 /// `sync_env` for a program the fast path starts: the shadow `t` holds
 /// only the exports this command made, so the real state's are read too.
-fn sync_env_fast(sh: Sh, tvals: Map[str, str], texported: Map[str, bool]) {
+fn sync_env_fast(sh: Sh, tvals: Map[str, str], texported: Map[str, bool]) -> int {
+    var changed = 0
     region scratch {
         for kv in env_vars() {
             let eq = kv.find("=") else -1
@@ -3459,21 +3445,25 @@ fn sync_env_fast(sh: Sh, tvals: Map[str, str], texported: Map[str, bool]) {
                 let k = kv[0..eq]
                 if !fast_wants(sh, tvals, texported, k) {
                     env_unset(k) else |_| {}
+                    changed += 1
                 }
             }
         }
         for k in sh.exported.keys() {
             if fast_wants(sh, tvals, texported, k) {
                 env_set(k, tvals[k] else "") else |_| {}
+                changed += 1
             }
         }
         for k in texported.keys() {
             if fast_wants(sh, tvals, texported, k) {
                 env_set(k, tvals[k] else "") else |_| {}
+                changed += 1
             }
         }
         if bash_core_1(sh.mode) { sync_function_exports(sh) }
     }
+    changed
 }
 
 /// `env_back` for a program the fast path started (`sync_env_fast`).
@@ -3758,7 +3748,7 @@ fn run_external(
         return st
     }
     flush(mut sh)
-    sync_env(sh)
+    let _changed = sync_env(sh)
     // the command's own assignments, exported to it alone; put back
     // after
     var k = 0
