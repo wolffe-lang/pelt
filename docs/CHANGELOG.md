@@ -6,6 +6,8 @@ change, in the history at c34932e) and in the README's status.
 
 ## Unreleased
 
+- A shell started with standard input, output or error closed (`sh script >&-`) now starts programs, each with that descriptor closed, as under dash. A file the script opens is no longer taken for the closed one: `echo` with standard output closed is a write error instead of writing into that file, and `read` with standard input closed finds no input.
+
 - **Selected Bash mode:** Export a named function to Bash children with `export -f` and remove that mark with `export -nf`. Pelt never imports functions from the environment.
 
 - Reading a script file no longer keeps a second copy of its bytes alongside the decoded text.

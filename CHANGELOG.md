@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- A shell started with standard input, output or error closed (`sh script >&-`) now starts programs, each with that descriptor closed, as under dash. A file the script opens is no longer taken for the closed one: `echo` with standard output closed is a write error instead of writing into that file, and `read` with standard input closed finds no input.
 - Release archives carry `THIRD-PARTY-NOTICES`: the licences of the code every program built with wolf contains. It also has Unicode's, for the character widths.
 - **Selected Bash mode:** Call a builtin directly with `builtin`, even when a same-name function is defined.
 - **Selected Bash mode:** Classify commands with `type -t` and query executable paths with `type -p` or `type -P`.
