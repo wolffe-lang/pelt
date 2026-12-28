@@ -1,0 +1,74 @@
+//! The environment handed to programs: what `sync_env` changes, and that
+//! what it leaves is exactly the exported variables that are set.
+
+/// The process environment as `exec_env` spells a whole one: sorted
+/// `NAME=VALUE` entries, joined.
+fn env_now() -> str {
+    joined_env(sort_strs(env_vars()))
+}
+
+/// One sync's count against `want`, and the environment it left against
+/// the state's own answer.
+fn want_sync(mut bad: List[str], what: str, sh: Sh, want: int) {
+    let got = sync_env(sh)
+    if got != want {
+        (mut bad).push("env-sync {what}: {got} changes, not {want}")
+    }
+    let have = env_now()
+    let owed = joined_env(sort_strs(exec_env(sh, List[str]())))
+    if have != owed {
+        (mut bad).push("env-sync {what}: the environment is not the exports")
+    }
+}
+
+/// `sync_env` before each start makes the changes the shell has made since
+/// the last one, and no others: none for a program that follows another.
+/// The process's own environment is put back at the end.
+fn want_env_sync(mut bad: List[str]) {
+    let before = env_vars()
+    var sh = new_sh("env-sync")
+    // set up from nothing, so each count below is of these names alone
+    let _cleared = sync_env(sh)
+    sh.vals["KEPT"] = "1"
+    sh.vals["LATER"] = "a=b c"
+    sh.vals["EMPTY"] = ""
+    sh.vals["PLAIN"] = "2"
+    for k in ["KEPT", "LATER", "EMPTY", "NOVALUE"] {
+        sh.exported[k] = true
+    }
+    want_sync(mut bad, "first", sh, 3)
+    want_sync(mut bad, "again", sh, 0)
+    sh.vals["LATER"] = "a=b d"
+    want_sync(mut bad, "one value", sh, 1)
+    sh.vals["PLAIN"] = "3"
+    want_sync(mut bad, "not exported", sh, 0)
+    sh.vals["NOVALUE"] = "now"
+    want_sync(mut bad, "one more", sh, 1)
+    // one gone and one new: as many names as before, but not the same
+    let _gone = (mut sh.vals).remove("KEPT") else ""
+    sh.exported["PLAIN"] = true
+    want_sync(mut bad, "one for another", sh, 2)
+    // a command's own assignment left behind, and a name no shell holds
+    env_set("LATER", "from a command") else |_| {}
+    env_set("not.a.name", "1") else |_| {}
+    want_sync(mut bad, "left behind", sh, 2)
+    want_sync(mut bad, "at rest", sh, 0)
+    // `set -a` in one command exports a name in its shadow alone
+    var more = Map[str, bool]()
+    more["SHADOW"] = true
+    more["LATER"] = true
+    var vals = copy sh.vals
+    vals["SHADOW"] = "s"
+    let shadow = sync_env_fast(sh, vals, more)
+    if shadow != 1 || (env_get("SHADOW") else "") != "s" {
+        (mut bad).push("env-sync shadow: {shadow} changes, not 1")
+    }
+    want_sync(mut bad, "after the shadow", sh, 1)
+    let _none = sync_env(new_sh("env-sync"))
+    for kv in before {
+        let eq = kv.find("=") else -1
+        if eq > 0 {
+            env_set(kv[0..eq], kv[eq + 1..kv.len]) else |_| {}
+        }
+    }
+}
