@@ -713,6 +713,25 @@ fn std_fds() -> List[int] {
     f
 }
 
+/// Unix's "bad file descriptor", as `os_error` answers it.
+const HOST_EBADF: int = 9
+
+/// Close in the table each of 0, 1 and 2 the shell was started without
+/// (`sh script >&-`; dash, black-box: `redir/std_closed_*`). A program is
+/// then started with it closed, not refused; and a file the shell opens,
+/// which the host may give that very number, is not taken for the
+/// standard stream by a later `echo` or `read`.
+fn std_fds_missing(mut fds: List[int]) {
+    for fd in 0..3 {
+        let _st = fs_fstat(fd) else |_| {
+            if os_error() == HOST_EBADF {
+                fds[fd] = FD_CLOSED
+            }
+            List[int]()
+        }
+    }
+}
+
 // ------------------------------------------------------------- frames
 
 const J_VAL: int = 1

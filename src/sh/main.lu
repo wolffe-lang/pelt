@@ -247,6 +247,7 @@ fn run_main_as(invoked_sh: bool, args: List[str], trace_mode: bool) -> int {
 
 fn invocation_state(name: str, startup: Startup) -> Sh {
     var sh = new_sh_in(name, startup.mode)
+    std_fds_missing(mut sh.fds)
     import_env(mut sh)
     if bash_core_1(sh.mode) {
         sh.seconds_on = true
