@@ -6,6 +6,8 @@ change, in the history at c34932e) and in the README's status.
 
 ## Unreleased
 
+- Shell functions and sourced files recurse as deeply as they did before `export -f` was added, which had made each level use more stack. On Linux x86-64 with an 8 MiB stack, a release build completes 1,309 levels of a recursive function and 1,121 of a file that sources itself, and a native build completes 224 levels of the function. CI now requires those depths.
+
 - **Selected Bash mode:** Export a named function to Bash children with `export -f` and remove that mark with `export -nf`. Pelt never imports functions from the environment.
 
 - Reading a script file no longer keeps a second copy of its bytes alongside the decoded text.
