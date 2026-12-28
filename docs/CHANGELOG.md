@@ -6,6 +6,8 @@ change, in the history at c34932e) and in the README's status.
 
 ## Unreleased
 
+- Shell functions and sourced files recurse as deeply as they did before `export -f` was added, which had made each level use more stack. On Linux x86-64 with an 8 MiB stack, a release build completes 1,309 levels of a recursive function and 1,121 of a file that sources itself, and a native build completes 224 levels of the function. CI now requires those depths.
+
 - The friendly prompt paints without waiting for den. A timely result refreshes the current edit, and Enter starts the command without waiting for the probe (#369).
 - Pasted and typed-ahead lines keep their order instead of vanishing after the first (#153).
 - The editor takes the terminal before the prompt appears, so the first key is drawn once (#370). It starts the prompt at column zero by writing output, not by asking the terminal, so a delayed reply to pelt can no longer be mistaken for input (#368).
