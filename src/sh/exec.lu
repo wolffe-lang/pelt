@@ -3436,9 +3436,14 @@ fn fast_wants(sh: Sh, tvals: Map[str, str], texported: Map[str, bool], k: str) -
 
 /// `sync_env` for a program the fast path starts: the shadow `t` holds
 /// only the exports this command made, so the real state's are read too.
+/// Only what differs is changed: setting a name searches the whole
+/// environment for it, so setting every name before every start cost
+/// the square of their number.
 fn sync_env_fast(sh: Sh, tvals: Map[str, str], texported: Map[str, bool]) -> int {
     var changed = 0
     region scratch {
+        var held = 0
+        var last = ""
         for kv in env_vars() {
             let eq = kv.find("=") else -1
             if eq > 0 {
@@ -3446,24 +3451,59 @@ fn sync_env_fast(sh: Sh, tvals: Map[str, str], texported: Map[str, bool]) -> int
                 if !fast_wants(sh, tvals, texported, k) {
                     env_unset(k) else |_| {}
                     changed += 1
+                } else {
+                    // sorted, so a name inherited twice follows itself
+                    if k != last {
+                        held += 1
+                        last = k
+                    }
+                    let v = tvals[k] else ""
+                    if kv[eq + 1..kv.len] != v {
+                        env_set(k, v) else |_| {}
+                        changed += 1
+                    }
                 }
             }
         }
+        var wanted = 0
         for k in sh.exported.keys() {
             if fast_wants(sh, tvals, texported, k) {
-                env_set(k, tvals[k] else "") else |_| {}
-                changed += 1
+                wanted += 1
             }
         }
         for k in texported.keys() {
-            if fast_wants(sh, tvals, texported, k) {
-                env_set(k, tvals[k] else "") else |_| {}
-                changed += 1
+            if !marked(sh.exported, k) && fast_wants(sh, tvals, texported, k) {
+                wanted += 1
             }
+        }
+        if held != wanted {
+            changed += add_missing_env(sh, tvals, texported)
         }
         if bash_core_1(sh.mode) { sync_function_exports(sh) }
     }
     changed
+}
+
+/// Set the wanted names the environment does not have; how many.
+fn add_missing_env(sh: Sh, tvals: Map[str, str], texported: Map[str, bool]) -> int {
+    var added = 0
+    var have = Map[str, bool]()
+    for kv in env_vars() {
+        let eq = kv.find("=") else -1
+        if eq > 0 {
+            have[kv[0..eq]] = true
+        }
+    }
+    for table in [sh.exported.keys(), texported.keys()] {
+        for k in table {
+            if !marked(have, k) && fast_wants(sh, tvals, texported, k) {
+                env_set(k, tvals[k] else "") else |_| {}
+                have[k] = true
+                added += 1
+            }
+        }
+    }
+    added
 }
 
 /// `env_back` for a program the fast path started (`sync_env_fast`).
