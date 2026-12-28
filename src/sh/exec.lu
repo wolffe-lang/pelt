@@ -194,17 +194,22 @@ fn run_node(mut sh: Sh, n: int, k: int) -> int {
     } else if k == K_CASE {
         st = run_case(mut sh, n)
     } else if k == K_FUNC {
-        let name = sh.ast.nodes[n].text
-        let body = sh.ast.nodes[n].kids[0]
-        if bash_core_1(sh.mode) {
-            sh.ast.nodes[body].src = source_here(sh.src_top, sh.istk, sh.sstk)
-        }
-        fnset(mut sh, name, body)
-        if bash_core_1(sh.mode) { refresh_function_export(mut sh, name, n) }
-        keep(mut sh.ast)
+        define_function(mut sh, n)
         st = 0
     }
     node_end(mut sh, k, st)
+}
+
+/// Keep definition and export bookkeeping out of the recursive dispatcher.
+fn define_function(mut sh: Sh, n: int) {
+    let name = sh.ast.nodes[n].text
+    let body = sh.ast.nodes[n].kids[0]
+    if bash_core_1(sh.mode) {
+        sh.ast.nodes[body].src = source_here(sh.src_top, sh.istk, sh.sstk)
+    }
+    fnset(mut sh, name, body)
+    if bash_core_1(sh.mode) { refresh_function_export(mut sh, name, n) }
+    keep(mut sh.ast)
 }
 
 /// What follows a node of kind `k` that answered `st`: `$?`, and a
