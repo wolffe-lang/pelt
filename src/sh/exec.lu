@@ -2287,12 +2287,9 @@ fn fast_shadow(sh: Sh, a: Ast, n: int, nowait: bool, bg: bool, mut t: Sh) -> Fas
 fn entry_odd(e: List[byte]) -> bool {
     var k = 1
     while k < e.len {
-        if e[k] as int == 61 {
-            return false
-        }
         k += 1
     }
-    true
+    false
 }
 
 /// Look through the environment for such an entry. Once is enough: the
