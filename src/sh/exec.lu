@@ -2198,18 +2198,15 @@ fn fast_shadow(sh: Sh, a: Ast, n: int, nowait: bool, bg: bool, mut t: Sh) -> Fas
         env_set(names[k], values[k]) else |_| {}
         k += 1
     }
+    // after `&` without job control the shell's own 0 is the null
+    // device `run_async` opened
+    let null = if bg && !sh.jc_on then fd_in(sh.fds, 0) else FD_CLOSED
+    let map = start_map(t.fds, to, null)
     var hd = -1
     if by_job {
-        hd = os_spawn_job(
-            path,
-            fields[1..fields.len],
-            map_to(t.fds, to),
-            jgroup,
-            jtty,
-            jc_defaults(sh),
-        ) else -1
+        hd = os_spawn_job(path, fields[1..fields.len], map, jgroup, jtty, jc_defaults(sh)) else -1
     } else {
-        hd = os_spawn_fds(path, fields[1..fields.len], map_to(t.fds, to)) else -1
+        hd = os_spawn_fds(path, fields[1..fields.len], map) else -1
     }
     if cap_w >= 0 {
         fs_close(cap_w) else |_| {}
@@ -2280,6 +2277,13 @@ fn fast_shadow(sh: Sh, a: Ast, n: int, nowait: bool, bg: bool, mut t: Sh) -> Fas
         set_out(mut r, got)
     }
     r
+}
+
+/// The map a program the fast path starts is given. `null`: the handle
+/// of the null device the shell holds at its own 0 for a program after
+/// `&`, or `FD_CLOSED`.
+fn start_map(fds: List[int], to: int, null: int) -> List[int] {
+    map_to(fds, to)
 }
 
 /// A child's descriptor map (`[os.proc.fds]`) for the shadow's table:
