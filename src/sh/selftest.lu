@@ -1281,6 +1281,7 @@ pub fn self_test() -> List[str] {
     }
     want_exec_env(mut bad)
     want_env_sync(mut bad)
+    want_start_maps(mut bad)
     want_conditions(mut bad)
     want_jobs(mut bad)
     want_node_texts(mut bad)

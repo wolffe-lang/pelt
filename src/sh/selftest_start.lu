@@ -1,0 +1,34 @@
+//! The descriptor map a program after `&` is started with.
+
+/// `start_map` of a table against the map it must give, both spelled.
+fn want_start_map(
+    mut bad: List[str],
+    what: str,
+    fds: List[int],
+    to: int,
+    null: int,
+    want: List[int],
+) {
+    let got = start_map(fds, to, null)
+    if "{got}" != "{want}" {
+        (mut bad).push("start-map {what}: {got}, not {want}")
+    }
+}
+
+/// A plain program after `&` takes what an empty map means, the null
+/// device and the shell's own 1 and 2, so it is given one and the start
+/// copies no memory. Every other table is spelled out.
+fn want_start_maps(mut bad: List[str]) {
+    let none = List[int]()
+    want_start_map(mut bad, "plain", [9, 1, 2], -1, 9, none)
+    want_start_map(mut bad, "3 closed", [9, 1, 2, FD_CLOSED], -1, 9, none)
+    want_start_map(mut bad, "not after &", [0, 1, 2], -1, FD_CLOSED, [0, 0, 1, 1, 2, 2])
+    want_start_map(mut bad, "no null device", [FD_CLOSED, 1, 2], -1, FD_CLOSED, [0, -1, 1, 1, 2, 2])
+    want_start_map(mut bad, "the shell's own 0", [0, 1, 2], -1, 0, [0, 0, 1, 1, 2, 2])
+    want_start_map(mut bad, "own input", [10, 1, 2], -1, 9, [0, 10, 1, 1, 2, 2])
+    want_start_map(mut bad, "own output", [9, 10, 2], -1, 9, [0, 9, 1, 10, 2, 2])
+    want_start_map(mut bad, "2 to 1", [9, 1, 1], -1, 9, [0, 9, 1, 1, 2, 1])
+    want_start_map(mut bad, "1 closed", [9, FD_CLOSED, 2], -1, 9, [0, 9, 1, -1, 2, 2])
+    want_start_map(mut bad, "3 open", [9, 1, 2, 9], -1, 9, [0, 9, 1, 1, 2, 2, 3, 9])
+    want_start_map(mut bad, "a pipe", [9, CAP_BASE - 1, 2], 12, 9, [0, 9, 1, 12, 2, 2])
+}
