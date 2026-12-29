@@ -1,0 +1,9 @@
+plain: A=1 B=unset P=unset
+own: A=2 B=3 P=unset
+after: A=1 B=unset P=unset
+changed: A=changed B=unset P=unset
+subshell: A=inner B=unset P=plain
+first: A=4 B=unset P=unset
+last: A=changed B=5 P=unset
+unset: A=unset B=unset P=plain
+the shell: A=unset B=unset P=plain

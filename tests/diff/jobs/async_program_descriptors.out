@@ -1,0 +1,22 @@
+plain: 0
+plain 0 open
+plain 1 open
+plain 2 open
+plain 3 closed
+from-the-file
+own input: 0
+from-the-file
+closed, then own input: 0
+0 closed by the command: 0 closed
+1 closed by the command: 1 closed
+3 from 0: 3 open
+to-error
+2 to 1: 0
+own output: kept
+from-the-file
+from an open 3: 0
+3 handed on: from-the-file
+3 closed again: 3 closed
+in a subshell: 0
+beside a pipe: 0
+in a braced list with its own input: 0
