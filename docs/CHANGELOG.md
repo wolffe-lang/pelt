@@ -12,6 +12,7 @@ change, in the history at c34932e) and in the README's status.
   standard-library revision and the recorded shell behavior are unchanged.
 
 - Starting a program changes only the environment entries that differ since the last start, where every exported variable used to be set again each time.
+- A program run in the background without job control starts without copying the shell's memory on Linux, when the command has no redirection of its own and the shell has nothing open above descriptor 2.
 
 - A shell started with standard input, output or error closed (`sh script >&-`) now starts programs, each with that descriptor closed, as under dash. A file the script opens is no longer taken for the closed one: `echo` with standard output closed is a write error instead of writing into that file, and `read` with standard input closed finds no input.
 
