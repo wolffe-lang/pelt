@@ -1,0 +1,5 @@
+TIMEFORMAT='a%Qb'; time false; echo "status $?"
+TIMEFORMAT='%2'; time :; echo "digit $?"
+TIMEFORMAT='%l'; time :; echo "l $?"
+TIMEFORMAT='%lP'; time :; echo "lP $?"
+TIMEFORMAT='%12R'; time :; echo "digits $?"

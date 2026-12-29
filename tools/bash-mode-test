@@ -45,6 +45,8 @@ set -o pipefail
 false | true
 printf 'pipefail=%s\\n' "$?"
 printf 'quote=%s\\n' $'a\\tb'
+time() {{ printf 'time=%s\\n' "$*"; }}
+time : one
 printf 'literal=%s\\n' '[[ ]] a=(one) <(echo) {FLAG}'
 while IFS= read -r line; do printf 'here=%s\\n' "$line"; done <<'END'
 [[ ]] a=(one) <(echo) {FLAG}
@@ -268,7 +270,7 @@ def unknown_subset(r):
 
 def posix_preserved(r):
     want = (b"bare=outer\nassigned=inner\nouter=outer/unset\nbraces={one,two}\nappend=127/outer\n"
-            b"pipefail=1\nquote=a\tb\nliteral=[[ ]] a=(one) <(echo) --bash-subset=bash-core-1\n"
+            b"pipefail=1\nquote=a\tb\ntime=: one\nliteral=[[ ]] a=(one) <(echo) --bash-subset=bash-core-1\n"
             b"here=[[ ]] a=(one) <(echo) --bash-subset=bash-core-1\n")
     for name, args in (("pelt", []), ("sh", []), ("pelt --posix", ["--posix"])):
         p = r.run(name, [*args, "-c", POSIX_CONTROL], argv0="sh" if name == "sh" else None)

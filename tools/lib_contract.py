@@ -25,7 +25,7 @@ REQUIRED = [
     "array.declare-A", "array.declare-p", "array.readonly", "array.declare-g", "read.array",
     "mapfile.basic", "mapfile.opt-d", "mapfile.opt-n", "mapfile.opt-O", "mapfile.opt-s",
     "mapfile.opt-t", "mapfile.opt-u", "mapfile.opt-C", "mapfile.opt-c", "special.pipestatus",
-    "special.bash-source", "special.funcname", "special.bash-rematch", "conditional.basic",
+    "special.time", "special.bash-source", "special.funcname", "special.bash-rematch", "conditional.basic",
     "conditional.nosplit", "conditional.pattern", "conditional.boolean",
     "conditional.arithmetic-operands", "conditional.regex", "procsub.input", "procsub.output",
     "procsub.redirect",

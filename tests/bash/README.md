@@ -38,7 +38,7 @@ The `array-call-*` rows use [run 50196969941](https://github.com/wolffe-lang/pel
 
 The ten `pipeline-status-*` cases come from [oracle run 50374912009](https://github.com/wolffe-lang/pelt/actions/runs/50374912009) at `6f44f7f5`, `record.json` SHA-256 `904502996a6aba7b5437d24419839ddd52a7bdb222c9db21f5c901fe0ae337a9`. The default-mode Bash recording distinguishes stage order from exit order, the most recent foreground pipeline from its overall status, and the next command's replacement of `PIPESTATUS`. A lock synchronizes the completion-order case, and a marker holds a background child until the next command has observed the foreground vector. The driver compares the recorded output and status; no expectation was supplied for these cases before recording.
 
-The `printf-v-*`, `type-options-*`, `builtin-bypass` and `builtin-errors`
+The `time-*`, `printf-v-*`, `type-options-*`, `builtin-bypass` and `builtin-errors`
 rows were drafted against default-mode Bash 5.3.20(1)-release on macOS.
 The pinned Linux oracle gate compares the same stdout bytes, exit statuses,
 and stderr classes; the draft recording is not a substitute for that gate.

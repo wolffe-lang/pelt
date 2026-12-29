@@ -5073,6 +5073,150 @@
         "path": "expected/export-f-size-too-big.json",
         "sha256": "a6d49b92dc735338c6d37ef41ed44b6606167e79a1ffa61b7ad38866c4eb42d9"
       }
+    },
+    {
+      "id": "time-format",
+      "invocation": "script",
+      "role": "feature",
+      "feature": "special.time",
+      "argv": [],
+      "source": {
+        "path": "cases/time-format.sh",
+        "sha256": "5648a03f4673b42ff62863e28ffef3ad40785cdec68a5c681e3f5204de0697ca"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "bytes",
+      "expectation": {
+        "path": "expected/time-format.json",
+        "sha256": "854cf5d9d8c7a1efa8b08aa29021affee6a6719350a76cf114ab9ad0047c0b31"
+      }
+    },
+    {
+      "id": "time-status",
+      "invocation": "script",
+      "role": "feature",
+      "feature": "special.time",
+      "argv": [],
+      "source": {
+        "path": "cases/time-status.sh",
+        "sha256": "421a962ec2eab555cddd21be721a97ae67d6f89b0c152881f2d8dfe0f0f48048"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "bytes",
+      "expectation": {
+        "path": "expected/time-status.json",
+        "sha256": "43975132761e634f8715162bc6390cde6a480ea53c11fe97804811d5a022c335"
+      }
+    },
+    {
+      "id": "time-where",
+      "invocation": "script",
+      "role": "feature",
+      "feature": "special.time",
+      "argv": [],
+      "source": {
+        "path": "cases/time-where.sh",
+        "sha256": "81fcdd4b7d37f01e7dbfb10d3e93a2450f1d0dcf3ff08b46f196d4949fd844a5"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "bytes",
+      "expectation": {
+        "path": "expected/time-where.json",
+        "sha256": "f9b5fd860592f9b6a6f1ae0163841201504eb4fc9a1a5689cfdd20fbb5c240ff"
+      }
+    },
+    {
+      "id": "time-words",
+      "invocation": "script",
+      "role": "feature",
+      "feature": "special.time",
+      "argv": [],
+      "source": {
+        "path": "cases/time-words.sh",
+        "sha256": "4e7b24411ef36ae63c34723d23f77d93687296fde76ad8015d0d49993f79448f"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "bytes",
+      "expectation": {
+        "path": "expected/time-words.json",
+        "sha256": "549030e791de20a1a56dcd9b8145350bb9ef1bd556273540f7ae25a7a9e1f15c"
+      }
+    },
+    {
+      "id": "time-syntax",
+      "invocation": "script",
+      "role": "feature",
+      "feature": "special.time",
+      "argv": [],
+      "source": {
+        "path": "cases/time-syntax.sh",
+        "sha256": "1ea28a84adbdda7b14d3744dce4a0ae55124fd0cbb20c810349dc3f83cb24f83"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "bytes",
+      "expectation": {
+        "path": "expected/time-syntax.json",
+        "sha256": "88de3e29b18865c2a367136be8ea5dfed720b2c95c7842e27a9e01e771eb8660"
+      }
+    },
+    {
+      "id": "time-variable",
+      "invocation": "script",
+      "role": "feature",
+      "feature": "special.time",
+      "argv": [],
+      "source": {
+        "path": "cases/time-variable.sh",
+        "sha256": "7b49c2aab7703d65b70ef4165ef658114757ecc5a7f22b07a4f7936643142c23"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "bytes",
+      "expectation": {
+        "path": "expected/time-variable.json",
+        "sha256": "8a000a71a6ea60b37b969db6a84fde43564524c6e20281288e43e5e508698ec3"
+      }
+    },
+    {
+      "id": "time-bad-format",
+      "invocation": "script",
+      "role": "feature",
+      "feature": "special.time",
+      "argv": [],
+      "source": {
+        "path": "cases/time-bad-format.sh",
+        "sha256": "584f4d8b95577fb6467be171c03f9d7d6efc3e3b763b77bd9a9989962ada8256"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "presence",
+      "expectation": {
+        "path": "expected/time-bad-format.json",
+        "sha256": "980697deff79f9348ae79d93968c4c17a4763b4e450594de093cf81a3bb85a46"
+      }
+    },
+    {
+      "id": "time-measures",
+      "invocation": "script",
+      "role": "feature",
+      "feature": "special.time",
+      "argv": [],
+      "source": {
+        "path": "cases/time-measures.sh",
+        "sha256": "5b80e8241f07260cc0221d56689f2d8caf4cb692f8a18e4b017a75805efd1702"
+      },
+      "fixtures": {},
+      "effects": [],
+      "stderr": "bytes",
+      "expectation": {
+        "path": "expected/time-measures.json",
+        "sha256": "1185ac9a470b72fab3970a469d931ae723c67a07d5d82e984287b43d85ddfd62"
+      }
     }
   ]
 }
