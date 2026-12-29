@@ -73,7 +73,7 @@ fn builtin_args(mut sh: Sh, name: str, args: List[str]) -> int {
     } else if name == "trap" {
         st = bi_trap(mut sh, args)
     } else if name == "times" {
-        emit(mut sh, "0m0.000s 0m0.000s\n0m0.000s 0m0.000s\n")
+        st = bi_times(mut sh)
     } else if name == "pwd" {
         st = bi_pwd(mut sh, args)
     } else if name == "cd" {
@@ -221,6 +221,38 @@ fn bi_break(mut sh: Sh, name: str, args: List[str]) -> int {
     sh.flow = if name == "break" then F_BREAK else F_CONTINUE
     sh.flow_n = n
     0
+}
+
+/// `times` (XCU 2.15): the processor time of the shell, then that of the
+/// children it has waited for. In a subshell's process both start from
+/// zero (`[os.clock.cpu]`). A system that keeps no such time is an error:
+/// a zero would read as a measurement.
+fn bi_times(mut sh: Sh) -> int {
+    let said = copy region figures {
+        let (user, system) = os_cpu_self() else (-1, -1)
+        let (kids_user, kids_system) = os_cpu_children() else (-1, -1)
+        if user < 0 || kids_user < 0 {
+            ""
+        } else {
+            let own = "{minutes(user)} {minutes(system)}"
+            let kids = "{minutes(kids_user)} {minutes(kids_system)}"
+            "{own}\n{kids}\n"
+        }
+    }
+    if said.len == 0 {
+        diag(mut sh, "times: this system keeps no processor times")
+        return 1
+    }
+    emit(mut sh, said)
+    0
+}
+
+/// Microseconds as minutes and seconds, `1m2.345s`, cut to a millisecond
+/// as Bash prints them. dash prints six decimals of a clock that counts
+/// hundredths.
+fn minutes(us: int) -> str {
+    let ms = us / 1000
+    "{ms / 60000}m{ms / 1000 % 60}.{pad_zeros("{ms % 1000}", 3)}s"
 }
 
 fn bi_shift(mut sh: Sh, args: List[str]) -> int {
