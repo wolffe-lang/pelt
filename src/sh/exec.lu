@@ -2322,7 +2322,7 @@ fn start_map(fds: List[int], to: int, null: int) -> List[int] {
         while k < fds.len && fds[k] == FD_CLOSED {
             k += 1
         }
-        if k == fds.len {
+        if k > fds.len {
             return List[int]()
         }
     }
