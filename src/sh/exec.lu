@@ -2281,8 +2281,20 @@ fn fast_shadow(sh: Sh, a: Ast, n: int, nowait: bool, bg: bool, mut t: Sh) -> Fas
 
 /// The map a program the fast path starts is given. `null`: the handle
 /// of the null device the shell holds at its own 0 for a program after
-/// `&`, or `FD_CLOSED`.
+/// `&`, or `FD_CLOSED`. An empty map gives the null device at 0, this
+/// process's own 1 and 2 and nothing else (`[os.proc.fds]`), so a table
+/// that says just that is given one: on Linux the runtime then starts
+/// the program without copying the shell's memory.
 fn start_map(fds: List[int], to: int, null: int) -> List[int] {
+    if null >= 3 && fd_in(fds, 0) == null && fd_in(fds, 1) == 1 && fd_in(fds, 2) == 2 {
+        var k = 3
+        while k < fds.len && fds[k] == FD_CLOSED {
+            k += 1
+        }
+        if k == fds.len {
+            return List[int]()
+        }
+    }
     map_to(fds, to)
 }
 
