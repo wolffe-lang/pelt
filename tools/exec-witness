@@ -19,6 +19,10 @@ SHELL:
   fds     SHELL -c 'exec 3>FILE; exec sh -c "echo through >&3"' leaves
           `through` in FILE: a descriptor the shell opened is the new
           program's.
+  same    `env` and `env & wait` print the same entries, for a shell started
+          with one name twice, a name no shell can hold and a value that is
+          not UTF-8 (which must be among them): a program after `&` is given
+          what any other is.
   status  SHELL -c 'exec sh -c "kill -TERM \\$\\$"' ends by SIGTERM as
           seen by ITS parent (this program): there is no shell left in
           between to turn the signal into an exit status.
@@ -27,6 +31,7 @@ usage: tools/exec-witness SHELL
 Exits 1 when any row fails.
 """
 
+import ctypes
 import os
 import signal
 import subprocess
@@ -39,6 +44,20 @@ def _defaults():
     for s in (signal.SIGHUP, signal.SIGINT, signal.SIGQUIT, signal.SIGTERM):
         signal.signal(s, signal.SIG_DFL)
     signal.pthread_sigmask(signal.SIG_SETMASK, [])
+
+
+ODD = [b"PATH=/usr/bin:/bin", b"HOME=/", b"LC_ALL=C", b"TWICE=1", b"TWICE=2", b"not.a.name=1", b"RAW=\xff"]
+
+
+def _start_odd(shell, script):
+    """Replace this process by the shell with ODD, which no Python mapping can spell, as its environment."""
+    def run():
+        _defaults()
+        libc = ctypes.CDLL(None)
+        argv = [os.fsencode(shell), b"-c", script]
+        libc.execve(argv[0], (ctypes.c_char_p * 4)(*argv, None), (ctypes.c_char_p * (len(ODD) + 1))(*ODD, None))
+        os._exit(127)
+    return run
 
 
 def comm(pid):
@@ -101,6 +120,15 @@ def main(argv):
         good = got == "through\n" and r.returncode == 0
         print(f"exec-witness: fds     {'ok  ' if good else 'FAIL'} descriptor 3 wrote {got!r}"
               f" (exit {r.returncode}, stderr {r.stderr!r})")
+        ok = ok and good
+
+        # same
+        r = subprocess.run([shell], cwd=cwd, capture_output=True, stdin=subprocess.DEVNULL,
+                           preexec_fn=_start_odd(shell, b"env; echo ===; env & wait"))
+        fore, _, back = r.stdout.partition(b"===\n")
+        fore, back = sorted(fore.splitlines()), sorted(back.splitlines())
+        good = r.returncode == 0 and r.stderr == b"" and fore == back and b"RAW=\xff" in back
+        print(f"exec-witness: same    {'ok  ' if good else 'FAIL'} {back if good else (fore, back, r.stderr)}")
         ok = ok and good
 
         # status
