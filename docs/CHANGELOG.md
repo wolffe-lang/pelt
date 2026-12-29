@@ -6,6 +6,8 @@ change, in the history at c34932e) and in the README's status.
 
 ## Unreleased
 
+- **Selected Bash mode:** Time a pipeline with `time` or `time -p`, in the form `TIMEFORMAT` sets.
+
 - `times` prints the processor time of the shell and of the children it has waited for, where it always printed zeros.
 
 - Pin wolf 0.2.49 and lupin 0.1.64. The new runtime fixes a macOS hang

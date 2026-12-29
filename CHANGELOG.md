@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **Selected Bash mode:** Time a pipeline with `time` or `time -p`, in the form `TIMEFORMAT` sets.
 - `times` prints the processor time of the shell and of the children it has waited for, where it always printed zeros.
 - Starting a program changes only the environment entries that differ since the last start, where every exported variable used to be set again each time.
 - A program run in the background without job control starts without copying the shell's memory on Linux, when the command has no redirection of its own and the shell has nothing open above descriptor 2.
