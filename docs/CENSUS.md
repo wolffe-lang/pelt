@@ -784,7 +784,7 @@ Not counted: 43 statements recorded for what dash does where POSIX leaves the be
 | shift/1 | shift n drops the first n positional parameters; default 1; shift 0 changes nothing | met | `builtin/shift`, `builtin/c_shift` |  |
 | shift/2 | shift by more than $# fails with a message (a non-interactive shell may exit) | met | `builtin/shift_error` |  |
 | times/1 | times writes two lines of user and system times in the form NmN.NNs NmN.NNs | met | `builtin/times`, `builtin/c_times_format` |  |
-| times/2 | times reports real accumulated times: after burning CPU the shell's user time is not zero | met | `builtin/c_times_real` |  |
+| times/2 | times reports real accumulated times: after burning CPU the shell's user time is not zero | met | `builtin/c_times_self`, `builtin/c_times_children`, `builtin/c_times_real` |  |
 | trap/1 | trap action condition... sets the action; it runs via eval when the condition arises | met | `signal/trap_int`, `signal/trap_term`, `signal/trap_hup`, `signal/trap_quit`, `signal/trap_usr2`, `signal/trap_eval`, `signal/trap_two` |  |
 | trap/2 | trap - condition resets to default; a first operand that is an unsigned integer resets all operands | met | `signal/trap_reset`, `signal/trap_reset_number`, `builtin/trap_reset`, `signal/c_trap_reset_forms` |  |
 | trap/3 | trap '' condition ignores the signal | met | `signal/trap_ignore`, `signal/trap_ignore_int` |  |
