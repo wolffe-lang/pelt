@@ -6,6 +6,8 @@ change, in the history at c34932e) and in the README's status.
 
 ## Unreleased
 
+- `times` prints the processor time of the shell and of the children it has waited for, where it always printed zeros.
+
 - Pin wolf 0.2.49 and lupin 0.1.64. The new runtime fixes a macOS hang
   opening a FIFO when a signal arrives as the other end connects. This
   affects the process-substitution output-redirection case (#356). The
