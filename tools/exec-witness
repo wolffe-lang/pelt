@@ -20,8 +20,9 @@ SHELL:
           `through` in FILE: a descriptor the shell opened is the new
           program's.
   same    `env` and `env & wait` print the same entries, for a shell started
-          with one name twice, a name no shell can hold and a value that is
-          not UTF-8 (which must be among them): a program after `&` is given
+          with one name twice, a name no shell can hold, a value that is not
+          UTF-8 (which must be among them) and an entry with no `=` (which
+          must not, as under dash and Bash): a program after `&` is given
           what any other is.
   status  SHELL -c 'exec sh -c "kill -TERM \\$\\$"' ends by SIGTERM as
           seen by ITS parent (this program): there is no shell left in
@@ -46,7 +47,7 @@ def _defaults():
     signal.pthread_sigmask(signal.SIG_SETMASK, [])
 
 
-ODD = [b"PATH=/usr/bin:/bin", b"HOME=/", b"LC_ALL=C", b"TWICE=1", b"TWICE=2", b"not.a.name=1", b"RAW=\xff"]
+ODD = [b"PATH=/usr/bin:/bin", b"HOME=/", b"LC_ALL=C", b"TWICE=1", b"TWICE=2", b"not.a.name=1", b"RAW=\xff", b"BROKEN"]
 
 
 def _start_odd(shell, script):
@@ -127,7 +128,7 @@ def main(argv):
                            preexec_fn=_start_odd(shell, b"env; echo ===; env & wait"))
         fore, _, back = r.stdout.partition(b"===\n")
         fore, back = sorted(fore.splitlines()), sorted(back.splitlines())
-        good = r.returncode == 0 and r.stderr == b"" and fore == back and b"RAW=\xff" in back
+        good = r.returncode == 0 and r.stderr == b"" and fore == back and b"RAW=\xff" in back and b"BROKEN" not in back
         print(f"exec-witness: same    {'ok  ' if good else 'FAIL'} {back if good else (fore, back, r.stderr)}")
         ok = ok and good
 
