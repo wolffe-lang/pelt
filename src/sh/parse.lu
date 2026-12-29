@@ -1198,6 +1198,16 @@ fn parse_pipeline(mut p: P, mut a: Ast) -> int {
         bang = 1
         advance(mut p)
     }
+    if bash_core_1(p.mode) && is_word(mut p, mut a, "time") {
+        let timed = parse_timed(mut p, mut a)
+        if bang == 0 || p.err.len > 0 {
+            return timed
+        }
+        let n = add(mut a, K_PIPE, "", line)
+        (mut a.nodes[n].ints).push(1)
+        (mut a.nodes[n].kids).push(timed)
+        return n
+    }
     let first = parse_command(mut p, mut a)
     if p.err.len > 0 {
         return first

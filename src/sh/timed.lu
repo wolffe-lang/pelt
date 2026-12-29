@@ -1,0 +1,179 @@
+//! sh.timed — `time`, a word before a pipeline in Bash mode: how long the
+//! pipeline took, and the processor time it used.
+//!
+//! References consulted: the Bash Reference Manual's "Pipelines" and
+//! `TIMEFORMAT`; black-box runs of Bash 5.3.20 (`tests/bash`, the `time-*`
+//! rows); wolf's `spec/11-os.md` at v0.2.49 (`[os.clock.cpu]`). No
+//! shell's source.
+//!
+//! The processor time is the shell's own and that of the children it
+//! waited for, read before and after. A background child that is waited
+//! for in between is counted too: the system keeps one sum for them all.
+
+const TIME_FORM: str = "\nreal\t%3lR\nuser\t%3lU\nsys\t%3lS"
+
+const TIME_POSIX_FORM: str = "real %2R\nuser %2U\nsys %2S"
+
+/// `time [-p] [--] [pipeline]`. Bash gives `time --` the `-p` form too.
+fn parse_timed(mut p: P, mut a: Ast) -> int {
+    let n = add(mut a, K_TIME, "", p.tl)
+    advance(mut p)
+    var posix = 0
+    while is_word(mut p, mut a, "-p") || is_word(mut p, mut a, "time") {
+        if p.tx == "-p" {
+            posix = 1
+        }
+        advance(mut p)
+    }
+    if is_word(mut p, mut a, "--") {
+        posix = 1
+        advance(mut p)
+    }
+    (mut a.nodes[n].ints).push(posix)
+    let k = peek(mut p, mut a)
+    if k == T_NL || k == T_EOF || k == T_OP && (p.tx == ";" || p.tx == "&") {
+        return n
+    }
+    let kid = parse_pipeline(mut p, mut a)
+    if p.err.len == 0 {
+        (mut a.nodes[n].kids).push(kid)
+    }
+    n
+}
+
+/// This process's user and system time with that of the children it has
+/// waited for, in microseconds, or -1 where the system keeps none.
+fn cpu_used() -> (int, int) {
+    let (user, system) = os_cpu_self() else (-1, -1)
+    let (kids_user, kids_system) = os_cpu_children() else (-1, -1)
+    if user < 0 || kids_user < 0 {
+        return (-1, -1)
+    }
+    (user + kids_user, system + kids_system)
+}
+
+fn run_timed(mut sh: Sh, n: int) -> int {
+    let line = sh.ast.nodes[n].line
+    let posix = sh.ast.nodes[n].ints[0] == 1
+    let began = os_clock_ns()
+    let (user, system) = copy region before { cpu_used() }
+    var st = 0
+    if sh.ast.nodes[n].kids.len > 0 {
+        st = run(mut sh, sh.ast.nodes[n].kids[0])
+    }
+    // a `return` leaves the function without the figures, as in Bash
+    if sh.flow == F_RETURN || sh.flow == F_ABANDON {
+        return st
+    }
+    let real = (os_clock_ns() - began) / 1000
+    let (user_now, system_now) = copy region after { cpu_used() }
+    sh.line = line
+    if user < 0 || user_now < 0 {
+        diag(mut sh, "time: this system keeps no processor times")
+        return st
+    }
+    // read once the pipeline has ended, which may have set it
+    let form = if posix {
+        TIME_POSIX_FORM
+    } else if has_var(sh, "TIMEFORMAT") {
+        value_of(sh, "TIMEFORMAT")
+    } else {
+        TIME_FORM
+    }
+    // written inside the region, and only a count comes out of it: text
+    // or a pair of them would stay until the shell ends, once a `time`
+    flush(mut sh)
+    let err = fd_get(sh, 2)
+    let left = copy region figures {
+        let said = timed_text(form, real, user_now - user, system_now - system)
+        if said.problem.len == 0 && !is_cap(err) {
+            write_handle(err, said.text)
+        }
+        said.problem.len + (if is_cap(err) then said.text.len else 0)
+    }
+    if left > 0 {
+        let said = timed_text(form, real, user_now - user, system_now - system)
+        if said.problem.len > 0 {
+            diag(mut sh, "TIMEFORMAT: `{said.problem}': invalid format")
+        } else {
+            write_fd(mut sh, 2, said.text)
+        }
+    }
+    st
+}
+
+struct Timed {
+    text: str,
+    /// The directive no figure answers, or nothing.
+    problem: str,
+}
+
+/// `form` with its figures: `%R`, `%U` and `%S` in seconds, with a digit
+/// for the decimals (three unless given, six at most) and an `l` for
+/// minutes too; `%P`, the processor time as a percentage of the real; `%%`.
+/// A `%` that ends the form stands for itself. No form is no text.
+fn timed_text(form: str, real: int, user: int, system: int) -> Timed {
+    if form.len == 0 {
+        return Timed { text: "", problem: "" }
+    }
+    var o = buf()
+    var i = 0
+    while i < form.len {
+        let c = ch(form, i)
+        if c != '%' || i + 1 == form.len {
+            putb(mut o, byte_at(form, i))
+            i += 1
+            continue
+        }
+        let start = i
+        i += 1
+        var places = 3
+        var long = false
+        if ch(form, i) == '%' {
+            putc(mut o, '%')
+            i += 1
+            continue
+        }
+        if ch(form, i) == 'P' {
+            let hundredths = if real > 0 then (user + system) * 10000 / real else 0
+            put(mut o, "{hundredths / 100}.{pad_zeros("{hundredths % 100}", 2)}")
+            i += 1
+            continue
+        }
+        if ch(form, i) >= '0' && ch(form, i) <= '9' {
+            places = byte_at(form, i) - 48
+            i += 1
+        }
+        if ch(form, i) == 'l' {
+            long = true
+            i += 1
+        }
+        let which = ch(form, i)
+        if which == 'R' {
+            put(mut o, seconds_text(real, places, long))
+        } else if which == 'U' {
+            put(mut o, seconds_text(user, places, long))
+        } else if which == 'S' {
+            put(mut o, seconds_text(system, places, long))
+        } else {
+            // up to the byte that is wrong, with it when it is a character
+            let stop = if byte_at(form, i) > 0 && byte_at(form, i) < 128 then i + 1 else i
+            return Timed { text: "", problem: form[start..stop] }
+        }
+        i += 1
+    }
+    putc(mut o, '\n')
+    Timed { text: text(o), problem: "" }
+}
+
+/// Microseconds as seconds with `places` decimals, cut and not rounded:
+/// `62.345`, or with `long` `1m2.345s`.
+fn seconds_text(us: int, places: int, long: bool) -> str {
+    let whole = us / 1000000
+    var part = ""
+    if places > 0 {
+        let six = pad_zeros("{us % 1000000}", 6)
+        part = ".{six[0..if places < 6 then places else 6]}"
+    }
+    if long then "{whole / 60}m{whole % 60}{part}s" else "{whole}{part}"
+}

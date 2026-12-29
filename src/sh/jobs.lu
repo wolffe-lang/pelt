@@ -2055,6 +2055,12 @@ fn put_node(mut o: Buf, a: Ast, n: int) {
             put_node(mut o, a, kid)
             i += 1
         }
+    } else if k == K_TIME {
+        put(mut o, if a.nodes[n].ints[0] == 1 then "time -p" else "time")
+        for kid in a.nodes[n].kids {
+            putc(mut o, ' ')
+            put_node(mut o, a, kid)
+        }
     } else if k == K_SUBSHELL {
         putc(mut o, '(')
         put_node(mut o, a, a.nodes[n].kids[0])

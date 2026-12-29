@@ -1,0 +1,26 @@
+//! What `time` prints: each figure, and the forms it refuses.
+
+fn want_timed(mut bad: List[str], form: str, want: str, problem: str) {
+    let got = timed_text(form, 62345678, 1234567, 65004)
+    if got.text != want || got.problem != problem {
+        (mut bad).push("timed {form}: <{got.text}> <{got.problem}>, not <{want}> <{problem}>")
+    }
+}
+
+fn want_timed_forms(mut bad: List[str]) {
+    want_timed(mut bad, TIME_FORM, "\nreal\t1m2.345s\nuser\t0m1.234s\nsys\t0m0.065s\n", "")
+    want_timed(mut bad, TIME_POSIX_FORM, "real 62.34\nuser 1.23\nsys 0.06\n", "")
+    want_timed(mut bad, "%R %0R %1R %6R %9R", "62.345 62 62.3 62.345678 62.345678\n", "")
+    want_timed(mut bad, "%lR %0lU %5lS", "1m2.345s 0m1s 0m0.06500s\n", "")
+    want_timed(mut bad, "%P %% \\t %", "2.08 % \\t %\n", "")
+    want_timed(mut bad, "", "", "")
+    want_timed(mut bad, "a%Qb", "", "%Q")
+    want_timed(mut bad, "%2", "", "%2")
+    want_timed(mut bad, "%2P", "", "%2P")
+    want_timed(mut bad, "%12R", "", "%12")
+    want_timed(mut bad, "%\u{e9}", "", "%")
+    // no real time has passed: no percentage to give
+    if timed_text("%P", 0, 5, 5).text != "0.00\n" {
+        (mut bad).push("timed percentage of nothing")
+    }
+}

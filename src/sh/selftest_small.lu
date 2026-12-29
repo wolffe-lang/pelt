@@ -20,8 +20,11 @@ fn want_small_fixes(mut bad: List[str]) {
     if !saved.contains("set -o monitor\n") || !saved.contains("set -o nolog\n") {
         (mut bad).push("monitor-nolog-roundtrip")
     }
-    let spelled = "{minutes(0)} {minutes(999)} {minutes(1000)} {minutes(59999999)} {minutes(60000000)} {minutes(3725004000)}"
-    if spelled != "0m0.000s 0m0.000s 0m0.001s 0m59.999s 1m0.000s 62m5.004s" {
+    var spelled = ""
+    for us in [0, 999, 1000, 59999999, 60000000, 3725004000] {
+        spelled = "{spelled} {seconds_text(us, 3, true)}"
+    }
+    if spelled != " 0m0.000s 0m0.000s 0m0.001s 0m59.999s 1m0.000s 62m5.004s" {
         (mut bad).push("times-spelling: {spelled}")
     }
     if printf_float(12345.678, 'g', 6, false, false, false) != "12345.7" {

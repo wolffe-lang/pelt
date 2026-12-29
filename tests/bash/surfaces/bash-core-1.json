@@ -1013,7 +1013,7 @@
       "id": "special.time",
       "family": "special-parameters",
       "summary": "time before a pipeline, and TIMEFORMAT",
-      "status": "planned",
+      "status": "implemented",
       "rows": [
         "time-format",
         "time-status",
@@ -1024,7 +1024,16 @@
         "time-bad-format",
         "time-measures"
       ],
-      "evidence": []
+      "evidence": [
+        "time-format",
+        "time-status",
+        "time-where",
+        "time-words",
+        "time-syntax",
+        "time-variable",
+        "time-bad-format",
+        "time-measures"
+      ]
     },
     {
       "id": "special.bash-source",

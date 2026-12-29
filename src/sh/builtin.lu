@@ -234,8 +234,8 @@ fn bi_times(mut sh: Sh) -> int {
         if user < 0 || kids_user < 0 {
             ""
         } else {
-            let own = "{minutes(user)} {minutes(system)}"
-            let kids = "{minutes(kids_user)} {minutes(kids_system)}"
+            let own = "{seconds_text(user, 3, true)} {seconds_text(system, 3, true)}"
+            let kids = "{seconds_text(kids_user, 3, true)} {seconds_text(kids_system, 3, true)}"
             "{own}\n{kids}\n"
         }
     }
@@ -245,14 +245,6 @@ fn bi_times(mut sh: Sh) -> int {
     }
     emit(mut sh, said)
     0
-}
-
-/// Microseconds as minutes and seconds, `1m2.345s`, cut to a millisecond
-/// as Bash prints them. dash prints six decimals of a clock that counts
-/// hundredths.
-fn minutes(us: int) -> str {
-    let ms = us / 1000
-    "{ms / 60000}m{ms / 1000 % 60}.{pad_zeros("{ms % 1000}", 3)}s"
 }
 
 fn bi_shift(mut sh: Sh, args: List[str]) -> int {
@@ -1125,7 +1117,8 @@ fn show_one(mut sh: Sh, name: str, via: str) -> int {
     if sh.funcs.has(name) ||
         is_special_builtin(name) ||
         is_available_builtin(sh, name) ||
-        is_reserved(name) {
+        is_reserved(name) ||
+        bash_core_1(sh.mode) && name == "time" {
         emit(mut sh, "{name}\n")
         return 0
     }
@@ -1149,7 +1142,7 @@ fn show_one(mut sh: Sh, name: str, via: str) -> int {
 /// pelt's words; a name that is none is said there too (dash), with
 /// 127.
 fn type_one(mut sh: Sh, name: str, via: str) -> int {
-    if is_reserved(name) {
+    if is_reserved(name) || bash_core_1(sh.mode) && name == "time" {
         emit(mut sh, "{name} is a reserved word\n")
         return 0
     }
@@ -1249,7 +1242,7 @@ fn type_lookup(mut sh: Sh, args: List[str], from: int, form: char, force_path: b
         if !force_path {
             if alias_set(sh, name) {
                 kind = "alias"
-            } else if is_reserved(name) || name == "[[" || name == "]]" {
+            } else if is_reserved(name) || name == "[[" || name == "]]" || name == "time" {
                 kind = "keyword"
             } else if (sh.funcs[name] else -1) >= 0 {
                 kind = "function"

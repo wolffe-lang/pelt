@@ -1280,6 +1280,7 @@ pub fn self_test() -> List[str] {
         (mut bad).push("signal_words: {signal_words(999999)}")
     }
     want_exec_env(mut bad)
+    want_timed_forms(mut bad)
     want_env_sync(mut bad)
     want_start_maps(mut bad)
     want_odd_entries(mut bad)

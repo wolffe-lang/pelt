@@ -75,6 +75,10 @@ const K_CONDITIONAL: int = 17
 /// A compound indexed assignment attached to its simple command.
 const K_INDEXED: int = 18
 
+/// `time` before a pipeline (`sh.timed`): the pipeline, or nothing, and
+/// whether `-p` was given.
+const K_TIME: int = 19
+
 struct Node {
     kind: int,
     text: str,
@@ -203,6 +207,7 @@ fn kind_name(k: int) -> str {
         12 => "case",
         13 => "item",
         14 => "func",
+        19 => "time",
         _ => "?",
     }
 }
