@@ -1198,7 +1198,7 @@ fn parse_pipeline(mut p: P, mut a: Ast) -> int {
         bang = 1
         advance(mut p)
     }
-    if bash_core_1(p.mode) && is_word(mut p, mut a, "time") {
+    if is_word(mut p, mut a, "time") {
         let timed = parse_timed(mut p, mut a)
         if bang == 0 || p.err.len > 0 {
             return timed
