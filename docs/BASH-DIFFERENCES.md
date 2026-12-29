@@ -152,11 +152,19 @@ redefined with such a body, children are not given the old definition.
 Function export listing with `export -pf` is not implemented. The kernel's
 execution limits still apply when a child is started.
 
+## Timing a command
+
+In selected Bash mode, `time` before a pipeline prints on the shell's standard error how long it took and the processor time it used. The pipeline can be a built-in, a group or a loop, and its status is kept. `time -p` prints the POSIX form. `time` alone prints figures for nothing.
+
+`TIMEFORMAT` sets the form: `%R`, `%U` and `%S` are the real, user and system time in seconds, `%P` is the processor time as a percentage of the real time, and `%%` is a percent sign. A digit after the `%` gives the number of decimals, up to six, and an `l` prints minutes too. An empty value prints nothing.
+
+The processor time is that of the shell and of the children it waited for between the two readings, so a background job that is waited for meanwhile is counted too. A system that keeps no processor times gets a message and no figures. In the default mode, with `--posix` and as `sh`, `time` is an ordinary command name.
+
 ## Other limits
 
 In selected mode, `ulimit -c` reads or sets core-file limits on hosts that supply them. It does not cover other resources such as `ulimit -n`. `PIPESTATUS` records raw foreground stage statuses in stage order, independently of `pipefail` and `!`. A simple command leaves one entry.
 
-The recorded brace forms are comma lists, not sequences. Pelt does not promise Bash's exact `RANDOM` sequence. Associative arrays, `time` and `TIMEFORMAT`, `EPOCHREALTIME`, `PROMPT_COMMAND`, and timed `read -t` remain outside this subset. These limits do not turn differential test failures into passes.
+The recorded brace forms are comma lists, not sequences. Pelt does not promise Bash's exact `RANDOM` sequence. Associative arrays, `EPOCHREALTIME`, `PROMPT_COMMAND`, and timed `read -t` remain outside this subset. These limits do not turn differential test failures into passes.
 
 ## Difference ledger
 
