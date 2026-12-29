@@ -50,7 +50,7 @@ Do not replace your system shell to try this preview. `pelt --version` prints
 | typed sessions through a pseudo-terminal | 605 recorded expectations, none pending; POSIX sessions compare against dash (pelt invoked as `sh` there, so friendly is off), editor keys against recorded references and pelt-owned screens (`tests/session/`) |
 | real `sh` scripts that run as under dash | 78 of 80, the other two not pelt's to change (`tools/script-census`: configure, automake and libtool helpers, git's test library, Debian and Alpine package and init scripts): `configure-sed` prints a timestamp resolution it measures from the shell's own speed, a coin that flips for dash itself and is counted apart, and `pfetch`'s memory line differs between dash's own runs |
 | memory per command at a prompt or in a loop | almost nothing (`tools/loop-rss`, `tools/shape-rss`) |
-| toolchain | wolf 0.2.44 and lupin 0.1.63, pinned by digest in `wolf-toolchain.toml` |
+| toolchain | wolf 0.2.49 and lupin 0.1.64, pinned by digest in `wolf-toolchain.toml` |
 
 The two documents behind the numbers: [`docs/CENSUS.md`](docs/CENSUS.md)
 measures what pelt lacks (POSIX clause by clause, real scripts, the
