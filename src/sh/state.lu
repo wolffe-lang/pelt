@@ -150,6 +150,13 @@ fn ext_new() -> List[ShExt] {
     l
 }
 
+/// `env_state`: not looked at; every entry gives a name a value; one does not.
+const ENV_UNSEEN: int = 0
+
+const ENV_PLAIN: int = 1
+
+const ENV_ODD: int = 2
+
 struct Sh {
     mode: ShellMode,
     trace_mode: bool,
@@ -469,6 +476,9 @@ struct Sh {
     /// subshell's process answers the shell's, as XCU 2.5.2 asks (0 until
     /// read: `os_pid()` then).
     pid: int,
+    /// What `env_look` found in the environment the shell was started
+    /// with, once a program after `&` has asked.
+    env_state: int,
     /// Subshells as processes (`sh.fork`): whether the host forks (-1 not
     /// asked yet, 0 no: the checked machine and windows answer
     /// `unsupported`, 1 yes); the process kind the next simple command
@@ -685,6 +695,7 @@ fn new_sh_in(name: str, mode: ShellMode) -> Sh {
         mask: -1,
         mask0: -1,
         pid: 0,
+        env_state: ENV_UNSEEN,
         fork_ok: -1,
         fk_mode: 0,
         fk_keep: false,

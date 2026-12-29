@@ -1851,6 +1851,7 @@ fn run_fast(sh: Sh, a: Ast, n: int, nowait: bool, bg: bool) -> Fast {
         mask: -1,
         mask0: -1,
         pid: sh.pid,
+        env_state: sh.env_state,
         fork_ok: sh.fork_ok,
         fk_mode: 0,
         fk_keep: false,
@@ -2199,8 +2200,8 @@ fn fast_shadow(sh: Sh, a: Ast, n: int, nowait: bool, bg: bool, mut t: Sh) -> Fas
         k += 1
     }
     // after `&` without job control the shell's own 0 is the null
-    // device `run_async` opened
-    let null = if bg && !sh.jc_on then fd_in(sh.fds, 0) else FD_CLOSED
+    // device `run_async` opened, and it has looked at the environment
+    let null = if bg && !sh.jc_on && sh.env_state == ENV_PLAIN then fd_in(sh.fds, 0) else FD_CLOSED
     let map = start_map(t.fds, to, null)
     var hd = -1
     if by_job {
@@ -2279,12 +2280,42 @@ fn fast_shadow(sh: Sh, a: Ast, n: int, nowait: bool, bg: bool, mut t: Sh) -> Fas
     r
 }
 
+/// Whether an environment entry gives no name a value: it has no `=`, or
+/// only one with nothing before it. A map with anything in it drops such
+/// an entry, as dash and Bash do one with no `=` (black-box); an empty
+/// map hands it on, and no call takes one out of the environment.
+fn entry_odd(e: List[byte]) -> bool {
+    var k = 1
+    while k < e.len {
+        if e[k] as int == 61 {
+            return false
+        }
+        k += 1
+    }
+    true
+}
+
+/// Look through the environment for such an entry. Once is enough: the
+/// shell adds none and can remove none.
+fn env_look() -> int {
+    copy region look {
+        var found = ENV_PLAIN
+        for e in env_vars_bytes() {
+            if entry_odd(e) {
+                found = ENV_ODD
+            }
+        }
+        found
+    }
+}
+
 /// The map a program the fast path starts is given. `null`: the handle
 /// of the null device the shell holds at its own 0 for a program after
 /// `&`, or `FD_CLOSED`. An empty map gives the null device at 0, this
 /// process's own 1 and 2 and nothing else (`[os.proc.fds]`), so a table
 /// that says just that is given one: on Linux the runtime then starts
-/// the program without copying the shell's memory.
+/// the program without copying the shell's memory. It hands on the
+/// environment unread too, so not when `env_look` found an odd entry.
 fn start_map(fds: List[int], to: int, null: int) -> List[int] {
     if null >= 3 && fd_in(fds, 0) == null && fd_in(fds, 1) == 1 && fd_in(fds, 2) == 2 {
         var k = 3
@@ -4188,6 +4219,9 @@ fn run_async(mut sh: Sh, node: int) -> int {
         sh.sig_ignore = sh.sig_ignore | two
         // and a stage the pipeline forks holds them ignored (`sh.fork`)
         sh.async_ign = two
+        if tk == K_SIMPLE && sh.env_state == ENV_UNSEEN {
+            sh.env_state = env_look()
+        }
     }
     var st = RUN_HERE
     if forks {
