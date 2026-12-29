@@ -6,6 +6,11 @@ change, in the history at c34932e) and in the README's status.
 
 ## Unreleased
 
+- Pin wolf 0.2.49 and lupin 0.1.64. The new runtime fixes a macOS hang
+  opening a FIFO when a signal arrives as the other end connects. This
+  affects the process-substitution output-redirection case (#356). The
+  standard-library revision and the recorded shell behavior are unchanged.
+
 - Starting a program changes only the environment entries that differ since the last start, where every exported variable used to be set again each time.
 
 - A shell started with standard input, output or error closed (`sh script >&-`) now starts programs, each with that descriptor closed, as under dash. A file the script opens is no longer taken for the closed one: `echo` with standard output closed is a write error instead of writing into that file, and `read` with standard input closed finds no input.
