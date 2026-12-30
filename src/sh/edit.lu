@@ -799,7 +799,7 @@ fn ed_line(
     if decorated { e.prompt = prompt_left(sh, q.cols) }
     start_line(mut e)
     flush(mut sh)
-    ed_anchor(q.physical)
+    ed_anchor(q.physical - 1)
     write_fd(mut sh, 2, e.prompt)
     if sh.ed.resume.len > 0 {
         set_line(mut e, txt_ints(sh.ed.resume), sh.ed.resume_at)
