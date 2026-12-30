@@ -812,7 +812,6 @@ fn ed_line(
     }
     right_clear(mut e)
     flush_out(mut e)
-    if raw != old { os_term_set_mode(0, old) else |_| {} }
     if e.rs_taken && e.done != K_HUP { os_signal_raise(m_resize()) else |_| {} }
     if e.done == K_HUP {
         // the shell hangs up, with the terminal as it was: its jobs hear
