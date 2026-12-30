@@ -203,6 +203,8 @@ struct EdKeep {
     mem: EdMem,
     /// 0 never asked, 1 answers the cursor-position report, -1 never did.
     cpr: int,
+    /// Unread terminal bytes, older than any bytes the next query reads.
+    pend: str,
     /// The count before vi's `v` when a line ended with it (0: none).
     vnum: int,
     /// A line `set -b`'s notice cut short, edited again (`ED_CHILD`):
@@ -230,6 +232,7 @@ fn new_edkeep() -> EdKeep {
         h: new_hist(),
         mem: new_edmem(),
         cpr: 0,
+        pend: "",
         vnum: 0,
         resume: "",
         resume_at: 0,
@@ -321,12 +324,16 @@ fn read1_in() -> int {
 
 /// `xs` as decimal numbers, each followed by `,`.
 fn ints_txt(xs: List[int]) -> str {
-    if xs.len == 0 {
-        return ""
-    }
+    ints_tail_txt(xs, 0)
+}
+
+fn ints_tail_txt(xs: List[int], at: int) -> str {
+    if at >= xs.len { return "" }
     var o = buf()
-    for x in xs {
-        put(mut o, "{x},")
+    var i = at
+    while i < xs.len {
+        put(mut o, "{xs[i]},")
+        i += 1
     }
     text(o)
 }
@@ -672,6 +679,8 @@ struct EdOut {
     /// ("" when not: nothing to copy out of the line's region).
     mem: str,
     mem_set: bool,
+    /// The physical input still queued, not vi's replay of a key.
+    pend: str,
     /// vi `v`'s count when the line ended with it.
     num: int,
 }
@@ -702,7 +711,7 @@ fn editor_state(sh: Sh, shown: str, q: Query, chars: List[int]) -> Ed {
         er: 0,
         ec: 0,
         out: List[byte](),
-        pend: txt_ints(q.pend),
+        pend: txt_ints(sh.ed.pend + q.pend),
         pi: 0,
         inj: List[int](),
         ii: 0,
@@ -805,7 +814,7 @@ fn editor_state(sh: Sh, shown: str, q: Query, chars: List[int]) -> Ed {
 /// how it ended (`ED_OK`, `ED_EOF`, `ED_INTR`).
 fn ed_line(sh: Sh, shown: str, q: Query, previous: str) -> EdOut {
     let old = os_term_mode(0) else |_| {
-        return EdOut { line: "", how: ED_EOF, mem: "", mem_set: false, num: 0 }
+        return EdOut { line: "", how: ED_EOF, mem: "", mem_set: false, pend: sh.ed.pend + q.pend, num: 0 }
     }
     var e = editor_state(sh, shown, q, term_chars())
     e.prefix = cps_of(previous)
@@ -840,7 +849,7 @@ fn ed_line(sh: Sh, shown: str, q: Query, previous: str) -> EdOut {
     e.wait_ok = e.wait_set != 0
     os_term_set_mode(0, raw_mode(old)) else |_| {
         ed_unlisten(e)
-        return EdOut { line: "", how: ED_EOF, mem: "", mem_set: false, num: 0 }
+        return EdOut { line: "", how: ED_EOF, mem: "", mem_set: false, pend: sh.ed.pend + q.pend, num: 0 }
     }
     start_line(mut e)
     if sh.ed.resume.len > 0 {
@@ -865,7 +874,7 @@ fn ed_line(sh: Sh, shown: str, q: Query, previous: str) -> EdOut {
         // not return); what follows is for a host that would not end it
         ed_unlisten(e)
         hangup(sh, -1)
-        return EdOut { line: "", how: ED_EOF, mem: "", mem_set: false, num: 0 }
+        return EdOut { line: "", how: ED_EOF, mem: "", mem_set: false, pend: sh.ed.pend + q.pend, num: 0 }
     }
     var line = ""
     if e.done == ED_CHILD {
@@ -874,6 +883,7 @@ fn ed_line(sh: Sh, shown: str, q: Query, previous: str) -> EdOut {
             how: ED_CHILD,
             mem: if e.mem_set then mem_txt(e.mem) else "",
             mem_set: e.mem_set,
+            pend: ints_tail_txt(e.pend, e.pi),
             num: e.cur,
         }
     }
@@ -888,6 +898,7 @@ fn ed_line(sh: Sh, shown: str, q: Query, previous: str) -> EdOut {
         how: e.done,
         mem: if e.mem_set then mem_txt(e.mem) else "",
         mem_set: e.mem_set,
+        pend: ints_tail_txt(e.pend, e.pi),
         num: e.vnum,
     }
 }
