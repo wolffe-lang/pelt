@@ -211,28 +211,28 @@ fn next_line(mut sh: Sh, first: bool, previous: str) -> (str, int) {
     if decorated && sh.den_dir != sh.phys { sh.den_dir = copy sh.phys }
     let r = copy region el { ed_line(mut sh, shown, decorated, previous, old, caps, resumed) }
     if r.mem_set {
-        sh.ed.mem = txt_mem(ed_contents(r.mem))
+        sh.ed.mem = txt_mem(r.mem)
     }
-    sh.ed.pend = ed_contents(r.pend)
+    sh.ed.pend = r.pend
     sh.ed.resume = ""
     if r.how == ED_INTR {
         return ("", ED_INTR)
     }
     if r.how == ED_CHILD {
         sh.ed.resuming = true
-        sh.ed.resume = ed_contents(r.line)
+        sh.ed.resume = r.line
         sh.ed.resume_at = r.num
         return ("", ED_CHILD)
     }
     if r.how == ED_VISUAL {
         sh.ed.vnum = r.num
-        return (ed_contents(r.line), ED_VISUAL)
+        return (r.line, ED_VISUAL)
     }
     if r.how != ED_OK {
         sh.eof0 = true
         return ("", 2)
     }
-    (ed_contents(r.line), 0)
+    (r.line, 0)
 }
 
 /// Expand PS1 or PS2 as a double-quoted word (XCU 2.5.3), keeping

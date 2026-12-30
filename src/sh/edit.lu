@@ -607,38 +607,16 @@ struct Ed {
     home: str,
 }
 
-/// Empty text and the common blank line have no region-owned payload.
-/// Only a line or edit state with real data needs a deep copy-out.
-enum EdText {
-    Empty,
-    Newline,
-    Bytes(str),
-}
-
-fn ed_saved(s: str) -> EdText {
-    if s.len == 0 { return EdText.Empty }
-    if s == "\n" { return EdText.Newline }
-    EdText.Bytes(s)
-}
-
-fn ed_contents(saved: EdText) -> str {
-    match saved {
-        Empty => "",
-        Newline => "\n",
-        Bytes(s) => s,
-    }
-}
-
 /// What a line hands back (`copy region`'s value).
 struct EdOut {
-    line: EdText,
+    line: str,
     how: int,
     /// `mem_txt` of what outlives the line, when the line changed it
     /// ("" when not: nothing to copy out of the line's region).
-    mem: EdText,
+    mem: str,
     mem_set: bool,
     /// The physical input still queued, not vi's replay of a key.
-    pend: EdText,
+    pend: str,
     /// vi `v`'s count when the line ended with it.
     num: int,
 }
@@ -828,11 +806,11 @@ fn ed_line(
         os_term_set_mode(0, raw) else |_| {
             den_kill(e.den)
             return EdOut {
-                line: EdText.Empty,
+                line: "",
                 how: ED_EOF,
-                mem: EdText.Empty,
+                mem: "",
                 mem_set: false,
-                pend: ed_saved(sh.ed.pend),
+                pend: sh.ed.pend,
                 num: 0,
             }
         }
@@ -878,11 +856,11 @@ fn ed_line(
         // not return); what follows is for a host that would not end it
         hangup(sh, -1)
         return EdOut {
-            line: EdText.Empty,
+            line: "",
             how: ED_EOF,
-            mem: EdText.Empty,
+            mem: "",
             mem_set: false,
-            pend: ed_saved(sh.ed.pend),
+            pend: sh.ed.pend,
             num: 0,
         }
     }
@@ -890,11 +868,11 @@ fn ed_line(
     var line = ""
     if e.done == ED_CHILD {
         return EdOut {
-            line: ed_saved(ints_txt(e.buf)),
+            line: ints_txt(e.buf),
             how: ED_CHILD,
-            mem: if e.mem_set then ed_saved(mem_txt(e.mem)) else EdText.Empty,
+            mem: if e.mem_set then mem_txt(e.mem) else "",
             mem_set: e.mem_set,
-            pend: ed_saved(ints_tail_txt(e.pend, e.pi)),
+            pend: ints_tail_txt(e.pend, e.pi),
             num: e.cur,
         }
     }
@@ -905,11 +883,11 @@ fn ed_line(
         line = if e.event_changed then e.event_line + "\n" else text(Buf { b: o })
     }
     EdOut {
-        line: ed_saved(line),
+        line: line,
         how: e.done,
-        mem: if e.mem_set then ed_saved(mem_txt(e.mem)) else EdText.Empty,
+        mem: if e.mem_set then mem_txt(e.mem) else "",
         mem_set: e.mem_set,
-        pend: ed_saved(ints_tail_txt(e.pend, e.pi)),
+        pend: ints_tail_txt(e.pend, e.pi),
         num: e.vnum,
     }
 }
