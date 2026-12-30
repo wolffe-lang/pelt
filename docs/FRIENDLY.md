@@ -379,7 +379,8 @@ enters the input, history, undo or kill ring. `set +o highlight` also removes
 prompt styles. An explicit PS1 suppresses the right hook entirely.
 
 If an executable `den` is on PATH, the friendly primary prompt paints
-before running `den status --porcelain` directly. A successful answer
+before running `den status --porcelain` directly with its optional index
+locks disabled for that child only. A successful answer
 refreshes only that edit, keeping its text, cursor and saved right
 prompt. The segment is `[vcs:clean]` or `[vcs:N]`, the number of nonempty
 porcelain rows. The answer must fit below 32 KiB, be valid UTF-8, and arrive

@@ -30,6 +30,20 @@ fn no_prompt_den() -> PromptDen {
     }
 }
 
+/// Status can refresh den's index by default. Set its documented opt-out
+/// for this direct spawn only, without changing shell variables or what the
+/// next program inherits. No shell code runs between the set and restore.
+fn den_spawn_read_only(exe: str, wr: int) -> int ! {io} {
+    let option = "GIT_OPTIONAL_LOCKS"
+    var existed = true
+    let saved = env_get(option) else { existed = false; "" }
+    env_set(option, "0") else |_| { return io }
+    defer {
+        if existed { env_set(option, saved) else |_| {} } else { env_unset(option) else |_| {} }
+    }
+    quiet_probe_spawn(exe, ["status", "--porcelain"], wr)?
+}
+
 fn den_start(mut sh: Sh) -> PromptDen {
     if sh.den_suppressed == sh.phys { return no_prompt_den() }
     let exe = completion_exe("den", sh.vals["PATH"] else "")
@@ -42,7 +56,7 @@ fn den_start(mut sh: Sh) -> PromptDen {
         fs_close(rd) else |_| {}
         return no_prompt_den()
     }
-    let child = quiet_probe_spawn(exe, ["status", "--porcelain"], wr) else |_| {
+    let child = den_spawn_read_only(exe, wr) else |_| {
         fs_close(rd) else |_| {}
         return no_prompt_den()
     }
