@@ -844,6 +844,14 @@ fn ed_line(
         e.face = prompt_face(sh)
         e.prompt = prompt_left(e.face, e.den_value, q.cols)
     }
+    if decorated && !resumed && e.wait_ok {
+        e.den = den_start(mut sh)
+        if e.den.child >= 0 {
+            let (_ready, _meaning) = os_signal_wait_fds([e.den.fd], m_int(), 2000) else (-1, 0)
+            den_kill(e.den)
+            den_reset(mut e.den)
+        }
+    }
     start_line(mut e)
     flush(mut sh)
     ed_anchor(q.physical)
@@ -852,8 +860,6 @@ fn ed_line(
         set_line(mut e, txt_ints(sh.ed.resume), sh.ed.resume_at)
     }
     flush_out(mut e)
-    // Nothing that looks up, starts or waits for den precedes the paint.
-    if decorated && !resumed && e.wait_ok { e.den = den_start(mut sh) }
     // A job notice can reap the provider while the edit is suspended.
     // Finish a ready result here without relying on a second CHILD wake.
     if decorated && resumed { den_result(mut e) }
