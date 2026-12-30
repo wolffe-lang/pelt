@@ -3,6 +3,7 @@
 #include <fcntl.h>
 #include <signal.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
 
@@ -37,6 +38,13 @@ int main(int argc, char **argv) {
     sa.sa_flags = SA_RESTART;
     if (sigemptyset(&sa.sa_mask) || sigaction(SIGTERM, &sa, NULL)) return 67;
     if (!strcmp(mode, "closed")) close(STDOUT_FILENO);
+    if (!strcmp(mode, "locks")) {
+        const char *value = getenv("GIT_OPTIONAL_LOCKS");
+        FILE *optional = fopen("optional-locks", "w");
+        if (!optional) return 72;
+        fprintf(optional, "%s\n", value ? value : "unset");
+        if (fclose(optional)) return 73;
+    }
     FILE *starts = fopen("starts", "a");
     if (!starts) return 68;
     fprintf(starts, "%ld\n", (long)getpid());

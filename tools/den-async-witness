@@ -177,6 +177,14 @@ def other_job(sh, work, gate, job_gate):
     command(sh, b"printf '\\036JOB:%s\\037' \"$!\"", b'\x1eJOB:' + job + b'\x1f')
 
 
+def read_only(sh, work, gate):
+    assert_pending(sh, work)
+    actual = text(work, 'optional-locks')
+    assert actual == b'0\n', f'provider did not disable optional locks: {actual!r}'
+    command(sh, b"/bin/sh -c 'printf \"\\036LOCKS:%s\\037\" \"$GIT_OPTIONAL_LOCKS\"'",
+            b'\x1eLOCKS:1\x1f')
+
+
 def closed_stdout(sh, work, gate):
     pid = assert_pending(sh, work)
     end = time.monotonic() + .2
@@ -197,7 +205,7 @@ def one_case(binary, den, home, name):
     (bindir / 'den').symlink_to(den)
     mode = {'timeout': 'wait', 'enter': 'stubborn', 'directory': 'stale',
             'exit': 'stubborn', 'exec': 'stubborn', 'hangup': 'stubborn',
-            'early-eof': 'closed'}.get(name, 'wait')
+            'early-eof': 'closed', 'read-only': 'locks'}.get(name, 'wait')
     (work / 'mode').write_text(mode)
     startup = "prompt_right() { printf RIGHT; printf x >> \"$HOME/right-runs\"; }\n"
     job_fds = ()
@@ -215,6 +223,8 @@ def one_case(binary, den, home, name):
     env = {'PATH': str(bindir) + ':/usr/bin:/bin', 'HOME': str(work), 'PS1': None,
            'SHELL': '/bin/sh', 'TERM': 'linux', 'HOSTNAME': 'peltprobe',
            'ENV': str(work / 'startup'), 'COLUMNS': None}
+    if name == 'read-only':
+        env['GIT_OPTIONAL_LOCKS'] = '1'
     if name == 'dumb':
         env['TERM'] = 'dumb'
         mark = b'# ' if os.geteuid() == 0 else b'$ '
@@ -229,7 +239,7 @@ def one_case(binary, den, home, name):
         else:
             {'live': active, 'plain': active, 'timeout': timeout, 'enter': enter,
              'directory': directory, 'exit': exits, 'exec': replaces, 'hangup': hangs_up,
-             'foreground-wait': foreground_wait,
+             'foreground-wait': foreground_wait, 'read-only': read_only,
              'early-eof': closed_stdout, 'dumb': no_provider, 'explicit': no_provider}[name](sh, work, w)
         return True, ''
     except AssertionError as exc:
@@ -244,7 +254,7 @@ def one_case(binary, den, home, name):
 
 
 CASES = ('live', 'plain', 'timeout', 'enter', 'directory', 'exit', 'early-eof',
-         'exec', 'hangup', 'job', 'foreground-wait', 'dumb', 'explicit')
+         'exec', 'hangup', 'job', 'foreground-wait', 'read-only', 'dumb', 'explicit')
 
 
 def main(binary, den, selected):

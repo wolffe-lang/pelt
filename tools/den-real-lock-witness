@@ -79,6 +79,11 @@ def run(base, binary, den, out):
         if argv[0] == 'add':
             (work / 'tracked').write_text('first\n')
         subprocess.run([str(den), *argv], cwd=work, env=env, check=True, timeout=10)
+    # A dirty stat cache would invite an index refresh with optional
+    # locks on even though the tracked contents did not change.
+    tracked = work / 'tracked'
+    stamp = tracked.stat()
+    os.utime(tracked, ns=(stamp.st_atime_ns, stamp.st_mtime_ns + 2000000000))
     assert not list(work.rglob('*.lock')), 'repository left a lock before status'
     source = base / 'latch.c'
     source.write_text(LATCH)
@@ -95,10 +100,11 @@ def run(base, binary, den, out):
             'trace=open,openat,rename,unlink,flock,fcntl', '-e', 'signal=SIGTERM', '-E',
             'LD_PRELOAD=' + str(hook), '-E', 'DEN_WITNESS_NOTE=' + str(note), '-E',
             'DEN_WITNESS_GATE=' + str(status_gate), '--', str(den)]
-    wrapper.write_text('#!/bin/sh\nexec ' + ' '.join(map(shlex.quote, args)) + ' "$@"\n')
+    wrapper.write_text('#!/bin/sh\n[ "${GIT_OPTIONAL_LOCKS:-unset}" = 0 ] || exit 76\nexec '
+                       + ' '.join(map(shlex.quote, args)) + ' "$@"\n')
     wrapper.chmod(0o700)
     env.update(HOME=str(work), PATH=str(bindir) + ':/usr/bin:/bin', TERM='linux',
-               HOSTNAME='peltprobe', PS1=None, ENV=None)
+               HOSTNAME='peltprobe', PS1=None, ENV=None, GIT_OPTIONAL_LOCKS='1')
     status_fd, command_fd = fifo(status_gate), fifo(command_gate)
     sh = None
     pid = None
@@ -126,7 +132,7 @@ def run(base, binary, den, out):
         delivery = next((line for line in record.splitlines() if line.startswith('--- SIGTERM ')), '')
         assert f'si_pid={sh.p.pid},' in delivery, record
         assert not list(work.rglob('*.lock')), 'TERM left a status lock'
-        print(f'DEN-TERM-LOCK-OK pid={pid} index={index} live-command=yes locks=0', flush=True)
+        print(f'DEN-TERM-LOCK-OK pid={pid} index={index} live-command=yes optional-locks=0 locks=0', flush=True)
     finally:
         os.write(status_fd, b'go\n')
         os.write(command_fd, b'go\n')
