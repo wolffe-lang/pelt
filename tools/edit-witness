@@ -447,7 +447,7 @@ def main(argv):
     finally:
         import shutil
         shutil.rmtree(home, ignore_errors=True)
-    print(f"edit-witness: {len(names) - bad - skipped} ok, {bad} failed, {skipped} skipped")
+    print(f"edit-witness: {len(wanted) - bad - skipped} ok, {bad} failed, {skipped} skipped")
     return 1 if bad else 0
 
 
