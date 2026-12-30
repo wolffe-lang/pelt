@@ -50,8 +50,8 @@ pub fn probe_fixture(exe: str, kind: str) -> str {
         let (_ok, value) = prompt_probe(exe, [], os_clock_ns() + 50000000)
         return value
     }
-    var e = editor_state(new_sh("probe"), "", Query {
-        cols: 80, rows: 24, fixed: 0, col0: 0, cpr: 0, pend: "",
+    var e = editor_state(new_sh("probe"), "", EdWindow {
+        cols: 80, rows: 24, fixed: 0, physical: 80,
     }, [])
     completion_help(mut e, exe)
 }
