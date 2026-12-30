@@ -378,22 +378,21 @@ wrap, or show a suggestion or pager, and cleared before execution. It never
 enters the input, history, undo or kill ring. `set +o highlight` also removes
 prompt styles. An explicit PS1 suppresses the right hook entirely.
 
-If an executable `den` is on PATH, the friendly prompt runs it directly as
-`den status --porcelain` once per primary prompt until it misses two deadlines
-in a row in the same directory. It then stops starting the probe there until
-a foreground command runs or a primary prompt observes a different working
-directory. Empty Enter and redraws do not re-arm it. There is no timed retry.
-A completion within the deadline resets the consecutive-miss count, even if
-its answer is rejected. It shows `[vcs:clean]` or
-`[vcs:N]`, the number of nonempty porcelain rows, not a branch name or a
-count of individual file operations. Collection has a 50 ms deadline and
-32 KiB cap. A late, failed, oversized or invalid-UTF-8 answer is rejected;
-after a previous successful answer in that directory, `[vcs:?]` replaces
-its count until another answer is accepted. The marker is text, even with
-highlighting off. A directory change clears it. No provider or no successful
-answer in that directory means no segment. There is no background process or
-idle cache refresh. Process startup and cleanup can add wall time beyond the
-collection deadline.
+If an executable `den` is on PATH, the friendly primary prompt paints
+before running `den status --porcelain` directly. A successful answer
+refreshes only that edit, keeping its text, cursor and saved right
+prompt. The segment is `[vcs:clean]` or `[vcs:N]`, the number of nonempty
+porcelain rows. The answer must fit below 32 KiB, be valid UTF-8, and arrive
+with a successful exit within two seconds. A late or rejected answer
+shows `[vcs:?]` only after an earlier success in that directory. The
+marker is text even with highlighting off; changing directory clears it.
+
+Enter sends TERM to the probe and starts the command without waiting for
+it. If the probe survives until the next prompt, the shell kills and
+reaps it and stops probing in that directory until it changes. Exit,
+`exec` and hangup kill and reap without waiting for TERM. The probe is
+not a job and does not appear in `$!` or `wait`. No timer or subprocess is
+started for a redraw, and without a live probe there is no idle polling.
 
 These features require all three standard descriptors to be terminals.
 Scripts, `-c`, pipes, `--posix`, `TERM=dumb`, and an explicitly set `PS1`
