@@ -125,7 +125,11 @@ prompt. The line editor has emacs keys and
 `set -o vi`, takes the window's width from the terminal and redraws on a
 resize, honours the erase, kill, interrupt, end-of-file, word-erase and
 literal-next characters `stty` set, and lets Ctrl-S, Ctrl-Q, Ctrl-V and
-Ctrl-O through. Tab completes a command name (built-ins, reserved words,
+Ctrl-O through. It takes the terminal before drawing the prompt and gives
+it back before running a command. Pasted lines run in order. The editor
+starts the prompt at column zero without asking the terminal for its cursor
+position. Late replies to queries issued by other programs are not filtered.
+Tab completes a command name (built-ins, reserved words,
 functions, programs on `PATH`), a file name (relative, absolute or under
 `~`, quoted so the shell reads it back as itself) or a variable's name
 after `$` or `${`. A path such as `$HOME/` or `${PROJECT}/` uses the

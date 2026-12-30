@@ -6,6 +6,9 @@ change, in the history at c34932e) and in the README's status.
 
 ## Unreleased
 
+- Pasted and typed-ahead lines keep their order instead of vanishing after the first (#153).
+- The editor takes the terminal before the prompt appears, so the first key is drawn once (#370). It starts the prompt at column zero by writing output, not by asking the terminal, so a delayed reply to pelt can no longer be mistaken for input (#368).
+
 - **Selected Bash mode:** Time a pipeline with `time` or `time -p`, in the form `TIMEFORMAT` sets.
 
 - `times` prints the processor time of the shell and of the children it has waited for, where it always printed zeros.
