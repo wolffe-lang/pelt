@@ -56,7 +56,7 @@ fn den_start(mut sh: Sh) -> PromptDen {
         fs_close(rd) else |_| {}
         return no_prompt_den()
     }
-    let child = den_spawn_read_only(exe, wr) else |_| {
+    let child = quiet_probe_spawn(exe, ["status", "--porcelain"], wr) else |_| {
         fs_close(rd) else |_| {}
         return no_prompt_den()
     }
