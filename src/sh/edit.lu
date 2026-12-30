@@ -757,6 +757,11 @@ fn ed_line(
 ) -> EdOut {
     let raw = raw_mode(old)
     let fixed = columns_var(sh)
+    let q = ed_window(fixed)
+    let painted = if decorated then prompt_left(sh, q.cols) else shown
+    flush(mut sh)
+    ed_anchor(q.physical)
+    write_fd(mut sh, 2, painted)
     let initial = EdWindow { cols: 80, rows: 0, fixed: fixed, physical: 80 }
     var e = editor_state_caps(sh, shown, initial, term_chars(), caps)
     e.prefix = cps_of(previous)
@@ -793,14 +798,10 @@ fn ed_line(
             }
         }
     }
-    let q = ed_window(fixed)
     e.cols = q.cols
     e.rows = q.rows
-    if decorated { e.prompt = prompt_left(sh, q.cols) }
+    e.prompt = painted
     start_line(mut e)
-    flush(mut sh)
-    ed_anchor(q.physical)
-    write_fd(mut sh, 2, e.prompt)
     if sh.ed.resume.len > 0 {
         set_line(mut e, txt_ints(sh.ed.resume), sh.ed.resume_at)
     }
