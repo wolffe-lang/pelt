@@ -9,6 +9,7 @@ loader=importlib.machinery.SourceFileLoader('prompt_colour',str(ROOT/'tools/colo
 spec=importlib.util.spec_from_loader(loader.name,loader);colour=importlib.util.module_from_spec(spec);loader.exec_module(colour)
 step=colour.step
 MARK=b'# ' if os.geteuid()==0 else b'> '
+ANCHOR=b'\r\x1b[K'
 DISPLAY_FIXTURE={}
 def ready(binary,home,cols=80,env=None,args=(),thp=False,fixture=None,mark=None):
     values={'PS1':None,'USER':'tester','HOSTNAME':'box.example','COLUMNS':None,'TERM':'xterm-256color','SHELL':'/bin/sh'}
@@ -84,7 +85,7 @@ def slash_home(binary,home):
             suffix=b'\x1b[0m'+MARK
             sh.until(lambda: suffix in sh.data['tty'][old:])
             colour.settled(sh,.02)
-            raw=sh.data['tty'][old:].split(colour.CPR)[-1]
+            raw=sh.data['tty'][old:].rsplit(ANCHOR,1)[-1]
             ok=b'@box '+want.encode()+suffix in raw
             print(('ok ' if ok else 'FAIL ')+name+('' if ok else ' '+repr(raw)),flush=True)
             if not ok:bad.append(name)
@@ -138,8 +139,8 @@ def laws(binary,home):
     for history in home.glob('history-*'):
         text=history.read_bytes();assert b'\x1b' not in text and b'tester@box ~' not in text,('prompt-history-storage',text)
     for ps1 in ('$ ','EXPLICIT ', ''):
-        # Empty PS1 still gets an editor acknowledgement; use initial CPR bytes.
-        marker=ps1.encode() if ps1 else b'\x1b[6n'
+        # Empty PS1 still gets an editor acknowledgement: its output-only anchor.
+        marker=ps1.encode() if ps1 else ANCHOR
         sh=Shell(binary,home,['-o','friendly'],tty_out=True,env_overrides={'PS1':ps1,'HOSTNAME':'box','USER':'tester'},ready_marker=marker)
         try:
             colour.settled(sh);raw=step(sh,b'echo explicit\r')
@@ -191,9 +192,9 @@ def plain_default(binary,home,library):
         old=len(sh.data['tty']);sh.type(b'set +o friendly\r')
         def plain_prompt():
             data=sh.data['tty'][old:]
-            return colour.CPR in data and data.split(colour.CPR)[-1].startswith((b'$ ',b'# '))
+            return ANCHOR in data and data.rsplit(ANCHOR,1)[-1].startswith((b'$ ',b'# '))
         sh.until(plain_prompt)
-        raw=sh.data['tty'][old:].split(colour.CPR)[-1]
+        raw=sh.data['tty'][old:].rsplit(ANCHOR,1)[-1]
         ok=raw.startswith(b'# ')
         name='prompt-plain-root-after-toggle'
         print(('ok ' if ok else 'FAIL ')+name+('' if ok else ' '+repr(raw)),flush=True)
@@ -277,7 +278,7 @@ def vcs(binary,home):
                 old=len(sh.data['tty']);sh.type(keys)
                 sh.until(lambda: b'@box ' in sh.data['tty'][old:])
                 colour.settled(sh,.02)
-                return sh.data['tty'][old:].split(colour.CPR)[-1]
+                return sh.data['tty'][old:].rsplit(ANCHOR,1)[-1]
             marker=b' [vcs:?]'
             want=b'\x1b[0;2m'+marker+b'\x1b[0m' if highlight else marker
             mode.write_text('slow');raw=turn(b'\r')

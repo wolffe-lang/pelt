@@ -39,12 +39,8 @@ def step(sh, keys, submitted=None):
         # with the tty canonical. Require the line acknowledgement and raw
         # editor (or an explicit canonical prompt), or process exit. Pure-key
         # timing is unchanged.
-        # Raw is not yet the editor's while the shell asks where the cursor
-        # is: before a prompt it sets raw mode, writes ESC[6n and reads the
-        # answer, and only then restores the mode, writes its last pending
-        # output and the prompt, and installs the editor. So raw counts once
-        # everything written is read and the last of it is not that query;
-        # one short look more lets a query written just after raw arrive.
+        # A program may briefly take raw mode to query the terminal.
+        # Require its output to be drained and check again before typing.
         def editor_installed():
             if termios.tcgetattr(sh.master)[3] & termios.ICANON:
                 return False
@@ -65,12 +61,7 @@ def step(sh, keys, submitted=None):
     return sh.data['tty'][old:]
 
 def acknowledged(sh):
-    """The editor answered Ctrl-L (ESC[2J): it is installed and idle.
-
-    Raw mode alone is not this. Before each prompt the shell asks the
-    terminal where the cursor is (ESC[6n) in raw mode, for up to 300 ms,
-    and only then draws the prompt (prompt_right included) and installs
-    the editor; a submitted step can return inside that query."""
+    """The editor answered Ctrl-L (ESC[2J): it is installed and idle."""
     old = len(sh.data['tty']); sh.type(b'\x0c')
     sh.until(lambda: b'\x1b[2J' in sh.data['tty'][old:]); settled(sh)
 

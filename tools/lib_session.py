@@ -124,7 +124,7 @@ Width) is fed what a real terminal would show of the line being edited:
 the pty's own output and standard error, in the order they arrive (the
 pty's first when both are ready; standard output, the commands' output,
 is left out so the order cannot race). It answers a cursor-position
-report (`ESC[6n`) on the pty, as a terminal does. `last_screens` holds
+report (`ESC[6n`) on the pty when a program issues one. `last_screens` holds
 one snapshot per step.
 
 **The mode.** `last_mode` is whether the pty's modes (ICANON, ECHO,
