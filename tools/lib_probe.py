@@ -149,6 +149,7 @@ def witness(binary, ready, step):
         sh = ready(binary, home, env={'PATH':str(bindir)+':/usr/bin:/bin',
                                      'HOSTNAME':None, 'PELT_PROBE_LOG':str(log)})
         try:
+            sh.until(lambda: b'[vcs:1]' in sh.data['tty'], timeout=6)
             report = rows(log)
             descriptors('probe-den-fds', [r for r in report if r['name'] == 'den'])
             hostname = [r for r in report if r['name'] == 'hostname']

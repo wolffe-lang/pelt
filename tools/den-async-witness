@@ -2,9 +2,10 @@
 """PTY rows for the lifetime and display of an asynchronous den probe."""
 import os
 from pathlib import Path
-import re
+import signal
 import sys
 import tempfile
+import time
 
 
 def open_gate(directory, name):
@@ -91,7 +92,26 @@ def enter(sh, work, gate):
         sh.until(lambda: not exists(pid), timeout=6)
         command(sh, b"printf '\\036STILL\\037'", b'\x1eSTILL\x1f')
         assert len(text(work, 'starts').splitlines()) == 1, 'retried stubborn den in the same directory'
+        new = work / 'fresh'
+        new.mkdir()
+        (new / 'mode').write_text('two')
+        command(sh, b'cd fresh', b'[vcs:2]')
+        assert text(new, 'starts'), 'directory change did not re-enable den'
     finally:
+        os.close(w)
+        os.close(r)
+
+
+def foreground_wait(sh, work, gate):
+    pid = assert_pending(sh, work)
+    r, w = open_gate(work, 'command-gate')
+    try:
+        command(sh, b"/bin/sh -c 'printf \"\\036COMMAND\\037\"; IFS= read -r release <command-gate'",
+                b'\x1eCOMMAND\x1f')
+        sh.until(lambda: b'TERM\n' in text(work, 'signals'), timeout=6)
+        sh.until(lambda: not exists(pid), timeout=6)
+    finally:
+        os.write(w, b'go\n')
         os.close(w)
         os.close(r)
 
@@ -116,8 +136,53 @@ def exits(sh, work, gate):
     sh.until(lambda: not exists(pid), timeout=6)
 
 
+def replaces(sh, work, gate):
+    pid = assert_pending(sh, work)
+    sh.type(b"exec /bin/sh -c 'exit 41'\r")
+    sh.until(lambda: sh.p.poll() is not None, timeout=6)
+    assert sh.p.returncode == 41
+    assert not exists(pid), 'den outlived exec'
+
+
+def hangs_up(sh, work, gate):
+    pid = assert_pending(sh, work)
+    os.kill(sh.p.pid, signal.SIGHUP)
+    sh.until(lambda: sh.p.poll() is not None, timeout=6)
+    assert sh.p.returncode in (-signal.SIGHUP, 128 + signal.SIGHUP)
+    assert not exists(pid), 'den outlived hangup'
+    assert b'TERM' not in text(work, 'signals'), 'hangup gave den a TERM grace'
+
+
+def no_provider(sh, work, gate):
+    end = time.monotonic() + .2
+    while time.monotonic() < end:
+        assert not text(work, 'starts'), 'ineligible prompt started den'
+        sh.pump(.01)
+    assert b'[vcs:' not in sh.data['tty']
+
+
+def other_job(sh, work, gate, job_gate):
+    pid = assert_pending(sh, work)
+    sh.until(lambda: bool(text(work, 'job-pid')), timeout=6)
+    job = text(work, 'job-pid').strip()
+    assert job != str(pid).encode(), '$! points to den'
+    before = len(sh.data['tty'])
+    os.write(job_gate, b'go\n')
+    sh.until(lambda: b'Done(42)' in sh.data['tty'][before:], timeout=6)
+    assert exists(pid), 'ordinary job completion ended or replaced the probe'
+    assert len(text(work, 'starts').splitlines()) == 1
+    os.write(gate, b'!')
+    sh.until(lambda: b'[vcs:1]' in sh.data['tty'][before:], timeout=6)
+    sh.until(lambda: not exists(pid), timeout=6)
+    command(sh, b"printf '\\036JOB:%s\\037' \"$!\"", b'\x1eJOB:' + job + b'\x1f')
+
+
 def closed_stdout(sh, work, gate):
     pid = assert_pending(sh, work)
+    end = time.monotonic() + .2
+    while time.monotonic() < end:
+        assert b'[vcs:' not in sh.data['tty'], 'treated pipe EOF as a successful child exit'
+        sh.pump(.01)
     command(sh, b"printf '\\036INPUT\\037'", b'\x1eINPUT\x1f')
     sh.until(lambda: not exists(pid), timeout=6)
     assert b'[vcs:clean]' not in sh.data['tty'], 'accepted a pipe EOF before den exited'
@@ -131,22 +196,41 @@ def one_case(binary, den, home, name):
     bindir.mkdir()
     (bindir / 'den').symlink_to(den)
     mode = {'timeout': 'wait', 'enter': 'stubborn', 'directory': 'stale',
-            'exit': 'stubborn', 'early-eof': 'closed'}.get(name, 'wait')
+            'exit': 'stubborn', 'exec': 'stubborn', 'hangup': 'stubborn',
+            'early-eof': 'closed'}.get(name, 'wait')
     (work / 'mode').write_text(mode)
-    (work / 'startup').write_text("prompt_right() { printf RIGHT; printf x >> \"$HOME/right-runs\"; }\n")
+    startup = "prompt_right() { printf RIGHT; printf x >> \"$HOME/right-runs\"; }\n"
+    job_fds = ()
+    if name == 'job':
+        job_fds = open_gate(work, 'job-release')
+        startup += "/bin/sh -c 'IFS= read -r release <job-release; exit 42' &\nprintf '%s' \"$!\" > job-pid\n"
+    (work / 'startup').write_text(startup)
     r, w = open_gate(work, 'release')
     mark = b'# ' if os.geteuid() == 0 else b'> '
     extras = ['-o', 'friendly']
     if name == 'plain':
         extras += ['+o', 'highlight']
+    if name == 'job':
+        extras += ['-m', '-b']
     env = {'PATH': str(bindir) + ':/usr/bin:/bin', 'HOME': str(work), 'PS1': None,
            'SHELL': '/bin/sh', 'TERM': 'linux', 'HOSTNAME': 'peltprobe',
            'ENV': str(work / 'startup'), 'COLUMNS': None}
+    if name == 'dumb':
+        env['TERM'] = 'dumb'
+        mark = b'# ' if os.geteuid() == 0 else b'$ '
+    if name == 'explicit':
+        mark = b'EXPLICIT '
+        env['PS1'] = mark.decode()
     sh = None
     try:
         sh = Shell(binary, work, extras, tty_out=True, cols=80, env_overrides=env, ready_marker=mark)
-        {'live': active, 'plain': active, 'timeout': timeout, 'enter': enter,
-         'directory': directory, 'exit': exits, 'early-eof': closed_stdout}[name](sh, work, w)
+        if name == 'job':
+            other_job(sh, work, w, job_fds[1])
+        else:
+            {'live': active, 'plain': active, 'timeout': timeout, 'enter': enter,
+             'directory': directory, 'exit': exits, 'exec': replaces, 'hangup': hangs_up,
+             'foreground-wait': foreground_wait,
+             'early-eof': closed_stdout, 'dumb': no_provider, 'explicit': no_provider}[name](sh, work, w)
         return True, ''
     except AssertionError as exc:
         return False, str(exc)
@@ -155,11 +239,14 @@ def one_case(binary, den, home, name):
             sh.close()
         os.close(w)
         os.close(r)
+        for fd in job_fds:
+            os.close(fd)
 
 
 def main(binary, den):
     bad = 0
-    for name in ('live', 'plain', 'timeout', 'enter', 'directory', 'exit', 'early-eof'):
+    for name in ('live', 'plain', 'timeout', 'enter', 'directory', 'exit', 'early-eof',
+                 'exec', 'hangup', 'job', 'foreground-wait', 'dumb', 'explicit'):
         with tempfile.TemporaryDirectory(prefix='pelt-den-witness-') as home:
             ok, message = one_case(binary, den, home, name)
         print(f'{"ok" if ok else "FAIL"} den-async-{name}: {message}', flush=True)

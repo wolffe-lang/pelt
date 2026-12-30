@@ -36,6 +36,7 @@ int main(int argc, char **argv) {
     sa.sa_handler = term;
     sa.sa_flags = SA_RESTART;
     if (sigemptyset(&sa.sa_mask) || sigaction(SIGTERM, &sa, NULL)) return 67;
+    if (!strcmp(mode, "closed")) close(STDOUT_FILENO);
     FILE *starts = fopen("starts", "a");
     if (!starts) return 68;
     fprintf(starts, "%ld\n", (long)getpid());
@@ -45,7 +46,6 @@ int main(int argc, char **argv) {
         puts("?? one\n?? two");
         return 0;
     }
-    if (!strcmp(mode, "closed")) close(STDOUT_FILENO);
     int gate = open("release", O_RDONLY);
     if (gate < 0) return 70;
     char byte;
