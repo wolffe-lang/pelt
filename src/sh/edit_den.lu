@@ -209,7 +209,7 @@ fn den_result(mut e: Ed) {
         den_invalidate(mut e)
         return
     }
-    if e.den.fd >= 0 || e.den.child >= 0 { return }
+    if e.den.fd >= 0 { return }
     let raw = str_from_utf8(e.den.bytes) else {
         den_invalidate(mut e)
         return
