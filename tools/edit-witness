@@ -48,6 +48,10 @@ Since #30 (Tab completion):
             a median of 0.5 s or more for either (trunk before #30
             inserted the tab: no bell at all)
 
+The prompt boundary has separate witnesses: a key sent as the prompt
+becomes visible is drawn once and executes once, and cursor anchoring
+uses only output (including when the command left a partial row).
+
 Exit 0 when every scenario but `kill` holds, 1 when one does not, 2 when
 the harness cannot run.
 
@@ -67,6 +71,7 @@ import termios
 import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import lib_prompt_boundary as boundary  # noqa: E402
 import lib_session as ls  # noqa: E402
 
 
@@ -411,7 +416,7 @@ def main(argv):
         return 2
     names = ("editing", "hup", "term", "int", "hangup", "kill", "flags",
              "idle", "int-latency", "resize", "tab-latency",
-             "typeahead-startup", "typeahead-command")
+             "typeahead-startup", "typeahead-command") + boundary.scenarios()
     wanted = argv[1:] or names
     if any(name not in names for name in wanted):
         print("edit-witness: unknown scenario", file=sys.stderr)
@@ -431,7 +436,9 @@ def main(argv):
             signal.signal(signal.SIGALRM, timed_out)
             signal.alarm(60)
             try:
-                if name.startswith("typeahead-"):
+                if name in boundary.scenarios():
+                    ok, why = boundary.scenario(pelt, home, name)
+                elif name.startswith("typeahead-"):
                     ok, why = typeahead(pelt, home, name)
                 else:
                     ok, why = scenario(pelt, home, name)
