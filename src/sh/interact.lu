@@ -217,7 +217,7 @@ fn next_line(mut sh: Sh, first: bool, previous: str) -> (str, int) {
     if r.mem_set {
         sh.ed.mem = txt_mem(r.mem)
     }
-    sh.ed.pend = r.pend
+    sh.ed.pend = ""
     sh.ed.resume = ""
     if r.how == ED_INTR {
         return ("", ED_INTR)
