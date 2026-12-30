@@ -814,7 +814,14 @@ fn editor_state(sh: Sh, shown: str, q: Query, chars: List[int]) -> Ed {
 /// how it ended (`ED_OK`, `ED_EOF`, `ED_INTR`).
 fn ed_line(sh: Sh, shown: str, q: Query, previous: str) -> EdOut {
     let old = os_term_mode(0) else |_| {
-        return EdOut { line: "", how: ED_EOF, mem: "", mem_set: false, pend: sh.ed.pend + q.pend, num: 0 }
+        return EdOut {
+            line: "",
+            how: ED_EOF,
+            mem: "",
+            mem_set: false,
+            pend: sh.ed.pend + q.pend,
+            num: 0,
+        }
     }
     var e = editor_state(sh, shown, q, term_chars())
     e.prefix = cps_of(previous)
@@ -849,7 +856,14 @@ fn ed_line(sh: Sh, shown: str, q: Query, previous: str) -> EdOut {
     e.wait_ok = e.wait_set != 0
     os_term_set_mode(0, raw_mode(old)) else |_| {
         ed_unlisten(e)
-        return EdOut { line: "", how: ED_EOF, mem: "", mem_set: false, pend: sh.ed.pend + q.pend, num: 0 }
+        return EdOut {
+            line: "",
+            how: ED_EOF,
+            mem: "",
+            mem_set: false,
+            pend: sh.ed.pend + q.pend,
+            num: 0,
+        }
     }
     start_line(mut e)
     if sh.ed.resume.len > 0 {
@@ -874,7 +888,14 @@ fn ed_line(sh: Sh, shown: str, q: Query, previous: str) -> EdOut {
         // not return); what follows is for a host that would not end it
         ed_unlisten(e)
         hangup(sh, -1)
-        return EdOut { line: "", how: ED_EOF, mem: "", mem_set: false, pend: sh.ed.pend + q.pend, num: 0 }
+        return EdOut {
+            line: "",
+            how: ED_EOF,
+            mem: "",
+            mem_set: false,
+            pend: sh.ed.pend + q.pend,
+            num: 0,
+        }
     }
     var line = ""
     if e.done == ED_CHILD {
