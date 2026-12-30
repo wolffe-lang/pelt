@@ -5,7 +5,7 @@
 //! Command Line Editing (vi-mode), vi Line Editing Insert Mode and
 //! Command Mode, ASYNCHRONOUS EVENTS), XBD 8.3 (`COLUMNS`), XBD 11 and
 //! `termios(3)` (the terminal's modes), ECMA-48 (CR, LF, BS, BEL; CSI
-//! `A B C D H J`; the cursor-position report `CSI 6 n` / `CSI r;c R`)
+//! `A B C D H J K`)
 //! and DEC's `ESC 7` / `ESC 8`; Unicode 16.0.0's character database as
 //! data (`sh.width`); wolf's `spec/11-os.md` (`[os.term.mode]`,
 //! `[os.term.size]`, `[os.term.chars]`, `[os.term.note]`,
@@ -22,7 +22,8 @@
 //!
 //! **The mode.** For each line the mode is read, CANONICAL, ECHO,
 //! SIGNALS, FLOW and EXTENDED are turned off with `VMIN 0, VTIME 1`, and
-//! the mode read is set back before `ed_line` answers — on every way out
+//! the editor takes the tty before it paints; the mode read is set back
+//! before `ed_line` answers — on every way out
 //! of a line. A command never runs in the editor's mode. SIGNALS is off
 //! so that Ctrl-C and Ctrl-Z arrive as bytes; FLOW and EXTENDED are off
 //! (wolf 0.2.30) so that Ctrl-S, Ctrl-Q, Ctrl-V and Ctrl-O do too, on
@@ -67,11 +68,10 @@
 //!
 //! **Width**: `COLUMNS` when it is a positive number (XBD 8.3); else
 //! the window's columns (`os_term_size`), else 80 for a size the
-//! terminal was never told. One cursor-position report before each
-//! prompt (`ESC[6n`) says the column the prompt starts in, 0.3 s at
-//! most; a terminal that never answers is not asked again and the
-//! prompt is taken to start in column 0. A resize while a line is
-//! edited draws it again (`resized`): back to the row the prompt's last
+//! terminal was never told. The prompt starts at column zero after
+//! filling the row with spaces, returning and erasing. No terminal
+//! reply to a shell query can enter input: the editor does not ask.
+//! A resize while a line is edited draws it again (`resized`): back to the row the prompt's last
 //! line started on, clear below, that line of the prompt and the edit
 //! line at the new width. The terminal is taken to keep its rows as
 //! they were (xterm's way); one that reflows them on a resize is not
@@ -197,13 +197,11 @@ struct EdMem {
 }
 
 /// The editor's part of the shell state: the history (`sh.hist`), what
-/// a line leaves behind, and what is known of the terminal.
+/// and the input and editing state a line leaves behind.
 struct EdKeep {
     h: Hist,
     mem: EdMem,
-    /// 0 never asked, 1 answers the cursor-position report, -1 never did.
-    cpr: int,
-    /// Unread terminal bytes, older than any bytes the next query reads.
+    /// Unread terminal bytes, older than anything still on the tty.
     pend: str,
     /// The count before vi's `v` when a line ended with it (0: none).
     vnum: int,
@@ -231,7 +229,6 @@ fn new_edkeep() -> EdKeep {
     EdKeep {
         h: new_hist(),
         mem: new_edmem(),
-        cpr: 0,
         pend: "",
         vnum: 0,
         resume: "",
@@ -409,21 +406,13 @@ fn txt_num(t: str) -> int {
 
 // ---------------------------------------------------------- the terminal
 
-/// What `ed_query` learned: the width and height, the column the
-/// prompt will start in (0-based), whether the terminal answered, and
-/// the bytes that came while it waited (typed ahead), for the editor to
-/// take first.
-struct Query {
+/// The terminal's actual width is used for the padding; an explicit
+/// COLUMNS only changes the editor's layout width.
+struct EdWindow {
     cols: int,
-    /// The window's rows (0: never told); kept beside the width.
     rows: int,
-    /// `COLUMNS` when it set the width (a resize then changes nothing).
     fixed: int,
-    col0: int,
-    cpr: int,
-    /// Bytes typed while the editor waited for the report, as decimal
-    /// numbers each followed by `,` ("" for none: nothing to allocate).
-    pend: str,
+    physical: int,
 }
 
 /// `COLUMNS` as a width, or 0.
@@ -438,100 +427,30 @@ fn columns_var(sh: Sh) -> int {
     0
 }
 
-/// The width: `COLUMNS` (`fixed`, when it is set), else the window's
-/// columns, else 80; and the window's rows (0 when never told).
-fn term_width(fixed: int) -> (int, int) {
+fn ed_window(fixed: int) -> EdWindow {
     let (rows, cols) = os_term_size(0) else (0, 0)
-    if fixed > 0 {
-        return (fixed, rows)
+    let physical = if cols > 0 then cols else if fixed > 0 then fixed else 80
+    EdWindow {
+        cols: if fixed > 0 then fixed else physical,
+        rows: rows,
+        fixed: fixed,
+        physical: physical,
     }
-    (if cols >= 2 then cols else 80, rows)
 }
 
-/// Learn the width and where the prompt starts before the prompt is
-/// written (module doc). `cpr` is what is known of the terminal: 0 never
-/// asked, 1 answers, -1 never did.
-fn ed_query(sh: Sh, cpr: int) -> Query {
-    let cv = columns_var(sh)
-    let (w, h) = term_width(cv)
-    var q = Query { cols: w, rows: h, fixed: cv, col0: 0, cpr: cpr, pend: "" }
-    var pend = List[int]()
-    if cpr < 0 {
-        return q
+/// On a terminal with deferred wrapping, a full width of spaces wraps
+/// only if the row was already partly occupied. CR cancels any pending
+/// wrap and EL removes padding from the prompt's own row.
+fn ed_anchor(cols: int) {
+    var out = List[byte]()
+    var i = 0
+    while i < cols {
+        (mut out).push(32 as byte)
+        i += 1
     }
-    let old = os_term_mode(0) else |_| { return q }
-    os_term_set_mode(0, raw_mode(old)) else |_| { return q }
-    var o = List[byte]()
-    put_esc(mut o, "[6n")
-    fs_write_chunk(0, o) else |_| {
-        os_term_set_mode(0, old) else |_| {}
-        return q
-    }
-    // one reply, `ESC [ row ; col R`; anything else is a key typed ahead
-    var cols_seen = List[int]()
-    let start = time_now_ms()
-    var st = 0
-    var num = 0
-    var held = List[int]()
-    while cols_seen.len < 1 && time_now_ms() - start < 300 {
-        let b = read1()
-        if b == -2 {
-            break
-        }
-        if b < 0 {
-            continue
-        }
-        if st == 0 {
-            if b == 27 {
-                st = 1
-                held = List[int]()
-                (mut held).push(b)
-            } else {
-                (mut pend).push(b)
-            }
-        } else if st == 1 {
-            (mut held).push(b)
-            st = if b == 91 then 2 else 0
-            if st == 0 {
-                for x in held {
-                    (mut pend).push(x)
-                }
-            }
-        } else {
-            (mut held).push(b)
-            if b >= 48 && b <= 57 {
-                num = num * 10 + (b - 48)
-                if num > 100000 {
-                    num = 100000
-                }
-            } else if b == 59 {
-                num = 0
-            } else if b == 82 {
-                (mut cols_seen).push(num)
-                num = 0
-                st = 0
-            } else {
-                // a sequence that is not a report: the user's key
-                for x in held {
-                    (mut pend).push(x)
-                }
-                num = 0
-                st = 0
-            }
-        }
-    }
-    os_term_set_mode(0, old) else |_| {}
-    q.pend = ints_txt(pend)
-    if cols_seen.len == 1 {
-        q.col0 = if cols_seen[0] >= 1 then cols_seen[0] - 1 else 0
-        if q.col0 >= q.cols {
-            q.col0 = 0
-        }
-        q.cpr = 1
-    } else if cpr == 0 {
-        q.cpr = -1
-    }
-    q
+    (mut out).push(13 as byte)
+    put_esc(mut out, "[K")
+    fs_write_chunk(0, out) else |_| {}
 }
 
 fn put_esc(mut o: List[byte], rest: str) {
@@ -551,12 +470,11 @@ struct Ed {
     /// The line's first cell: row and column (row 0: the prompt's last line).
     r0: int,
     c0: int,
-    /// The prompt as written, and the column its last line starts in.
+    /// The prompt as written; its last line starts at column zero.
     prompt: str,
     right_prompt: str,
     right_drawn: bool,
     right_col: int,
-    col0: int,
     /// Where the terminal's cursor is, and the index it stands for.
     tr: int,
     tc: int,
@@ -686,7 +604,7 @@ struct EdOut {
 }
 
 /// Input state construction also used by the stored-bytes invariant test.
-fn editor_state(sh: Sh, shown: str, q: Query, chars: List[int]) -> Ed {
+fn editor_state(sh: Sh, shown: str, q: EdWindow, chars: List[int]) -> Ed {
     var hist = List[str]()
     var i = 0
     while i < sh.ed.h.n {
@@ -704,14 +622,13 @@ fn editor_state(sh: Sh, shown: str, q: Query, chars: List[int]) -> Ed {
         right_prompt: sh.right_prompt,
         right_drawn: false,
         right_col: 0,
-        col0: q.col0,
         tr: 0,
         tc: 0,
         at: 0,
         er: 0,
         ec: 0,
         out: List[byte](),
-        pend: txt_ints(sh.ed.pend + q.pend),
+        pend: txt_ints(sh.ed.pend),
         pi: 0,
         inj: List[int](),
         ii: 0,
@@ -809,14 +726,16 @@ fn editor_state(sh: Sh, shown: str, q: Query, chars: List[int]) -> Ed {
     e
 }
 
-/// Edit one line at the terminal. `shown` is the prompt as written,
-/// `q` what `ed_query` learned. Answers the line with its newline, and
-/// how it ended (`ED_OK`, `ED_EOF`, `ED_INTR`).
-fn ed_line(sh: Sh, shown: str, q: Query, previous: str) -> EdOut {
+/// Prepare and take the terminal before drawing the prompt. A prompt
+/// expansion, right hook, or other command runs outside raw mode.
+/// Answer the line with its newline and how it ended.
+fn ed_line(mut sh: Sh, shown: str, decorated: bool, previous: str) -> EdOut {
     let old = os_term_mode(0) else |_| {
-        return EdOut { line: "", how: ED_EOF, mem: "", mem_set: false, pend: sh.ed.pend + q.pend, num: 0 }
+        return EdOut { line: "", how: ED_EOF, mem: "", mem_set: false, pend: sh.ed.pend, num: 0 }
     }
-    var e = editor_state(sh, shown, q, term_chars())
+    let fixed = columns_var(sh)
+    let initial = EdWindow { cols: 80, rows: 0, fixed: fixed, physical: 80 }
+    var e = editor_state(sh, shown, initial, term_chars())
     e.prefix = cps_of(previous)
     highlight_prepare(mut e)
     if e.highlight {
@@ -828,9 +747,6 @@ fn ed_line(sh: Sh, shown: str, q: Query, previous: str) -> EdOut {
         (mut e.mods).push(List[int]())
         (mut e.modded).push(false)
         k += 1
-    }
-    if e.cols < 2 {
-        e.cols = 2
     }
     if e.rs_listen {
         os_signal_listen(m_resize()) else |_| {
@@ -849,9 +765,16 @@ fn ed_line(sh: Sh, shown: str, q: Query, previous: str) -> EdOut {
     e.wait_ok = e.wait_set != 0
     os_term_set_mode(0, raw_mode(old)) else |_| {
         ed_unlisten(e)
-        return EdOut { line: "", how: ED_EOF, mem: "", mem_set: false, pend: sh.ed.pend + q.pend, num: 0 }
+        return EdOut { line: "", how: ED_EOF, mem: "", mem_set: false, pend: sh.ed.pend, num: 0 }
     }
+    let q = ed_window(fixed)
+    e.cols = q.cols
+    e.rows = q.rows
+    if decorated { e.prompt = prompt_left(sh, q.cols) }
     start_line(mut e)
+    flush(mut sh)
+    ed_anchor(q.physical)
+    write_fd(mut sh, 2, e.prompt)
     if sh.ed.resume.len > 0 {
         set_line(mut e, txt_ints(sh.ed.resume), sh.ed.resume_at)
     }
@@ -874,7 +797,7 @@ fn ed_line(sh: Sh, shown: str, q: Query, previous: str) -> EdOut {
         // not return); what follows is for a host that would not end it
         ed_unlisten(e)
         hangup(sh, -1)
-        return EdOut { line: "", how: ED_EOF, mem: "", mem_set: false, pend: sh.ed.pend + q.pend, num: 0 }
+        return EdOut { line: "", how: ED_EOF, mem: "", mem_set: false, pend: sh.ed.pend, num: 0 }
     }
     var line = ""
     if e.done == ED_CHILD {
@@ -926,8 +849,7 @@ fn ed_unlisten(e: Ed) {
 
 /// Work out where the line starts and draw nothing yet.
 fn start_line(mut e: Ed) {
-    let (pw, has_nl) = prompt_width(e.prompt)
-    let total = (if has_nl then 0 else e.col0) + pw
+    let total = prompt_width(e.prompt)
     e.r0 = total / e.cols
     e.c0 = total % e.cols
     if e.c0 == 0 && total > 0 {
@@ -941,18 +863,15 @@ fn start_line(mut e: Ed) {
     e.ec = e.c0
 }
 
-/// The cells the prompt's last line takes (escape sequences take none),
-/// and whether the prompt has a line break in it.
-fn prompt_width(p: str) -> (int, bool) {
+/// The cells the prompt's last line takes (escape sequences take none).
+fn prompt_width(p: str) -> int {
     let cps = cps_of(p)
     var w = 0
-    var nl = false
     var i = 0
     while i < cps.len {
         let c = cps[i]
         if c == 10 || c == 13 {
             w = 0
-            nl = nl || c == 10
             i += 1
             continue
         }
@@ -967,7 +886,7 @@ fn prompt_width(p: str) -> (int, bool) {
         }
         i += 1
     }
-    (w, nl)
+    w
 }
 
 /// Past the escape sequence at `i` (CSI, OSC, or ESC and one byte).
@@ -1347,9 +1266,9 @@ fn resized(mut e: Ed) {
     right_clear(mut e)
     colour_reset(mut e)
     shadow_clear(mut e)
-    let (w, h) = term_width(e.fixed)
-    e.rows = h
-    if w == e.cols {
+    let q = ed_window(e.fixed)
+    e.rows = q.rows
+    if q.cols == e.cols {
         if e.cp_active { completion_draw(mut e) }
         return
     }
@@ -1359,20 +1278,9 @@ fn resized(mut e: Ed) {
         put_n(mut e, e.tr)
         put_s(mut e, "A")
     }
-    let (_pw, has_nl) = prompt_width(e.prompt)
-    var col0 = if has_nl then 0 else e.col0
-    if col0 >= w {
-        col0 = 0
-    }
-    if col0 > 0 {
-        put_esc(mut e.out, "[")
-        put_n(mut e, col0)
-        put_s(mut e, "C")
-    }
     put_esc(mut e.out, "[J")
     put_s(mut e, prompt_last(e.prompt))
-    e.cols = if w < 2 then 2 else w
-    e.col0 = col0
+    e.cols = q.cols
     start_line(mut e)
     let k = e.cur
     e.at = 0
@@ -1410,7 +1318,6 @@ fn redraw_all(mut e: Ed, clear: bool) {
         put_esc(mut e.out, "[2J")
     }
     put_s(mut e, e.prompt)
-    e.col0 = 0
     start_line(mut e)
     let k = e.cur
     e.at = 0

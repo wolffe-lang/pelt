@@ -117,7 +117,7 @@ fn want_prompt(mut bad: List[str]) {
         prompt_vcs_result(twice, "/two", "", false, 51, 50).misses != 1 {
         (mut bad).push("prompt-vcs-deadline-reset")
     }
-    let q = Query { cols: 80, rows: 24, fixed: 80, col0: 0, cpr: 0, pend: "" }
+    let q = EdWindow { cols: 80, rows: 24, fixed: 80, physical: 80 }
     var e = editor_state(sh, "$ ", q, default_chars())
     e.right_prompt = "RIGHT"
     e.friendly = true

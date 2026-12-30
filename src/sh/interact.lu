@@ -198,21 +198,11 @@ fn next_line(mut sh: Sh, first: bool, previous: str) -> (str, int) {
         return read_raw_line(mut sh)
     }
     highlight_warning(mut sh)
-    let cpr = sh.ed.cpr
-    let q = copy region eq {
-        ed_query(sh, cpr)
-    }
-    sh.ed.cpr = q.cpr
     prompt_prepare(mut sh, first)
-    let shown = if first && prompt_enabled(sh) {
-        let rendered = prompt_left(sh, q.cols)
-        write_fd(mut sh, 2, rendered)
-        rendered
-    } else {
-        prompt(mut sh, name, true)
-    }
+    let decorated = first && prompt_enabled(sh)
+    let shown = if decorated then "" else prompt(mut sh, name, true)
     let r = copy region el {
-        ed_line(sh, shown, q, previous)
+        ed_line(mut sh, shown, decorated, previous)
     }
     if r.mem_set {
         sh.ed.mem = txt_mem(r.mem)
@@ -238,12 +228,9 @@ fn next_line(mut sh: Sh, first: bool, previous: str) -> (str, int) {
     (r.line, 0)
 }
 
-/// Write the prompt `var` (`PS1` or `PS2`) to standard error, expanded
-/// as a double-quoted word is (XCU 2.5.3; dash also runs arithmetic and
-/// command substitution there), and answer it as written (the line
-/// editor redraws it; only when `keep`, so that a shell with no editor
-/// copies nothing out of the prompt's region). The expansion leaves `$?`
-/// alone, and an error in it does not end the shell.
+/// Expand PS1 or PS2 as a double-quoted word (XCU 2.5.3), keeping
+/// `$?` unchanged. Write it now for a canonical read; when `keep`,
+/// return it for the editor to draw after taking the terminal.
 fn prompt(mut sh: Sh, var_name: str, keep: bool) -> str {
     flush(mut sh)
     let raw = sh.vals[var_name] else ""
@@ -282,11 +269,11 @@ fn prompt(mut sh: Sh, var_name: str, keep: bool) -> str {
     sh.status = saved_status
     sh.cs_status = saved_cs
     sh.cs_ran = saved_ran
-    write_fd(mut sh, 2, shown)
+    if !keep { write_fd(mut sh, 2, shown) }
     shown
 }
 
-/// The prompt expanded and written in the shadow state, inside the
+/// The prompt expanded (and, for a canonical read, written) inside the
 /// region; false when its expansion would write the state (a command
 /// substitution, an error), and `prompt` does it the ordinary way.
 fn prompt_fast(sh: Sh, raw: str, keep: bool) -> (bool, str) {
@@ -295,7 +282,7 @@ fn prompt_fast(sh: Sh, raw: str, keep: bool) -> (bool, str) {
     if t.bail || t.flow != F_NONE {
         return (false, "")
     }
-    write_fd(mut t, 2, shown)
+    if !keep { write_fd(mut t, 2, shown) }
     (true, if keep then shown else "")
 }
 

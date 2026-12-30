@@ -145,7 +145,7 @@ fn stored_plain(xs: List[int]) -> bool {
 }
 
 fn want_colour_storage(mut bad: List[str]) {
-    let q = Query { cols: 80, rows: 24, fixed: 80, col0: 0, cpr: 0, pend: "" }
+    let q = EdWindow { cols: 80, rows: 24, fixed: 80, physical: 80 }
     let sh = new_sh("display-test")
     var e = editor_state(sh, "$ ", q, default_chars())
     e.highlight = true

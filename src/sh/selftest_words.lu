@@ -11,7 +11,7 @@ fn want_words(mut bad: List[str]) {
         (mut bad).push("abbr malformed records / empty / duplicate")
     }
     let sh = new_sh("words-test")
-    let q = Query { cols: 80, rows: 24, fixed: 80, col0: 0, cpr: 0, pend: "" }
+    let q = EdWindow { cols: 80, rows: 24, fixed: 80, physical: 80 }
     var e = editor_state(sh, "$ ", q, default_chars())
     e.abbrs = copy records
     e.abbreviate = true
@@ -123,7 +123,7 @@ fn want_events(mut bad: List[str]) {
         (mut bad).push("event-last-word compound shell spelling")
     }
     let sh = new_sh("event-test")
-    let q = Query { cols: 80, rows: 24, fixed: 80, col0: 0, cpr: 0, pend: "" }
+    let q = EdWindow { cols: 80, rows: 24, fixed: 80, physical: 80 }
     var e = editor_state(sh, "$ ", q, default_chars())
     e.histexpand = true
     e.prev_line = previous
@@ -147,7 +147,7 @@ fn want_completion_words(mut bad: List[str]) {
         (mut bad).push("help option lexical extraction")
     }
     let sh = new_sh("completion-test")
-    let q = Query { cols: 80, rows: 24, fixed: 80, col0: 0, cpr: 0, pend: "" }
+    let q = EdWindow { cols: 80, rows: 24, fixed: 80, physical: 80 }
     var e = editor_state(sh, "$ ", q, default_chars())
     e.highlight = true
     e.buf = cps_of("echo draft")
