@@ -198,8 +198,40 @@ def split_arrow(binary, home):
 
 
 
+def drawn_typeahead(binary, home):
+    gate = home / 'gate'
+    os.mkfifo(gate)
+    r = os.open(gate, os.O_RDONLY | os.O_NONBLOCK)
+    w = os.open(gate, os.O_WRONLY | os.O_NONBLOCK)
+    sh = Shell(binary, home, tty_out=True, cols=80, env_overrides={
+        'SHELL': '/bin/sh', 'TERM': 'linux',
+    })
+    try:
+        sh.type(b"printf '\\036READY\\037\\n'; IFS= read -r release <gate\r")
+        sh.until(lambda: b'\x1eREADY\x1f' in sh.data['tty'])
+        names = ('first', 'second', 'third')
+        lines = [f"printf '\\036{name}\\037\\n'".encode() for name in names]
+        sh.type(b'\r'.join(lines) + b'\r')
+        os.write(w, b'go\n')
+        outputs = [b'\x1e' + name.encode() + b'\x1f' for name in names]
+        sh.until(lambda: all(x in sh.data['tty'] for x in outputs))
+        raw = sh.data['tty']
+        found = [raw.count(x) for x in outputs]
+        ordered = [raw.index(x) for x in outputs]
+        # Cooked echo while the command owned the tty is allowed, but
+        # each edited prompt must paint exactly one copy of its command.
+        shown = [''.join(row).rstrip() for row in sh.screen.grid]
+        drawn = [shown.count('$ ' + line.decode()) for line in lines]
+        return (found == drawn == [1, 1, 1] and ordered == sorted(ordered),
+                f'outputs={found}, drawn={drawn}, order={ordered}')
+    finally:
+        sh.close()
+        os.close(w)
+        os.close(r)
+
+
 def scenarios():
-    return ("prompt-key-first", "prompt-key-later", "geometry-empty", "geometry-one-glyph",
+    return ("prompt-key-first", "prompt-key-later", "prompt-typeahead-draw", "geometry-empty", "geometry-one-glyph",
             "geometry-full", "geometry-wide", "geometry-resize", "geometry-width-one",
             "geometry-width-two", "geometry-width-three", "geometry-linux",
             "geometry-dumb", "geometry-split-arrow")
@@ -222,6 +254,8 @@ def scenario(binary, home, name):
                 example = shown
         return (hist == {1: 200} and exact_commands == 200 and enabled_echo == 0,
                 f"copies={hist}, system-echo={enabled_echo}, commands={exact_commands}, example={example!r}")
+    if name == "prompt-typeahead-draw":
+        return drawn_typeahead(binary, home)
     if name == "geometry-split-arrow":
         return split_arrow(binary, home)
     args, options = {

@@ -239,13 +239,13 @@ def scenario(pelt, home, name):
         if name == "flags":
             before = (bool((sh.before >> 32) & termios.IXON), bool(sh.before & termios.IEXTEN))
             editing = sh.flags()
-            sh.type(b"t; stty -a | tr ' ' '\\n' | grep -E '^-?(ixon|iexten)$' | sort\r")
+            sh.type(b"t; stty -a | tr ' ' '\\n' | grep -E '^-?(echo|icanon|iexten|isig|ixon)$' | sort\r")
             sh.wait_prompt(2)
             sh.type(b"exit\r")
             rc = sh.done()
             after = sh.mode()
             ok = (before == (True, True) and editing == (False, False)
-                  and sh.out == b"part\niexten\nixon\n" and rc == 0 and after == sh.before)
+                  and sh.out == b"part\necho\nicanon\niexten\nisig\nixon\n" and rc == 0 and after == sh.before)
             return ok, (f"ixon/iexten before {before}, while editing {editing}, "
                         f"a command saw {sh.out!r}, status {rc}, modes restored {after == sh.before}")
         if name == "idle":
