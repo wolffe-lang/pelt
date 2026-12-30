@@ -191,18 +191,20 @@ fn next_line(mut sh: Sh, first: bool, previous: str) -> (str, int) {
         hist_sync(mut sh, true)
         mail_check(mut sh)
     }
-    if !ed_active(sh) {
+    let old = ed_mode(sh)
+    if old < 0 {
         if sh.interactive {
             let _shown = prompt(mut sh, name, false)
         }
         return read_raw_line(mut sh)
     }
-    highlight_warning(mut sh)
-    prompt_prepare(mut sh, first)
-    let decorated = first && prompt_enabled(sh)
+    let caps = ed_caps(sh)
+    highlight_warning(mut sh, caps.colour)
+    let decorated = first && prompt_enabled(sh, caps)
+    prompt_prepare(mut sh, decorated)
     let shown = if decorated then "" else prompt(mut sh, name, true)
     let r = copy region el {
-        ed_line(mut sh, shown, decorated, previous)
+        ed_line(mut sh, shown, decorated, previous, old, caps)
     }
     if r.mem_set {
         sh.ed.mem = txt_mem(r.mem)

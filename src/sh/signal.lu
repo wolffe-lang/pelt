@@ -339,6 +339,9 @@ fn sig_apply(mut sh: Sh) {
     var listen = interactive_set(sh)
     var ignore = 0
     var mine = listen
+    // The editor consumes resize events, but only a user's trap puts
+    // WINCH in `mine`. Keep one listener across interactive lines.
+    if sh.interactive && sh.from_stdin && sh.sub == 0 { listen = listen | m_resize() }
     if sh.traps.len > 0 {
         var k = 0
         while k < SIG_HEARD {

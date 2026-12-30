@@ -239,30 +239,40 @@ fn new_edkeep() -> EdKeep {
 // ----------------------------------------------------------- when to edit
 
 /// Whether the next line is read by the editor (module doc).
-fn ed_active(sh: Sh) -> bool {
-    if !sh.interactive || !(sh.opt_emacs || sh.opt_vi) {
-        return false
+/// Read the original tty mode once, also establishing that fd 0 is a tty.
+fn ed_mode(sh: Sh) -> int {
+    if !sh.interactive ||
+        !(sh.opt_emacs || sh.opt_vi) ||
+        fd_get(sh, 0) != 0 ||
+        sh.eof0 ||
+        (sh.vals["TERM"] else "") == "dumb" {
+        return -1
     }
-    if fd_get(sh, 0) != 0 || sh.eof0 {
-        return false
-    }
-    let term = sh.vals["TERM"] else ""
-    if term == "dumb" {
-        return false
-    }
-    let t = os_isatty(0) else false
-    if !t {
-        return false
-    }
-    let m = os_term_mode(0) else -1
-    m >= 0
+    os_term_mode(0) else -1
+}
+
+/// Decoration predicates for a single edited line. The mode read has
+/// already established fd 0; aliases of it need not be checked again.
+struct EdCaps {
+    friendly: bool,
+    colour: bool,
+}
+
+fn ed_caps(sh: Sh) -> EdCaps {
+    let friendly = friendly_context(sh)
+    let colour = colour_context(sh)
+    let out = fd_get(sh, 1)
+    let err = fd_get(sh, 2)
+    let err_tty = (friendly || colour) && (err == 0 || (os_isatty(err) else false))
+    let out_tty = colour && err_tty && (out == 0 || out == err || (os_isatty(out) else false))
+    EdCaps { friendly: friendly && err_tty, colour: out_tty }
 }
 
 /// The editor's mode for a read: `old` with CANONICAL, ECHO, SIGNALS,
 /// FLOW and EXTENDED off, `VMIN 0` and `VTIME 1`.
 fn raw_mode(old: int) -> int {
-    let fields = old & 255
-    let kept = fields & 255 - TM_CANON - TM_ECHO - TM_SIG - TM_FLOW - TM_EXT
+    let fields = old & (255 | 1 << 24)
+    let kept = fields & less(255 | 1 << 24, TM_CANON | TM_ECHO | TM_SIG | TM_FLOW | TM_EXT)
     kept | 1 << 16
 }
 
@@ -498,9 +508,8 @@ struct Ed {
     /// timed reads and polls of #22).
     wait_set: int,
     wait_ok: bool,
-    /// The editor listens for `RESIZE` itself (no trap does); a trap
-    /// listens, and the editor took one off the queue (given back).
-    rs_listen: bool,
+    /// A user trap listens for `RESIZE`; return any delivery we used.
+    rs_trapped: bool,
     rs_taken: bool,
     /// `COLUMNS` when it set the width, and the window's rows.
     fixed: int,
@@ -526,6 +535,7 @@ struct Ed {
     colour_off: bool,
     palette: List[str],
     commands: Map[str, bool],
+    commands_scanned: bool,
     shadow: List[int],
     shadow_drawn: bool,
     hp_active: bool,
@@ -605,6 +615,13 @@ struct EdOut {
 
 /// Input state construction also used by the stored-bytes invariant test.
 fn editor_state(sh: Sh, shown: str, q: EdWindow, chars: List[int]) -> Ed {
+    editor_state_caps(sh, shown, q, chars, EdCaps {
+        friendly: friendly_active(sh),
+        colour: colour_terminal(sh),
+    })
+}
+
+fn editor_state_caps(sh: Sh, shown: str, q: EdWindow, chars: List[int], caps: EdCaps) -> Ed {
     var hist = List[str]()
     var i = 0
     while i < sh.ed.h.n {
@@ -639,39 +656,40 @@ fn editor_state(sh: Sh, shown: str, q: EdWindow, chars: List[int]) -> Ed {
         chars: copy chars,
         wait_set: 0,
         wait_ok: true,
-        rs_listen: (sh.sig_listen | sh.sig_ignore) & m_resize() == 0,
+        rs_trapped: sh.sig_mine & m_resize() != 0,
         rs_taken: false,
         fixed: q.fixed,
         rows: q.rows,
         vi: sh.opt_vi,
         vi_ins: true,
-        friendly: friendly_active(sh) && sh.opt_friendly_keys,
-        suggest: friendly_active(sh) && sh.opt_suggest,
-        histsearch: friendly_active(sh) && sh.opt_histsearch,
-        highlight: highlight_active(sh),
-        abbreviate: friendly_active(sh) && sh.opt_abbr,
-        histexpand: friendly_active(sh) && sh.opt_histexpand,
+        friendly: caps.friendly && sh.opt_friendly_keys,
+        suggest: caps.friendly && sh.opt_suggest,
+        histsearch: caps.friendly && sh.opt_histsearch,
+        highlight: caps.colour && sh.opt_highlight,
+        abbreviate: caps.friendly && sh.opt_abbr,
+        histexpand: caps.friendly && sh.opt_histexpand,
         event_line: "",
         event_changed: false,
-        complete: friendly_active(sh) && sh.opt_complete,
+        complete: caps.friendly && sh.opt_complete,
         cp_active: false,
         cp_at: -1,
         cp_rows: List[str](),
         cp_insertions: List[str](),
         help_cache: Map[str, str](),
-        abbrs: if friendly_active(sh) && sh.opt_abbr {
+        abbrs: if caps.friendly && sh.opt_abbr {
             abbr_load(sh.vals["HOME"] else "")
         } else {
             Map[str, str]()
         },
         prefix: List[int](),
-        colour_off: colour_terminal(sh) && !sh.opt_highlight,
+        colour_off: caps.colour && !sh.opt_highlight,
         palette: hl_theme(
             sh.vals["PELT_COLORS"] else "",
             sh.vals["TERM"] else "",
             sh.vals["COLORTERM"] else "",
         ).styles,
         commands: Map[str, bool](),
+        commands_scanned: false,
         shadow: List[int](),
         shadow_drawn: false,
         hp_active: false,
@@ -729,13 +747,18 @@ fn editor_state(sh: Sh, shown: str, q: EdWindow, chars: List[int]) -> Ed {
 /// Prepare and take the terminal before drawing the prompt. A prompt
 /// expansion, right hook, or other command runs outside raw mode.
 /// Answer the line with its newline and how it ended.
-fn ed_line(mut sh: Sh, shown: str, decorated: bool, previous: str) -> EdOut {
-    let old = os_term_mode(0) else |_| {
-        return EdOut { line: "", how: ED_EOF, mem: "", mem_set: false, pend: sh.ed.pend, num: 0 }
-    }
+fn ed_line(
+    mut sh: Sh,
+    shown: str,
+    decorated: bool,
+    previous: str,
+    old: int,
+    caps: EdCaps,
+) -> EdOut {
+    let raw = raw_mode(old)
     let fixed = columns_var(sh)
     let initial = EdWindow { cols: 80, rows: 0, fixed: fixed, physical: 80 }
-    var e = editor_state(sh, shown, initial, term_chars())
+    var e = editor_state_caps(sh, shown, initial, term_chars(), caps)
     e.prefix = cps_of(previous)
     highlight_prepare(mut e)
     if e.highlight {
@@ -748,12 +771,7 @@ fn ed_line(mut sh: Sh, shown: str, decorated: bool, previous: str) -> EdOut {
         (mut e.modded).push(false)
         k += 1
     }
-    if e.rs_listen {
-        os_signal_listen(m_resize()) else |_| {
-            e.rs_listen = false
-        }
-    }
-    let rs_heard = e.rs_listen || sh.sig_listen & m_resize() != 0
+    let rs_heard = sh.sig_listen & m_resize() != 0
     // `set -b` (XCU 2.11): a job's change ends the wait too, while a
     // job has a process to change
     e.wait_child = sh.sig_listen & m_child() != 0 &&
@@ -763,9 +781,17 @@ fn ed_line(mut sh: Sh, shown: str, decorated: bool, previous: str) -> EdOut {
         (if rs_heard then m_resize() else 0) |
         (if e.wait_child then m_child() else 0)
     e.wait_ok = e.wait_set != 0
-    os_term_set_mode(0, raw_mode(old)) else |_| {
-        ed_unlisten(e)
-        return EdOut { line: "", how: ED_EOF, mem: "", mem_set: false, pend: sh.ed.pend, num: 0 }
+    if raw != old {
+        os_term_set_mode(0, raw) else |_| {
+            return EdOut {
+                line: "",
+                how: ED_EOF,
+                mem: "",
+                mem_set: false,
+                pend: sh.ed.pend,
+                num: 0,
+            }
+        }
     }
     let q = ed_window(fixed)
     e.cols = q.cols
@@ -786,16 +812,12 @@ fn ed_line(mut sh: Sh, shown: str, decorated: bool, previous: str) -> EdOut {
     }
     right_clear(mut e)
     flush_out(mut e)
-    os_term_set_mode(0, old) else |_| {}
-    let hup = e.done == K_HUP
-    if !hup {
-        ed_unlisten(e)
-    }
-    if hup {
+    if raw != old { os_term_set_mode(0, old) else |_| {} }
+    if e.rs_taken && e.done != K_HUP { os_signal_raise(m_resize()) else |_| {} }
+    if e.done == K_HUP {
         // the shell hangs up, with the terminal as it was: its jobs hear
         // it and the shell dies of it (`sh.jobs`'s `hangup`, which does
         // not return); what follows is for a host that would not end it
-        ed_unlisten(e)
         hangup(sh, -1)
         return EdOut { line: "", how: ED_EOF, mem: "", mem_set: false, pend: sh.ed.pend, num: 0 }
     }
@@ -823,27 +845,6 @@ fn ed_line(mut sh: Sh, shown: str, decorated: bool, previous: str) -> EdOut {
         mem_set: e.mem_set,
         pend: ints_tail_txt(e.pend, e.pi),
         num: e.vnum,
-    }
-}
-
-/// What the line listened for goes back as it was: `RESIZE` to its
-/// default when the editor listened itself (a resize still waiting is
-/// dropped: the next prompt reads the size anyway), and a resize a trap
-/// listens for, taken off the queue by the wait, goes back on it so the
-/// trap runs after the line (`poll_traps`). `HUP` is the shell's own
-/// (`sh.signal`'s `interactive_set`): the editor only waits on it.
-fn ed_unlisten(e: Ed) {
-    if e.rs_listen {
-        os_signal_default(m_resize()) else |_| {}
-        loop {
-            let g = os_signal_poll(m_resize()) else 0
-            if g == 0 {
-                break
-            }
-        }
-    }
-    if e.rs_taken {
-        os_signal_raise(m_resize()) else |_| {}
     }
 }
 
@@ -1481,7 +1482,7 @@ fn next_byte(mut e: Ed) -> int {
             } else if got & m_int() != 0 {
                 return K_INTR
             } else if got & m_resize() != 0 {
-                if !e.rs_listen {
+                if e.rs_trapped {
                     e.rs_taken = true
                 }
                 resized(mut e)
@@ -3359,15 +3360,17 @@ fn friendly_default(mut sh: Sh) {
     sh.opt_histsearch = true
 }
 
-fn friendly_active(sh: Sh) -> bool {
+fn friendly_context(sh: Sh) -> bool {
     sh.opt_friendly &&
         sh.interactive &&
         sh.sub == 0 &&
         !sh.jc_hold &&
         friendly_invocation_allowed(sh) &&
-        fd_get(sh, 0) == 0 &&
-        (os_isatty(0) else false) &&
-        (os_isatty(fd_get(sh, 2)) else false)
+        fd_get(sh, 0) == 0
+}
+
+fn friendly_active(sh: Sh) -> bool {
+    friendly_context(sh) && (os_isatty(0) else false) && (os_isatty(fd_get(sh, 2)) else false)
 }
 
 /// Honour the terminal's quit character as an editor flush, not a signal.

@@ -13,9 +13,8 @@ fn empty_prompt_vcs() -> PromptVcs {
     PromptVcs { cwd: "", value: "", stale: false, deadline: 0, misses: 0 }
 }
 
-fn prompt_enabled(sh: Sh) -> bool {
-    prompt_eligible(friendly_active(sh) && sh.opt_prompt_friendly, sh.ps1_explicit) &&
-        colour_terminal(sh)
+fn prompt_enabled(sh: Sh, caps: EdCaps) -> bool {
+    prompt_eligible(caps.friendly && sh.opt_prompt_friendly, sh.ps1_explicit) && caps.colour
 }
 
 /// Same session precedence even when PS1 was assigned its default value or
@@ -244,14 +243,14 @@ fn prompt_account(uid: int) -> str {
 fn prompt_user(mut sh: Sh) -> str {
     if !sh.prompt_account_read {
         sh.prompt_account_read = true
-        sh.prompt_account = prompt_account(os_euid() else -1)
+        sh.prompt_account = prompt_account(sh.euid)
     }
     prompt_user_pick(sh.vals["USER"] else "", sh.vals["LOGNAME"] else "", sh.prompt_account)
 }
 
-fn prompt_prepare(mut sh: Sh, first: bool) {
+fn prompt_prepare(mut sh: Sh, decorated: bool) {
     sh.right_prompt = ""
-    if !first || !prompt_enabled(sh) { return }
+    if !decorated { return }
     sh.prompt_user = prompt_safe(prompt_user(mut sh))
     if sh.prompt_host.len == 0 {
         let env = sh.vals["HOSTNAME"] else ""
@@ -275,7 +274,9 @@ fn prompt_prepare(mut sh: Sh, first: bool) {
         let dot = sh.prompt_host.find(".") else -1
         if dot >= 0 { sh.prompt_host = sh.prompt_host[0..dot] }
     }
-    let cwd = os_cwd() else ""
+    // cd keeps the physical spelling; a rename by another process
+    // does not change which directory this shell is in.
+    let cwd = sh.phys
     if sh.prompt_vcs.cwd != cwd { sh.prompt_vcs = empty_prompt_vcs() }
     // After two consecutive deadline misses, wait for a foreground
     // command or a directory change. Keys, time and idle redraws do not re-arm it.
@@ -305,10 +306,16 @@ fn prompt_left(sh: Sh, cols: int) -> str {
     let home = sh.vals["HOME"] else ""
     // Once per primary prompt, never per key; failure leaves logical folding
     // available and does not change HOME, PWD, cd or pwd -L semantics.
-    let physical_home = if home.len == 0 then "" else (fs_realpath(home) else "")
-    let path = prompt_paths(sh.vals["PWD"] else sh.phys, sh.phys, home, physical_home)
+    let pwd = sh.vals["PWD"] else sh.phys
+    let folded = prompt_fold_home(pwd, home) else ""
+    let path = if folded.len > 0 {
+        prompt_path(folded, "")
+    } else {
+        let physical_home = if home.len == 0 then "" else (fs_realpath(home) else "")
+        prompt_paths(pwd, sh.phys, home, physical_home)
+    }
     let status = if sh.status == 0 then "" else " [{sh.status}]"
-    let marker = if (os_euid() else -1) == 0 then "# " else "> "
+    let marker = if sh.euid == 0 then "# " else "> "
     let vcs = if sh.prompt_vcs.value.len == 0 then "" else " " + sh.prompt_vcs.value
     let text = user + "@" + sh.prompt_host + " " + path + vcs + status
     let body = prompt_tail(text, if cols > 4 then cols - 3 else 1)

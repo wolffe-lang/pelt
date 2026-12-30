@@ -200,13 +200,17 @@ fn hl_theme(spec: str, term: str, colorterm: str) -> HlTheme {
     HlTheme { styles: styles, warning: "" }
 }
 
-fn colour_terminal(sh: Sh) -> bool {
+fn colour_context(sh: Sh) -> bool {
     sh.interactive &&
         sh.sub == 0 &&
         !sh.jc_hold &&
         !sh.posix_mode &&
         fd_get(sh, 0) == 0 &&
-        (sh.vals["TERM"] else "") != "dumb" &&
+        (sh.vals["TERM"] else "") != "dumb"
+}
+
+fn colour_terminal(sh: Sh) -> bool {
+    colour_context(sh) &&
         (os_isatty(0) else false) &&
         (os_isatty(fd_get(sh, 1)) else false) &&
         (os_isatty(fd_get(sh, 2)) else false)
@@ -216,8 +220,8 @@ fn highlight_active(sh: Sh) -> bool {
     sh.opt_highlight && colour_terminal(sh)
 }
 
-fn highlight_warning(mut sh: Sh) {
-    if !highlight_active(sh) { return }
+fn highlight_warning(mut sh: Sh, colour: bool) {
+    if !sh.opt_highlight || !colour { return }
     let warning = copy region theme_check {
         hl_theme(
             sh.vals["PELT_COLORS"] else "",
@@ -241,15 +245,18 @@ fn highlight_warning(mut sh: Sh) {
     }
 }
 
-/// One PATH census at prompt initialization, reusing completion's executable,
-/// builtin, reserved-word and function enumeration. The classifier gets a map.
+/// Built-ins and functions cover the common fast edits without touching
+/// the filesystem. Build completion's PATH census only for a bare name
+/// that cannot be classified from these names alone.
 fn highlight_prepare(mut e: Ed) {
     if !e.highlight { return }
-    for name in find_commands("", e.fnames, e.cpath) { e.commands[name] = true }
+    for name in builtin_names() { e.commands[name] = true }
+    for name in reserved_words() { e.commands[name] = true }
+    for name in e.fnames { e.commands[name] = true }
 }
 
-/// Explicit paths cost at most one stat per distinct spelling this prompt;
-/// names never trigger another PATH scan. No glob, expansion, exec or fork.
+/// At most one PATH census this line, and one stat per distinct explicit
+/// path. Display never expands a word or starts a program.
 fn highlight_paths(mut e: Ed, line: HlLine) -> bool {
     var changed = false
     for span in line.spans {
@@ -258,6 +265,10 @@ fn highlight_paths(mut e: Ed, line: HlLine) -> bool {
             if word.contains("/") && !e.commands.has(word) {
                 let st = stat_of(word, false)
                 e.commands[word] = st.len > 4 && st[0] == K_FILE && st[4] & 73 != 0
+                changed = true
+            } else if !word.contains("/") && !e.commands_scanned {
+                for name in find_commands("", e.fnames, e.cpath) { e.commands[name] = true }
+                e.commands_scanned = true
                 changed = true
             }
         }

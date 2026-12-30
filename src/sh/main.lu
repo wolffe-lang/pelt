@@ -436,7 +436,8 @@ fn import_env(mut sh: Sh) {
     let _e = (mut sh.exported).remove("IFS") else false
     // the prompts from the environment win over the defaults (dash,
     // black-box: `env PS1=a dash -c 'echo $PS1'` prints `a`)
-    init_ps1(mut sh, os_euid() else -1)
+    sh.euid = os_euid() else -1
+    init_ps1(mut sh, sh.euid)
     if !sh.vals.has("PS2") {
         sh.vals["PS2"] = "> "
     }
