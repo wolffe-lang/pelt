@@ -51,7 +51,7 @@ Since #30 (Tab completion):
 Exit 0 when every scenario but `kill` holds, 1 when one does not, 2 when
 the harness cannot run.
 
-usage: tools/edit-witness PELT
+usage: tools/edit-witness PELT [SCENARIO ...]
 """
 
 import fcntl
@@ -71,13 +71,15 @@ import lib_session as ls  # noqa: E402
 
 
 class Shell:
-    def __init__(self, pelt, home):
+    def __init__(self, pelt, home, extra_env=None):
         self.master, slave = pty.openpty()
         self.hold = os.dup(slave)
         self.before = ls._lmode(slave)
         rout, wout = os.pipe()
         rerr, werr = os.pipe()
-        env = {"PATH": "/usr/bin:/bin", "HOME": home, "LC_ALL": "C", "PS1": "$ "}
+        env = {"PATH": "/usr/bin:/bin", "HOME": home, "LC_ALL": "C", "PS1": "$ ",
+               "SHELL": "/bin/sh", "TERM": "xterm"}
+        env.update(extra_env or {})
         self.p = subprocess.Popen([pelt, "-i"], stdin=slave, stdout=wout, stderr=werr,
                                   env=env, cwd=home, start_new_session=True,
                                   preexec_fn=ls._ctty, close_fds=True)
@@ -334,6 +336,67 @@ def scenario(pelt, home, name):
         sh.close()
 
 
+def typeahead(pelt, home, where):
+    # Hold the first prompt or a foreground command until all three
+    # lines are in the tty. Answer every geometry query *after* the
+    # burst, so a shell that reads ahead takes that path deterministically.
+    # The old editor runs only 'one'; preserving the unread tail runs all
+    # three in order and still gives the terminal back at exit.
+    home = os.path.join(home, where)
+    os.mkdir(home)
+    gate = os.path.join(home, "gate")
+    os.mkfifo(gate)
+    r = os.open(gate, os.O_RDONLY | os.O_NONBLOCK)
+    w = os.open(gate, os.O_WRONLY | os.O_NONBLOCK)
+    command = b"printf 'ready\\n'; IFS= read -r release <gate"
+    env = {}
+    if where == "typeahead-startup":
+        startup = os.path.join(home, "startup")
+        with open(startup, "wb") as f:
+            f.write(command + b"\n")
+        env["ENV"] = startup
+    sh = Shell(pelt, home, env)
+    queries = 0
+
+    def until(predicate, seconds=3):
+        nonlocal queries
+        deadline = time.monotonic() + seconds
+        while time.monotonic() < deadline:
+            sh.pump(0.01)
+            found = sh.tty.count(b"\x1b[6n")
+            if found > queries:
+                sh.type(b"\x1b[24;1R")
+                queries = found
+            if predicate():
+                return True
+            if sh.p.poll() is not None:
+                break
+        return False
+
+    try:
+        if not env:
+            if not until(lambda: b"$ " in sh.err):
+                return False, "no initial prompt"
+            sh.type(command + b"\r")
+        if not until(lambda: sh.out == b"ready\n"):
+            return False, f"command did not reach gate: {sh.out!r} {sh.err!r}"
+        lines = b"printf 'one\\n'\rprintf 'two\\n'\rprintf 'three\\n'\r"
+        if os.write(sh.master, lines) != len(lines):
+            return False, "short write of typeahead burst"
+        os.write(w, b"go\n")
+        expected = b"ready\none\ntwo\nthree\n"
+        until(lambda: sh.out == expected)
+        sh.type(b"exit 0\r")
+        until(lambda: sh.p.poll() is not None)
+        rc = sh.p.poll()
+        return (rc == 0 and sh.out == expected and sh.mode() == sh.before,
+                f"output={sh.out!r}, queries={queries}, status={rc}, stderr={sh.err!r}")
+    finally:
+        sh.close()
+        os.close(w)
+        os.close(r)
+
+
 def timed_out(_sig, _frame):
     # where it hung, for the log
     import faulthandler
@@ -343,8 +406,15 @@ def timed_out(_sig, _frame):
 
 def main(argv):
     sys.stdout.reconfigure(line_buffering=True)
-    if len(argv) != 1:
+    if not argv:
         print(__doc__, file=sys.stderr)
+        return 2
+    names = ("editing", "hup", "term", "int", "hangup", "kill", "flags",
+             "idle", "int-latency", "resize", "tab-latency",
+             "typeahead-startup", "typeahead-command")
+    wanted = argv[1:] or names
+    if any(name not in names for name in wanted):
+        print("edit-witness: unknown scenario", file=sys.stderr)
         return 2
     pelt = os.path.abspath(argv[0])
     if not os.access(pelt, os.X_OK):
@@ -354,16 +424,17 @@ def main(argv):
     home = tempfile.mkdtemp(prefix="pelt-edit-witness.")
     bad = 0
     try:
-        names = ("editing", "hup", "term", "int", "hangup", "kill",
-                 "flags", "idle", "int-latency", "resize", "tab-latency")
         skipped = 0
-        for name in names:
+        for name in wanted:
             # a scenario that hangs is a failure with a name, not a job
             # timeout with none
             signal.signal(signal.SIGALRM, timed_out)
             signal.alarm(60)
             try:
-                ok, why = scenario(pelt, home, name)
+                if name.startswith("typeahead-"):
+                    ok, why = typeahead(pelt, home, name)
+                else:
+                    ok, why = scenario(pelt, home, name)
             except TimeoutError:
                 ok, why = False, "no answer in 60 s"
             signal.alarm(0)
