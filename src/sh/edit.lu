@@ -838,6 +838,9 @@ fn ed_line(
     flush_out(mut e)
     // Nothing that looks up, starts or waits for den precedes the paint.
     if decorated && !resumed && e.wait_ok { e.den = den_start(mut sh) }
+    // A job notice can reap the provider while the edit is suspended.
+    // Finish a ready result here without relying on a second CHILD wake.
+    if decorated && resumed { den_result(mut e) }
     if e.vi {
         vi_loop(mut e)
     } else {
