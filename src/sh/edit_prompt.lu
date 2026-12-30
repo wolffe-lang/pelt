@@ -277,13 +277,14 @@ fn prompt_face(sh: Sh) -> PromptFace {
     }
 }
 
-fn prompt_left(face: PromptFace, value: str, cols: int) -> str {
+fn prompt_left(face: PromptFace, count: int, cols: int) -> str {
+    let value = den_segment(count)
     let status = if face.status == 0 then "" else " [{face.status}]"
     let vcs = if value.len == 0 then "" else " " + value
     let body = prompt_tail(face.prefix + vcs + status, if cols > 4 then cols - 3 else 1)
     if !face.highlight { return body + face.marker }
     var styled = body
-    if value == "[vcs:?]" {
+    if count == DEN_STALE {
         styled = styled.replace(vcs, "\x1b[0;2m" + vcs + "\x1b[0m")
     }
     if status.len > 0 {

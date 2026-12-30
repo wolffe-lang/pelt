@@ -8,12 +8,15 @@ const DEN_BUDGET_NS: int = 2000000000
 
 const DEN_OUTPUT_CAP: int = 32768
 
+const DEN_HIDDEN: int = -1
+
+const DEN_STALE: int = -2
+
 struct PromptDen {
     child: int,
     pid: int,
     fd: int,
     deadline: int,
-    cwd: str,
     status: int,
     bytes: List[byte],
 }
@@ -24,10 +27,23 @@ fn no_prompt_den() -> PromptDen {
         pid: 0,
         fd: -1,
         deadline: 0,
-        cwd: "",
         status: PR_RUN,
         bytes: List[byte](),
     }
+}
+
+/// Clear a slot without replacing its buffer in the shell's arena.
+fn den_reset(mut p: PromptDen) {
+    p.child = -1
+    p.pid = 0
+    p.fd = -1
+    p.deadline = 0
+    p.status = PR_RUN
+    (mut p.bytes).clear()
+}
+
+fn den_owned(p: PromptDen) -> bool {
+    p.child >= 0 || p.fd >= 0 || p.deadline > 0
 }
 
 /// Status can refresh den's index by default. Set its documented opt-out
@@ -45,7 +61,7 @@ fn den_spawn_read_only(exe: str, wr: int) -> int ! {io} {
 }
 
 fn den_start(mut sh: Sh) -> PromptDen {
-    if sh.den_suppressed == sh.phys { return no_prompt_den() }
+    if sh.den_suppressed { return no_prompt_den() }
     let exe = completion_exe("den", sh.vals["PATH"] else "")
     if exe.len == 0 { return no_prompt_den() }
     jc_listen(mut sh)
@@ -65,7 +81,6 @@ fn den_start(mut sh: Sh) -> PromptDen {
         pid: os_proc_pid(child) else 0,
         fd: rd,
         deadline: os_clock_ns() + DEN_BUDGET_NS,
-        cwd: sh.phys,
         status: PR_RUN,
         bytes: List[byte](),
     }
@@ -99,7 +114,7 @@ fn den_kill(p: PromptDen) {
 fn den_drop(mut sh: Sh) {
     if sh.sub != 0 { return }
     den_kill(sh.prompt_den)
-    sh.prompt_den = no_prompt_den()
+    den_reset(mut sh.prompt_den)
 }
 
 /// Before a new edit, distinguish an exited child from a survivor without
@@ -114,12 +129,15 @@ fn den_next(mut sh: Sh) {
                 (mut sh.def_st).push(st)
             }
         }
-        if sh.prompt_den.child >= 0 { sh.den_suppressed = sh.prompt_den.cwd }
+        if sh.prompt_den.child >= 0 { sh.den_suppressed = true }
     }
     den_drop(mut sh)
-    if sh.den_suppressed != sh.phys { sh.den_suppressed = "" }
-    sh.den_text = ""
-    if sh.den_known != sh.phys { sh.den_known = "" }
+    if sh.den_dir != sh.phys {
+        sh.den_dir = ""
+        sh.den_suppressed = false
+        sh.den_known = false
+    }
+    sh.den_value = DEN_HIDDEN
 }
 
 /// A private status must not fall through to a job slot or the wait stash.
@@ -128,21 +146,50 @@ fn den_record(mut sh: Sh, h: int, st: int) -> bool {
     if st < 256 {
         sh.prompt_den.status = st
         sh.prompt_den.child = -1
+        sh.prompt_den.pid = 0
     }
     true
 }
 
-fn den_segment(raw: str) -> str {
+/// Hand back only a live or cancelled child. Copy into the existing
+/// buffer, never copy the editor's lists out of its scratch region.
+fn den_save_edit(mut sh: Sh, e: Ed) {
+    if den_owned(e.den) {
+        sh.prompt_den.child = e.den.child
+        sh.prompt_den.pid = e.den.pid
+        sh.prompt_den.fd = e.den.fd
+        sh.prompt_den.deadline = e.den.deadline
+        sh.prompt_den.status = e.den.status
+        for b in e.den.bytes { (mut sh.prompt_den.bytes).push(b) }
+    }
+    sh.den_known = e.den_known
+    sh.den_value = e.den_value
+    var i = 0
+    while i < e.den_statuses.len {
+        (mut sh.def_h).push(e.den_statuses[i])
+        (mut sh.def_st).push(e.den_statuses[i + 1])
+        i += 2
+    }
+    if e.den_public_child && sh.sig_mine & m_child() != 0 { sh.chld_owed = true }
+}
+
+fn den_count(raw: str) -> int {
     var count = 0
     for line in raw.lines() { if line.len > 0 { count += 1 } }
+    count
+}
+
+fn den_segment(count: int) -> str {
+    if count == DEN_HIDDEN { return "" }
+    if count == DEN_STALE { return "[vcs:?]" }
     if count == 0 then "[vcs:clean]" else "[vcs:{count}]"
 }
 
 /// A new segment only changes paint. In particular it is not a key,
 /// the edit still has its cursor and pagers, and prompt_right is frozen.
-fn den_show(mut e: Ed, value: str) {
-    if e.den_text == value { return }
-    e.den_text = value
+fn den_show(mut e: Ed, value: int) {
+    if e.den_value == value { return }
+    e.den_value = value
     right_clear(mut e)
     colour_reset(mut e)
     shadow_clear(mut e)
@@ -153,7 +200,7 @@ fn den_show(mut e: Ed, value: str) {
 
 fn den_invalidate(mut e: Ed) {
     den_term(mut e.den)
-    if e.den_known { den_show(mut e, "[vcs:?]") }
+    if e.den_known { den_show(mut e, DEN_STALE) }
 }
 
 fn den_result(mut e: Ed) {
@@ -169,7 +216,7 @@ fn den_result(mut e: Ed) {
     }
     e.den.deadline = 0
     e.den_known = true
-    den_show(mut e, den_segment(raw))
+    den_show(mut e, den_count(raw))
     (mut e.den.bytes).clear()
 }
 

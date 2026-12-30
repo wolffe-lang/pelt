@@ -97,7 +97,10 @@ fn want_prompt(mut bad: List[str]) {
         prompt_safe("a\x1b[31m\nb") != "a^[[31m^Jb" {
         (mut bad).push("prompt-right-width-controls")
     }
-    if den_segment("") != "[vcs:clean]" || den_segment("?? one\n\n?? two\n") != "[vcs:2]" {
+    if den_segment(DEN_HIDDEN) != "" ||
+        den_segment(DEN_STALE) != "[vcs:?]" ||
+        den_segment(den_count("")) != "[vcs:clean]" ||
+        den_segment(den_count("?? one\n\n?? two\n")) != "[vcs:2]" {
         (mut bad).push("prompt-vcs-porcelain-lines")
     }
     var owned = new_sh("pelt")

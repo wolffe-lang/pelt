@@ -208,26 +208,13 @@ fn next_line(mut sh: Sh, first: bool, previous: str) -> (str, int) {
     let decorated = first && prompt_enabled(sh, caps)
     if !resumed { prompt_prepare(mut sh, decorated) }
     let shown = if decorated then "" else prompt(mut sh, name, true)
-    let carried = copy sh.prompt_den
-    sh.prompt_den = no_prompt_den()
-    let r = copy region el {
-        ed_line(mut sh, shown, decorated, previous, old, caps, resumed, carried)
-    }
+    if decorated && sh.den_dir != sh.phys { sh.den_dir = copy sh.phys }
+    let r = copy region el { ed_line(mut sh, shown, decorated, previous, old, caps, resumed) }
     if r.mem_set {
         sh.ed.mem = txt_mem(r.mem)
     }
     sh.ed.pend = r.pend
     sh.ed.resume = ""
-    sh.prompt_den = copy r.den
-    sh.den_text = r.den_text
-    if r.den_text.len > 0 && r.den_text != "[vcs:?]" { sh.den_known = copy sh.phys }
-    var i = 0
-    while i < r.den_statuses.len {
-        (mut sh.def_h).push(r.den_statuses[i])
-        (mut sh.def_st).push(r.den_statuses[i + 1])
-        i += 2
-    }
-    if r.den_public_child && sh.sig_mine & m_child() != 0 { sh.chld_owed = true }
     if r.how == ED_INTR {
         return ("", ED_INTR)
     }

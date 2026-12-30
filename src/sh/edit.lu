@@ -596,7 +596,7 @@ struct Ed {
     wait_child: bool,
     face: PromptFace,
     den: PromptDen,
-    den_text: str,
+    den_value: int,
     den_known: bool,
     den_statuses: List[int],
     den_public_child: bool,
@@ -619,10 +619,6 @@ struct EdOut {
     pend: str,
     /// vi `v`'s count when the line ended with it.
     num: int,
-    den: PromptDen,
-    den_text: str,
-    den_statuses: List[int],
-    den_public_child: bool,
 }
 
 /// Input state construction also used by the stored-bytes invariant test.
@@ -749,7 +745,7 @@ fn editor_state_caps(sh: Sh, shown: str, q: EdWindow, chars: List[int], caps: Ed
         wait_child: false,
         face: empty_prompt_face(),
         den: no_prompt_den(),
-        den_text: "",
+        den_value: DEN_HIDDEN,
         den_known: false,
         den_statuses: List[int](),
         den_public_child: false,
@@ -773,7 +769,6 @@ fn ed_line(
     old: int,
     caps: EdCaps,
     resumed: bool,
-    carried: PromptDen,
 ) -> EdOut {
     let raw = raw_mode(old)
     let fixed = columns_var(sh)
@@ -801,9 +796,12 @@ fn ed_line(
         (if rs_heard then m_resize() else 0) |
         (if e.wait_child then m_child() else 0)
     e.wait_ok = e.wait_set != 0
-    e.den = copy carried
-    e.den_text = sh.den_text
-    e.den_known = sh.den_known == sh.phys
+    if den_owned(sh.prompt_den) {
+        e.den = copy sh.prompt_den
+        den_reset(mut sh.prompt_den)
+    }
+    e.den_value = sh.den_value
+    e.den_known = sh.den_known
     if raw != old {
         os_term_set_mode(0, raw) else |_| {
             den_kill(e.den)
@@ -814,10 +812,6 @@ fn ed_line(
                 mem_set: false,
                 pend: sh.ed.pend,
                 num: 0,
-                den: no_prompt_den(),
-                den_text: "",
-                den_statuses: List[int](),
-                den_public_child: false,
             }
         }
     }
@@ -826,7 +820,7 @@ fn ed_line(
     e.rows = q.rows
     if decorated {
         e.face = prompt_face(sh)
-        e.prompt = prompt_left(e.face, e.den_text, q.cols)
+        e.prompt = prompt_left(e.face, e.den_value, q.cols)
     }
     start_line(mut e)
     flush(mut sh)
@@ -848,7 +842,7 @@ fn ed_line(
     }
     if e.done == K_HUP || e.done == ED_EOF {
         den_kill(e.den)
-        e.den = no_prompt_den()
+        den_reset(mut e.den)
     } else if e.done != ED_CHILD {
         den_term(mut e.den)
     }
@@ -868,12 +862,9 @@ fn ed_line(
             mem_set: false,
             pend: sh.ed.pend,
             num: 0,
-            den: no_prompt_den(),
-            den_text: "",
-            den_statuses: List[int](),
-            den_public_child: false,
         }
     }
+    den_save_edit(mut sh, e)
     var line = ""
     if e.done == ED_CHILD {
         return EdOut {
@@ -883,10 +874,6 @@ fn ed_line(
             mem_set: e.mem_set,
             pend: ints_tail_txt(e.pend, e.pi),
             num: e.cur,
-            den: e.den,
-            den_text: e.den_text,
-            den_statuses: e.den_statuses,
-            den_public_child: e.den_public_child,
         }
     }
     if e.done == ED_OK || e.done == ED_VISUAL {
@@ -902,10 +889,6 @@ fn ed_line(
         mem_set: e.mem_set,
         pend: ints_tail_txt(e.pend, e.pi),
         num: e.vnum,
-        den: e.den,
-        den_text: e.den_text,
-        den_statuses: e.den_statuses,
-        den_public_child: e.den_public_child,
     }
 }
 
@@ -1335,7 +1318,7 @@ fn resized(mut e: Ed) {
         return
     }
     e.cols = q.cols
-    if e.face.marker.len > 0 { e.prompt = prompt_left(e.face, e.den_text, e.cols) }
+    if e.face.marker.len > 0 { e.prompt = prompt_left(e.face, e.den_value, e.cols) }
     repaint_prompt(mut e)
 }
 
