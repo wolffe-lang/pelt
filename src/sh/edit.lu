@@ -866,7 +866,8 @@ fn ed_line(
         den_kill(e.den)
         den_reset(mut e.den)
     } else if e.done != ED_CHILD {
-        den_term(mut e.den)
+        den_kill(e.den)
+        den_reset(mut e.den)
     }
     right_clear(mut e)
     flush_out(mut e)
