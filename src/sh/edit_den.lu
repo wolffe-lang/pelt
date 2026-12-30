@@ -256,3 +256,17 @@ fn den_wait_alongside(mut sh: Sh, target: int) -> int {
     }
     1
 }
+
+/// A command's input wait must not hold up a cancelled provider's reap.
+/// Read readiness is still what lets the command continue.
+fn den_before_read(mut sh: Sh, fd: int) {
+    if fd < 0 || sh.sub != 0 || sh.prompt_den.child < 0 { return }
+    let hup = if hup_now(sh) then m_hup() else 0
+    while sh.prompt_den.child >= 0 {
+        let got = os_signal_wait_fd(fd, m_child() | hup) else 0
+        if got & hup != 0 { hangup(sh, -1) }
+        if got & m_child() == 0 { break }
+        let other = jc_poll(mut sh)
+        if other && sh.sig_mine & m_child() != 0 { sh.chld_owed = true }
+    }
+}

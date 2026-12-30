@@ -628,8 +628,10 @@ fn jc_poll(mut sh: Sh) -> bool {
         if h < 0 {
             break
         }
-        any = true
-        jc_record(mut sh, h, st)
+        if !den_record(mut sh, h, st) {
+            any = true
+            jc_record(mut sh, h, st)
+        }
     }
     any
 }

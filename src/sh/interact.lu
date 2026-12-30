@@ -63,6 +63,7 @@ fn read_raw_line(mut sh: Sh) -> (str, int) {
         if how != 0 { sh.eof0 = true }
         return (line, how)
     }
+    den_before_read(mut sh, fd)
     if procsub_children(sh.ext) > 0 {
         let hup = if fd == 0 && hup_now(sh) then m_hup() else 0
         while procsub_children(sh.ext) > 0 {

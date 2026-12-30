@@ -1592,6 +1592,7 @@ fn bi_read(mut sh: Sh, args: List[str]) -> int {
     // and the variables are set from views of them (pelt#39: `read`
     // kept ~1,700 B a turn in the root)
     let fd = fd_get(sh, 0)
+    den_before_read(mut sh, fd)
     let (how, enc) = copy region rr {
         read_split(sh, fd, delim, raw, args.len - i)
     }
@@ -1662,6 +1663,7 @@ fn read_indexed(mut sh: Sh, name: str, source: int, delim: int, raw: bool) -> in
         return 1
     }
     flush(mut sh)
+    den_before_read(mut sh, fd)
     let (how, enc) = copy region rr {
         read_split(sh, fd, delim, raw, -1)
     }
