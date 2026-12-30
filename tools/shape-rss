@@ -100,7 +100,7 @@ SHAPES = [
     ("script-substitution", "script", "x=$(true)"),
     ("script-call", "script", "f"),
     # A prompt turn without parsing or executing a command.
-    ("typed-empty", "typed", ""),
+    ("typed-empty", "typed", "", 10000, 0, 256),
     ("typed-pipeline", "typed", "true | true"),
     ("typed-and", "typed", "true && true"),
     ("typed-brace", "typed", "{ true; }"),
