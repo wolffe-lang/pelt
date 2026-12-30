@@ -187,12 +187,16 @@ fn needs_more(src: str, aliases: Map[str, str], mode: ShellMode) -> bool {
 /// history file is brought up to date (`hist_sync`).
 fn next_line(mut sh: Sh, first: bool, previous: str) -> (str, int) {
     let name = if first then "PS1" else "PS2"
-    if first && sh.interactive {
+    let resumed = sh.ed.resuming
+    sh.ed.resuming = false
+    if !resumed && sh.interactive { den_next(mut sh) }
+    if first && sh.interactive && !resumed {
         hist_sync(mut sh, true)
         mail_check(mut sh)
     }
     let old = ed_mode(sh)
     if old < 0 {
+        den_drop(mut sh)
         if sh.interactive {
             let _shown = prompt(mut sh, name, false)
         }
@@ -201,20 +205,33 @@ fn next_line(mut sh: Sh, first: bool, previous: str) -> (str, int) {
     let caps = ed_caps(sh)
     highlight_warning(mut sh, caps.colour)
     let decorated = first && prompt_enabled(sh, caps)
-    prompt_prepare(mut sh, decorated)
+    if !resumed { prompt_prepare(mut sh, decorated) }
     let shown = if decorated then "" else prompt(mut sh, name, true)
+    let carried = copy sh.prompt_den
+    sh.prompt_den = no_prompt_den()
     let r = copy region el {
-        ed_line(mut sh, shown, decorated, previous, old, caps)
+        ed_line(mut sh, shown, decorated, previous, old, caps, resumed, carried)
     }
     if r.mem_set {
         sh.ed.mem = txt_mem(r.mem)
     }
     sh.ed.pend = r.pend
     sh.ed.resume = ""
+    sh.prompt_den = copy r.den
+    sh.den_text = r.den_text
+    if r.den_text.len > 0 && r.den_text != "[vcs:?]" { sh.den_known = copy sh.phys }
+    var i = 0
+    while i < r.den_statuses.len {
+        (mut sh.def_h).push(r.den_statuses[i])
+        (mut sh.def_st).push(r.den_statuses[i + 1])
+        i += 2
+    }
+    if r.den_public_child && sh.sig_mine & m_child() != 0 { sh.chld_owed = true }
     if r.how == ED_INTR {
         return ("", ED_INTR)
     }
     if r.how == ED_CHILD {
+        sh.ed.resuming = true
         sh.ed.resume = r.line
         sh.ed.resume_at = r.num
         return ("", ED_CHILD)
@@ -609,7 +626,6 @@ fn run_lines(mut sh: Sh) -> int {
             if r.kind != R_SLOW {
                 sh.line = line
                 let st = commit_fast(mut sh, r)
-                sh.prompt_vcs.misses = 0
                 check_e(mut sh, st)
                 poll_traps(mut sh)
                 fast = true
@@ -617,7 +633,7 @@ fn run_lines(mut sh: Sh) -> int {
         }
         if !fast {
             // the line was written as read (`set -v`) above
-            let _st = eval_top(mut sh, mut lp, src, line, false, sh.interactive)
+            let _st = eval_top(mut sh, mut lp, src, line, false)
         }
         line += count_lines(src)
         sh.ed.h.cur = false

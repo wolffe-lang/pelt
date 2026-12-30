@@ -1,18 +1,6 @@
 //! Friendly prompt data is sampled once before editing. Only this renderer
 //! creates prompt styles; no prompt data is ever an editor operation.
 
-struct PromptVcs {
-    cwd: str,
-    value: str,
-    stale: bool,
-    deadline: int,
-    misses: int,
-}
-
-fn empty_prompt_vcs() -> PromptVcs {
-    PromptVcs { cwd: "", value: "", stale: false, deadline: 0, misses: 0 }
-}
-
 fn prompt_enabled(sh: Sh, caps: EdCaps) -> bool {
     prompt_eligible(caps.friendly && sh.opt_prompt_friendly, sh.ps1_explicit) && caps.colour
 }
@@ -144,36 +132,6 @@ fn prompt_probe(exe: str, args: List[str], deadline: int) -> (bool, str) {
     (ended && status == 0 && bytes.len < 32768 && os_clock_ns() <= deadline, value)
 }
 
-/// Completion time, not read time, decides whether the probe met its budget.
-/// Never present a previous directory's segment as this directory's status.
-fn prompt_vcs_result(
-    old: PromptVcs,
-    cwd: str,
-    raw: str,
-    ok: bool,
-    now: int,
-    deadline: int,
-) -> PromptVcs {
-    if !ok || now > deadline {
-        return PromptVcs {
-            cwd: cwd,
-            value: if old.cwd == cwd && old.value.len > 0 then "[vcs:?]" else "",
-            stale: true,
-            deadline: deadline,
-            misses: if now > deadline then (if old.cwd == cwd then old.misses + 1 else 1) else 0,
-        }
-    }
-    var count = 0
-    for line in raw.lines() { if line.len > 0 { count += 1 } }
-    PromptVcs {
-        cwd: cwd,
-        value: if count == 0 then "[vcs:clean]" else "[vcs:{count}]",
-        stale: false,
-        deadline: deadline,
-        misses: 0,
-    }
-}
-
 /// Where the kernel keeps uname(2)'s node name as a file on linux. wolf
 /// 0.2.36 has no call that answers the node name (`os_name` answers the
 /// system's), so pelt reads the same field here (pelt#115);
@@ -274,22 +232,6 @@ fn prompt_prepare(mut sh: Sh, decorated: bool) {
         let dot = sh.prompt_host.find(".") else -1
         if dot >= 0 { sh.prompt_host = sh.prompt_host[0..dot] }
     }
-    // cd keeps the physical spelling; a rename by another process
-    // does not change which directory this shell is in.
-    let cwd = sh.phys
-    if sh.prompt_vcs.cwd != cwd { sh.prompt_vcs = empty_prompt_vcs() }
-    // After two consecutive deadline misses, wait for a foreground
-    // command or a directory change. Keys, time and idle redraws do not re-arm it.
-    if sh.prompt_vcs.misses < 2 {
-        let den = completion_exe("den", sh.vals["PATH"] else "")
-        if den.len > 0 {
-            let deadline = os_clock_ns() + 50000000
-            let (ok, raw) = prompt_probe(den, ["status", "--porcelain"], deadline)
-            sh.prompt_vcs = prompt_vcs_result(sh.prompt_vcs, cwd, raw, ok, os_clock_ns(), deadline)
-        } else {
-            sh.prompt_vcs = empty_prompt_vcs()
-        }
-    }
     if sh.funcs.has("prompt_right") {
         let status = sh.status
         let cs = sh.cs_status
@@ -301,7 +243,20 @@ fn prompt_prepare(mut sh: Sh, decorated: bool) {
     }
 }
 
-fn prompt_left(sh: Sh, cols: int) -> str {
+struct PromptFace {
+    prefix: str,
+    status: int,
+    marker: str,
+    highlight: bool,
+}
+
+fn empty_prompt_face() -> PromptFace {
+    PromptFace { prefix: "", status: 0, marker: "", highlight: false }
+}
+
+/// Snapshot display-only inputs once. VCS updates and resizes do not
+/// repeat path lookups, evaluate PS1 or run the right-hand prompt hook.
+fn prompt_face(sh: Sh) -> PromptFace {
     let user = sh.prompt_user
     let home = sh.vals["HOME"] else ""
     // Once per primary prompt, never per key; failure leaves logical folding
@@ -314,21 +269,27 @@ fn prompt_left(sh: Sh, cols: int) -> str {
         let physical_home = if home.len == 0 then "" else (fs_realpath(home) else "")
         prompt_paths(pwd, sh.phys, home, physical_home)
     }
-    let status = if sh.status == 0 then "" else " [{sh.status}]"
-    let marker = if sh.euid == 0 then "# " else "> "
-    let vcs = if sh.prompt_vcs.value.len == 0 then "" else " " + sh.prompt_vcs.value
-    let text = user + "@" + sh.prompt_host + " " + path + vcs + status
-    let body = prompt_tail(text, if cols > 4 then cols - 3 else 1)
-    if !sh.opt_highlight { return body + marker }
-    // Measured no-config fish uses default foreground and bold status.
+    PromptFace {
+        prefix: user + "@" + sh.prompt_host + " " + path,
+        status: sh.status,
+        marker: if sh.euid == 0 then "# " else "> ",
+        highlight: sh.opt_highlight,
+    }
+}
+
+fn prompt_left(face: PromptFace, value: str, cols: int) -> str {
+    let status = if face.status == 0 then "" else " [{face.status}]"
+    let vcs = if value.len == 0 then "" else " " + value
+    let body = prompt_tail(face.prefix + vcs + status, if cols > 4 then cols - 3 else 1)
+    if !face.highlight { return body + face.marker }
     var styled = body
-    if vcs.len > 0 && sh.prompt_vcs.stale {
+    if value == "[vcs:?]" {
         styled = styled.replace(vcs, "\x1b[0;2m" + vcs + "\x1b[0m")
     }
     if status.len > 0 {
-        styled = styled.replace(status, " [\x1b[1m{sh.status}\x1b[0m]")
+        styled = styled.replace(status, " [\x1b[1m{face.status}\x1b[0m]")
     }
-    "\x1b[0m" + styled + "\x1b[0m" + marker
+    "\x1b[0m" + styled + "\x1b[0m" + face.marker
 }
 
 fn right_clear(mut e: Ed) {

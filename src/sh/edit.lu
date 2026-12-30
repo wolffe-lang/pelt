@@ -209,6 +209,7 @@ struct EdKeep {
     /// its characters (`ints_txt`) and the cursor; "" for none.
     resume: str,
     resume_at: int,
+    resuming: bool,
 }
 
 fn new_edmem() -> EdMem {
@@ -233,6 +234,7 @@ fn new_edkeep() -> EdKeep {
         vnum: 0,
         resume: "",
         resume_at: 0,
+        resuming: false,
     }
 }
 
@@ -592,6 +594,12 @@ struct Ed {
     tabs: int,
     /// `set -b`: the wait ends for a job's change too.
     wait_child: bool,
+    face: PromptFace,
+    den: PromptDen,
+    den_text: str,
+    den_known: bool,
+    den_statuses: List[int],
+    den_public_child: bool,
     fnames: List[str],
     vnames: List[str],
     vvals: Map[str, str],
@@ -611,6 +619,10 @@ struct EdOut {
     pend: str,
     /// vi `v`'s count when the line ended with it.
     num: int,
+    den: PromptDen,
+    den_text: str,
+    den_statuses: List[int],
+    den_public_child: bool,
 }
 
 /// Input state construction also used by the stored-bytes invariant test.
@@ -735,6 +747,12 @@ fn editor_state_caps(sh: Sh, shown: str, q: EdWindow, chars: List[int], caps: Ed
         vnum: 0,
         tabs: 0,
         wait_child: false,
+        face: empty_prompt_face(),
+        den: no_prompt_den(),
+        den_text: "",
+        den_known: false,
+        den_statuses: List[int](),
+        den_public_child: false,
         fnames: editor_function_names(sh),
         vnames: var_names(sh),
         vvals: copy sh.vals,
@@ -754,6 +772,8 @@ fn ed_line(
     previous: str,
     old: int,
     caps: EdCaps,
+    resumed: bool,
+    carried: PromptDen,
 ) -> EdOut {
     let raw = raw_mode(old)
     let fixed = columns_var(sh)
@@ -781,8 +801,12 @@ fn ed_line(
         (if rs_heard then m_resize() else 0) |
         (if e.wait_child then m_child() else 0)
     e.wait_ok = e.wait_set != 0
+    e.den = copy carried
+    e.den_text = sh.den_text
+    e.den_known = sh.den_known == sh.phys
     if raw != old {
         os_term_set_mode(0, raw) else |_| {
+            den_kill(e.den)
             return EdOut {
                 line: "",
                 how: ED_EOF,
@@ -790,13 +814,20 @@ fn ed_line(
                 mem_set: false,
                 pend: sh.ed.pend,
                 num: 0,
+                den: no_prompt_den(),
+                den_text: "",
+                den_statuses: List[int](),
+                den_public_child: false,
             }
         }
     }
     let q = ed_window(fixed)
     e.cols = q.cols
     e.rows = q.rows
-    if decorated { e.prompt = prompt_left(sh, q.cols) }
+    if decorated {
+        e.face = prompt_face(sh)
+        e.prompt = prompt_left(e.face, e.den_text, q.cols)
+    }
     start_line(mut e)
     flush(mut sh)
     ed_anchor(q.physical)
@@ -805,10 +836,18 @@ fn ed_line(
         set_line(mut e, txt_ints(sh.ed.resume), sh.ed.resume_at)
     }
     flush_out(mut e)
+    // Nothing that looks up, starts or waits for den precedes the paint.
+    if decorated && !resumed && e.wait_ok { e.den = den_start(mut sh) }
     if e.vi {
         vi_loop(mut e)
     } else {
         emacs_loop(mut e)
+    }
+    if e.done == K_HUP || e.done == ED_EOF {
+        den_kill(e.den)
+        e.den = no_prompt_den()
+    } else if e.done != ED_CHILD {
+        den_term(mut e.den)
     }
     right_clear(mut e)
     flush_out(mut e)
@@ -819,7 +858,18 @@ fn ed_line(
         // it and the shell dies of it (`sh.jobs`'s `hangup`, which does
         // not return); what follows is for a host that would not end it
         hangup(sh, -1)
-        return EdOut { line: "", how: ED_EOF, mem: "", mem_set: false, pend: sh.ed.pend, num: 0 }
+        return EdOut {
+            line: "",
+            how: ED_EOF,
+            mem: "",
+            mem_set: false,
+            pend: sh.ed.pend,
+            num: 0,
+            den: no_prompt_den(),
+            den_text: "",
+            den_statuses: List[int](),
+            den_public_child: false,
+        }
     }
     var line = ""
     if e.done == ED_CHILD {
@@ -830,6 +880,10 @@ fn ed_line(
             mem_set: e.mem_set,
             pend: ints_tail_txt(e.pend, e.pi),
             num: e.cur,
+            den: e.den,
+            den_text: e.den_text,
+            den_statuses: e.den_statuses,
+            den_public_child: e.den_public_child,
         }
     }
     if e.done == ED_OK || e.done == ED_VISUAL {
@@ -845,6 +899,10 @@ fn ed_line(
         mem_set: e.mem_set,
         pend: ints_tail_txt(e.pend, e.pi),
         num: e.vnum,
+        den: e.den,
+        den_text: e.den_text,
+        den_statuses: e.den_statuses,
+        den_public_child: e.den_public_child,
     }
 }
 
@@ -1273,6 +1331,14 @@ fn resized(mut e: Ed) {
         if e.cp_active { completion_draw(mut e) }
         return
     }
+    e.cols = q.cols
+    if e.face.marker.len > 0 { e.prompt = prompt_left(e.face, e.den_text, e.cols) }
+    repaint_prompt(mut e)
+}
+
+/// Repaint the live line at its anchor, not on a new row. The caller
+/// clears transient paint first; the buffer, history and mode stay put.
+fn repaint_prompt(mut e: Ed) {
     put_s(mut e, "\r")
     if e.tr > 0 {
         put_esc(mut e.out, "[")
@@ -1281,7 +1347,6 @@ fn resized(mut e: Ed) {
     }
     put_esc(mut e.out, "[J")
     put_s(mut e, prompt_last(e.prompt))
-    e.cols = q.cols
     start_line(mut e)
     let k = e.cur
     e.at = 0
@@ -1471,7 +1536,11 @@ fn next_byte(mut e: Ed) -> int {
     flush_out(mut e)
     loop {
         if e.wait_ok {
-            let got = os_signal_wait_fd(0, e.wait_set) else -1
+            let got = if e.den.child >= 0 || e.den.deadline > 0 {
+                den_wait_edit(mut e)
+            } else {
+                os_signal_wait_fd(0, e.wait_set) else -1
+            }
             if got < 0 {
                 // this host's wait failed: #22's timed reads for the line
                 e.wait_ok = false

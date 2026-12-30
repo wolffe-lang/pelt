@@ -229,7 +229,10 @@ struct Sh {
     /// "" for none or not yet read (`prompt_account_read`).
     prompt_account: str,
     prompt_account_read: bool,
-    prompt_vcs: PromptVcs,
+    prompt_den: PromptDen,
+    den_known: str,
+    den_suppressed: str,
+    den_text: str,
     posix_mode: bool,
     /// Invoked by a name whose basename is `sh` (argv[0], a login shell's
     /// leading `-` dropped; `sh.main`'s `named_sh`): `friendly` is off by
@@ -576,7 +579,10 @@ fn new_sh_in(name: str, mode: ShellMode) -> Sh {
         prompt_user: "",
         prompt_account: "",
         prompt_account_read: false,
-        prompt_vcs: empty_prompt_vcs(),
+        prompt_den: no_prompt_den(),
+        den_known: "",
+        den_suppressed: "",
+        den_text: "",
         posix_mode: false,
         invoked_sh: false,
         opt_ignoreeof: false,

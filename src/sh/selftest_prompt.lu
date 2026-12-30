@@ -97,25 +97,18 @@ fn want_prompt(mut bad: List[str]) {
         prompt_safe("a\x1b[31m\nb") != "a^[[31m^Jb" {
         (mut bad).push("prompt-right-width-controls")
     }
-    let fresh = prompt_vcs_result(empty_prompt_vcs(), "/one", "?? x\n", true, 49, 50)
-    let late = prompt_vcs_result(fresh, "/one", "", true, 51, 50)
-    if fresh.value != "[vcs:1]" || fresh.stale || late.value != "[vcs:?]" || !late.stale {
-        (mut bad).push("prompt-vcs-deadline")
+    if den_segment("") != "[vcs:clean]" || den_segment("?? one\n\n?? two\n") != "[vcs:2]" {
+        (mut bad).push("prompt-vcs-porcelain-lines")
     }
-    if prompt_vcs_result(fresh, "/two", "", false, 51, 50).value != "" {
-        (mut bad).push("prompt-vcs-directory-invalidation")
-    }
-    if prompt_vcs_result(fresh, "/one", "", true, 50, 50).value != "[vcs:clean]" {
-        (mut bad).push("prompt-vcs-timely-clean")
-    }
-    let twice = prompt_vcs_result(late, "/one", "", false, 51, 50)
-    if late.misses != 1 || twice.misses != 2 || twice.value != "[vcs:?]" {
-        (mut bad).push("prompt-vcs-consecutive-deadlines")
-    }
-    if prompt_vcs_result(twice, "/one", "", true, 50, 50).misses != 0 ||
-        prompt_vcs_result(twice, "/one", "", false, 49, 50).misses != 0 ||
-        prompt_vcs_result(twice, "/two", "", false, 51, 50).misses != 1 {
-        (mut bad).push("prompt-vcs-deadline-reset")
+    var owned = new_sh("pelt")
+    owned.prompt_den.child = 17
+    if den_record(mut owned, 18, 0) ||
+        !den_record(mut owned, 17, 263) ||
+        owned.prompt_den.child != 17 ||
+        !den_record(mut owned, 17, -15) ||
+        owned.prompt_den.child >= 0 ||
+        owned.prompt_den.status != -15 {
+        (mut bad).push("prompt-vcs-private-dispatch")
     }
     let q = EdWindow { cols: 80, rows: 24, fixed: 80, physical: 80 }
     var e = editor_state(sh, "$ ", q, default_chars())

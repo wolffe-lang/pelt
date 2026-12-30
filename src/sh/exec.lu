@@ -845,7 +845,7 @@ fn eval_from(mut sh: Sh, src: str, line: int, echo: bool) -> int {
     // a parser from the state's pool, given back after; an `eval` inside
     // this one takes another (pelt#39)
     var p = (mut sh.ppool).pop() else new_parser_in(src, line, sh.mode)
-    let st = eval_top(mut sh, mut p, src, line, echo, false)
+    let st = eval_top(mut sh, mut p, src, line, echo)
     (mut sh.ppool).push(take p)
     st
 }
@@ -856,7 +856,7 @@ fn eval_from(mut sh: Sh, src: str, line: int, echo: bool) -> int {
 /// builds none (pelt#19). After each complete command has run, the
 /// nodes it added are dead unless kept (`sh.ast`'s `recycle`); a
 /// here-document still to be read belongs to what follows.
-fn eval_top(mut sh: Sh, mut p: P, src: str, line: int, echo: bool, prompt_turn: bool) -> int {
+fn eval_top(mut sh: Sh, mut p: P, src: str, line: int, echo: bool) -> int {
     reset_parser(mut p, src, line)
     if sh.trace_mode {
         mode_trace("parse", p.mode, sh.fdepth, sh.dots)
@@ -886,17 +886,6 @@ fn eval_top(mut sh: Sh, mut p: P, src: str, line: int, echo: bool, prompt_turn: 
             return 2
         }
         if !sh.opt_n {
-            // parse_complete returns a top-level list. Only a foreground
-            // entry in a typed list re-arms the VCS probe, not a blank,
-            // syntax error, background-only list or prompt substitution.
-            if prompt_turn && sh.prompt_vcs.misses > 0 {
-                for separator in sh.ast.nodes[n].ints {
-                    if separator == 0 {
-                        sh.prompt_vcs.misses = 0
-                        break
-                    }
-                }
-            }
             st = run(mut sh, n)
             if sh.flow == F_ABANDON {
                 // this reader goes on with its next complete command
@@ -1734,7 +1723,10 @@ fn run_fast(sh: Sh, a: Ast, n: int, nowait: bool, bg: bool) -> Fast {
         prompt_user: "",
         prompt_account: "",
         prompt_account_read: false,
-        prompt_vcs: empty_prompt_vcs(),
+        prompt_den: no_prompt_den(),
+        den_known: "",
+        den_suppressed: "",
+        den_text: "",
         posix_mode: false,
         invoked_sh: false,
         opt_ignoreeof: sh.opt_ignoreeof,
@@ -2129,6 +2121,12 @@ fn fast_shadow(sh: Sh, a: Ast, n: int, nowait: bool, bg: bool, mut t: Sh) -> Fas
     // for the real state to keep. A foreground job beside a live job's
     // process, or under a trap on `CHLD`, goes the ordinary way (the
     // poll would answer for them too).
+    // The ordinary wait owns the cancelled prompt child alongside the
+    // command. A fast-path snapshot cannot consume that private status.
+    if !nowait && sh.prompt_den.child >= 0 {
+        close_opened(t.rs_open)
+        return slow()
+    }
     var jgroup = -1
     var jtty = -1
     var fgjob = false
@@ -3634,7 +3632,13 @@ fn wait_child(h: int) -> (int, int) {
 /// ended the child.
 fn reap(mut sh: Sh, h: int) -> int {
     let kept = stash_take(mut sh, h)
-    let (st, sig) = if kept != PR_RUN then status_of(kept) else wait_child(h)
+    let (st, sig) = if kept != PR_RUN {
+        status_of(kept)
+    } else if sh.prompt_den.child >= 0 && sh.sub == 0 {
+        status_of(den_wait_alongside(mut sh, h))
+    } else {
+        wait_child(h)
+    }
     report_signal(mut sh, sig)
     st
 }
@@ -4149,6 +4153,7 @@ fn replace_shell(mut sh: Sh, args: List[str], names: List[str]) -> int {
     let map = child_map(sh)
     // the terminal, the group and the three job-control signals go back
     // first: the program is the shell's process from here on
+    den_drop(mut sh)
     jc_leave(mut sh)
     let first = try_exec(path, args, env, map)
     if bash_core_1(sh.mode) && os_error() == HOST_E2BIG {

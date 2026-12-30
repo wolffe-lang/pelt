@@ -1,0 +1,258 @@
+//! The friendly prompt owns one den probe, not a shell job. Its pipe EOF
+//! and terminal child status are separate events. Neither by itself is a
+//! result, and no result belongs to an edit that already ended.
+
+use std.signal
+
+const DEN_BUDGET_NS: int = 2000000000
+
+const DEN_OUTPUT_CAP: int = 32768
+
+struct PromptDen {
+    child: int,
+    pid: int,
+    fd: int,
+    deadline: int,
+    cwd: str,
+    status: int,
+    bytes: List[byte],
+}
+
+fn no_prompt_den() -> PromptDen {
+    PromptDen {
+        child: -1,
+        pid: 0,
+        fd: -1,
+        deadline: 0,
+        cwd: "",
+        status: PR_RUN,
+        bytes: List[byte](),
+    }
+}
+
+fn den_start(mut sh: Sh) -> PromptDen {
+    if sh.den_suppressed == sh.phys { return no_prompt_den() }
+    let exe = completion_exe("den", sh.vals["PATH"] else "")
+    if exe.len == 0 { return no_prompt_den() }
+    jc_listen(mut sh)
+    if sh.sig_listen & m_child() == 0 { return no_prompt_den() }
+    let (rd, wr) = os_pipe() else |_| { return no_prompt_den() }
+    defer fs_close(wr) else |_| {}
+    fs_set_nonblock(rd, true) else |_| {
+        fs_close(rd) else |_| {}
+        return no_prompt_den()
+    }
+    let child = quiet_probe_spawn(exe, ["status", "--porcelain"], wr) else |_| {
+        fs_close(rd) else |_| {}
+        return no_prompt_den()
+    }
+    PromptDen {
+        child: child,
+        pid: os_proc_pid(child) else 0,
+        fd: rd,
+        deadline: os_clock_ns() + DEN_BUDGET_NS,
+        cwd: sh.phys,
+        status: PR_RUN,
+        bytes: List[byte](),
+    }
+}
+
+fn den_close(mut p: PromptDen) {
+    if p.fd >= 0 {
+        fs_close(p.fd) else |_| {}
+        p.fd = -1
+    }
+}
+
+/// A cancelled probe is still owned until its final status is consumed.
+/// Invalidating the deadline prevents subsequent reads and redraws.
+fn den_term(mut p: PromptDen) {
+    if p.deadline == 0 { return }
+    p.deadline = 0
+    if p.child >= 0 && p.pid > 0 { os_signal_send(p.pid, signal.terminate()) else |_| {} }
+    den_close(mut p)
+    (mut p.bytes).clear()
+}
+
+fn den_kill(p: PromptDen) {
+    if p.child >= 0 {
+        os_kill(p.child) else |_| {}
+        let _status = os_wait_status(p.child) else -1
+    }
+    if p.fd >= 0 { fs_close(p.fd) else |_| {} }
+}
+
+fn den_drop(mut sh: Sh) {
+    if sh.sub != 0 { return }
+    den_kill(sh.prompt_den)
+    sh.prompt_den = no_prompt_den()
+}
+
+/// Before a new edit, distinguish an exited child from a survivor without
+/// stealing other children from their existing job and capture paths.
+fn den_next(mut sh: Sh) {
+    if sh.prompt_den.child >= 0 {
+        loop {
+            let (h, st) = os_wait_poll() else (-1, 0)
+            if h < 0 { break }
+            if !den_record(mut sh, h, st) {
+                (mut sh.def_h).push(h)
+                (mut sh.def_st).push(st)
+            }
+        }
+        if sh.prompt_den.child >= 0 { sh.den_suppressed = sh.prompt_den.cwd }
+    }
+    den_drop(mut sh)
+    if sh.den_suppressed != sh.phys { sh.den_suppressed = "" }
+    sh.den_text = ""
+    if sh.den_known != sh.phys { sh.den_known = "" }
+}
+
+/// A private status must not fall through to a job slot or the wait stash.
+fn den_record(mut sh: Sh, h: int, st: int) -> bool {
+    if h < 0 || h != sh.prompt_den.child { return false }
+    if st < 256 {
+        sh.prompt_den.status = st
+        sh.prompt_den.child = -1
+    }
+    true
+}
+
+fn den_segment(raw: str) -> str {
+    var count = 0
+    for line in raw.lines() { if line.len > 0 { count += 1 } }
+    if count == 0 then "[vcs:clean]" else "[vcs:{count}]"
+}
+
+/// A new segment only changes paint. In particular it is not a key,
+/// the edit still has its cursor and pagers, and prompt_right is frozen.
+fn den_show(mut e: Ed, value: str) {
+    if e.den_text == value { return }
+    e.den_text = value
+    right_clear(mut e)
+    colour_reset(mut e)
+    shadow_clear(mut e)
+    e.prompt = prompt_left(e.face, value, e.cols)
+    repaint_prompt(mut e)
+    flush_out(mut e)
+}
+
+fn den_invalidate(mut e: Ed) {
+    den_term(mut e.den)
+    if e.den_known { den_show(mut e, "[vcs:?]") }
+}
+
+fn den_result(mut e: Ed) {
+    if e.den.deadline == 0 { return }
+    if os_clock_ns() > e.den.deadline || e.den.status != PR_RUN && e.den.status != 0 {
+        den_invalidate(mut e)
+        return
+    }
+    if e.den.fd >= 0 || e.den.child >= 0 { return }
+    let raw = str_from_utf8(e.den.bytes) else {
+        den_invalidate(mut e)
+        return
+    }
+    e.den.deadline = 0
+    e.den_known = true
+    den_show(mut e, den_segment(raw))
+    (mut e.den.bytes).clear()
+}
+
+/// The descriptor was reported readable. A nonblocking read consumes
+/// just one bounded chunk; tty input gets priority before the next one.
+fn den_read(mut e: Ed) {
+    let room = DEN_OUTPUT_CAP - e.den.bytes.len
+    let part = fs_read_chunk(e.den.fd, if room < 4096 then room else 4096) else |err| match err {
+        eof => { den_close(mut e.den); return },
+        _ => { den_invalidate(mut e); return },
+    }
+    for b in part { (mut e.den.bytes).push(b) }
+    if e.den.bytes.len >= DEN_OUTPUT_CAP { den_invalidate(mut e) }
+}
+
+/// The global child poll can see unrelated children, too. Carry their
+/// statuses out to the shell's existing deferred job path. Only that
+/// path can issue job notices or retain them for wait.
+fn den_poll_edit(mut e: Ed) -> bool {
+    var other = false
+    loop {
+        let (h, st) = os_wait_poll() else (-1, 0)
+        if h < 0 { break }
+        if h == e.den.child {
+            if st < 256 {
+                e.den.child = -1
+                e.den.pid = 0
+                e.den.status = st
+            }
+        } else {
+            (mut e.den_statuses).push(h)
+            (mut e.den_statuses).push(st)
+            other = true
+        }
+    }
+    if other { e.den_public_child = true }
+    other
+}
+
+/// With a live result, wait for tty, pipe, signal, or its one deadline.
+/// After cancellation the pipe is closed and there is no deadline; only
+/// CHILD remains until the private exit is consumed. With no probe this
+/// goes straight back to the editor's ordinary untimed wait.
+fn den_wait_edit(mut e: Ed) -> int {
+    loop {
+        if e.den.child < 0 && e.den.deadline == 0 {
+            return os_signal_wait_fd(0, e.wait_set) else -1
+        }
+        let ns = if e.den.deadline > 0 then e.den.deadline - os_clock_ns() else -1
+        if e.den.deadline > 0 && ns <= 0 {
+            den_invalidate(mut e)
+            continue
+        }
+        let ms = if ns < 0 then -1 else (ns + 999999) / 1000000
+        let fds = if e.den.fd >= 0 then [0, e.den.fd] else [0]
+        let (ready, got) = os_signal_wait_fds(fds, e.wait_set | m_child(), ms) else |_| {
+            den_kill(e.den)
+            e.den = no_prompt_den()
+            return -1
+        }
+        if got & m_child() != 0 {
+            let other = den_poll_edit(mut e)
+            den_result(mut e)
+            if other && e.wait_child { return m_child() }
+            continue
+        }
+        if got != 0 || ready == 0 { return got }
+        if ready == 1 {
+            den_read(mut e)
+            den_result(mut e)
+        }
+    }
+    -1
+}
+
+/// A foreground wait without job control normally waits by handle. With
+/// a cancelled probe, reap the probe as well, without delaying the
+/// foreground spawn or waiting for the probe after the command ends.
+fn den_wait_alongside(mut sh: Sh, target: int) -> int {
+    let hup = if hup_now(sh) then m_hup() else 0
+    loop {
+        let (h, st) = os_wait_poll() else (-1, 0)
+        if h == target {
+            if st < 256 { return st }
+            continue
+        }
+        if h >= 0 {
+            if !den_record(mut sh, h, st) {
+                jc_record(mut sh, h, st)
+                if sh.sig_mine & m_child() != 0 { sh.chld_owed = true }
+            }
+            continue
+        }
+        if sh.prompt_den.child < 0 { return os_wait_status(target) else 1 }
+        let got = signal_park(sh.park_fds, m_child() | hup)
+        if got < 0 { return os_wait_status(target) else 1 }
+        if got & hup != 0 { hangup(sh, -1) }
+    }
+    1
+}

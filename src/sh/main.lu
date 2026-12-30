@@ -358,7 +358,7 @@ fn run_source_state(
     }
     // the script's parser, reset for it (`sh.exec`'s `eval_top`)
     var p = new_parser_in("", 1, sh.mode)
-    var st = eval_top(mut sh, mut p, src, 1, echo, false)
+    var st = eval_top(mut sh, mut p, src, 1, echo)
     if then_stdin && sh.flow == F_NONE {
         sh.from_stdin = true
         st = run_lines(mut sh)
@@ -368,6 +368,7 @@ fn run_source_state(
     }
     sh.flow = F_NONE
     sh.line = 0
+    den_drop(mut sh)
     st = run_exit_trap(mut sh, st)
     flush(mut sh)
     jc_leave(mut sh)
@@ -407,6 +408,7 @@ fn run_input(name: str, rest: List[str], opts: List[str], force_i: bool, startup
     }
     sh.flow = F_NONE
     sh.line = 0
+    den_drop(mut sh)
     st = run_exit_trap(mut sh, st)
     flush(mut sh)
     // an interactive shell's stopped jobs end with it (`sh.jobs`'s

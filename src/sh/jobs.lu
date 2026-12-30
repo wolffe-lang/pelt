@@ -721,8 +721,10 @@ fn jc_take(mut sh: Sh) {
         if h < 0 {
             break
         }
-        (mut sh.def_h).push(h)
-        (mut sh.def_st).push(st)
+        if !den_record(mut sh, h, st) {
+            (mut sh.def_h).push(h)
+            (mut sh.def_st).push(st)
+        }
     }
 }
 
@@ -742,6 +744,7 @@ fn jc_apply(mut sh: Sh) -> bool {
 }
 
 fn jc_record(mut sh: Sh, h: int, st: int) {
+    if den_record(mut sh, h, st) { return }
     if procsub_children(sh.ext) > 0 && procsub_record(mut sh, h, st) { return }
     var k = 0
     while k < sh.pr_h.len {
@@ -1955,6 +1958,7 @@ fn jc_end_stopped(sh: Sh) {
 /// reaches no job a second time; and the shell dies of `SIGHUP`, so its
 /// parent reads the signal (`os_exit_signal`). Never returns.
 fn hangup(sh: Sh, fg: int) {
+    if sh.sub == 0 { den_kill(sh.prompt_den) }
     var j = 0
     while j < slot_count(sh) {
         let s = jb_state_now(sh, j)
