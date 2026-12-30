@@ -1,0 +1,173 @@
+#!/usr/bin/env python3
+"""PTY rows for the lifetime and display of an asynchronous den probe."""
+import os
+from pathlib import Path
+import re
+import sys
+import tempfile
+
+
+def open_gate(directory, name):
+    fifo = directory / name
+    os.mkfifo(fifo)
+    r = os.open(fifo, os.O_RDONLY | os.O_NONBLOCK)
+    try:
+        w = os.open(fifo, os.O_WRONLY | os.O_NONBLOCK)
+    except BaseException:
+        os.close(r)
+        raise
+    return r, w
+
+
+def exists(pid):
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    return True
+
+
+def status_pid(sh, work):
+    starts = work / 'starts'
+    sh.until(lambda: starts.exists() and starts.stat().st_size > 0, timeout=6)
+    return int(starts.read_text().splitlines()[0])
+
+
+def text(work, name):
+    f = work / name
+    return f.read_bytes() if f.is_file() else b''
+
+
+def assert_pending(sh, work):
+    pid = status_pid(sh, work)
+    if not exists(pid):
+        raise AssertionError('prompt returned only after den was ended')
+    return pid
+
+
+def command(sh, keys, marker):
+    begin = len(sh.data['tty'])
+    sh.type(keys + b'\r')
+    sh.until(lambda: marker in sh.data['tty'][begin:], timeout=6)
+    return begin
+
+
+def active(sh, work, gate):
+    pid = assert_pending(sh, work)
+    assert b'[vcs:' not in sh.data['tty']
+    sh.type(b"printf '<%s>\\n' ac\x1b[D")
+    sh.until(lambda: any("printf '<%s>\\n' ac" in ''.join(row) for row in sh.screen.grid), timeout=6)
+    old = len(sh.data['tty'])
+    os.write(gate, b'!')
+    sh.until(lambda: b'[vcs:1]' in sh.data['tty'][old:], timeout=6)
+    sh.until(lambda: not exists(pid), timeout=6)
+    assert text(work, 'right-runs') == b'x', 'right hook ran during redraw'
+    row = ''.join(sh.screen.grid[sh.screen.r])
+    assert "printf '<%s>\\n' ac" in row, row
+    assert sh.screen.c == row.index(" ac") + 2, (row, sh.screen.c)
+    command(sh, b'b', b'\r\n<abc>\r\n')
+
+
+def timeout(sh, work, gate):
+    pid = assert_pending(sh, work)
+    sh.until(lambda: b'TERM\n' in text(work, 'signals'), timeout=7)
+    sh.until(lambda: not exists(pid), timeout=6)
+    assert b'[vcs:' not in sh.data['tty'], 'timeout yielded a VCS segment'
+
+
+def enter(sh, work, gate):
+    pid = assert_pending(sh, work)
+    begin = len(sh.data['tty'])
+    r, w = open_gate(work, 'command-gate')
+    try:
+        keys = (f"wait {pid}; printf '\\036WAIT:%s:%s\\037' \"$?\" \"${{!:-none}}\"; "
+                "jobs -p; wait; printf '\\036COMMAND\\037'; IFS= read -r release <command-gate")
+        command(sh, keys.encode(), b'\x1eCOMMAND\x1f')
+        sh.until(lambda: b'TERM\n' in text(work, 'signals'), timeout=6)
+        assert exists(pid), 'stubborn den was killed before the next prompt'
+        raw = sh.data['tty'][begin:]
+        assert b'\x1eWAIT:127:none\x1f' in raw and b'[vcs:' not in raw, raw
+        os.write(w, b'go\n')
+        sh.until(lambda: not exists(pid), timeout=6)
+        command(sh, b"printf '\\036STILL\\037'", b'\x1eSTILL\x1f')
+        assert len(text(work, 'starts').splitlines()) == 1, 'retried stubborn den in the same directory'
+    finally:
+        os.close(w)
+        os.close(r)
+
+
+def directory(sh, work, gate):
+    pid = assert_pending(sh, work)
+    target = work / 'new'
+    target.mkdir()
+    (target / 'mode').write_text('two')
+    begin = command(sh, b'cd new', b'[vcs:2]')
+    raw = sh.data['tty'][begin:]
+    assert b'[vcs:1]' not in raw, raw
+    sh.until(lambda: not exists(pid), timeout=6)
+    assert b'@peltprobe ~/new' in raw, raw
+
+
+def exits(sh, work, gate):
+    pid = assert_pending(sh, work)
+    sh.type(b'exit 0\r')
+    sh.until(lambda: sh.p.poll() is not None, timeout=6)
+    assert sh.p.returncode == 0
+    sh.until(lambda: not exists(pid), timeout=6)
+
+
+def closed_stdout(sh, work, gate):
+    pid = assert_pending(sh, work)
+    command(sh, b"printf '\\036INPUT\\037'", b'\x1eINPUT\x1f')
+    sh.until(lambda: not exists(pid), timeout=6)
+    assert b'[vcs:clean]' not in sh.data['tty'], 'accepted a pipe EOF before den exited'
+
+
+def one_case(binary, den, home, name):
+    home = Path(home)
+    work = home / 'work'
+    work.mkdir()
+    bindir = home / 'bin'
+    bindir.mkdir()
+    (bindir / 'den').symlink_to(den)
+    mode = {'timeout': 'wait', 'enter': 'stubborn', 'directory': 'stale',
+            'exit': 'stubborn', 'early-eof': 'closed'}.get(name, 'wait')
+    (work / 'mode').write_text(mode)
+    (work / 'startup').write_text("prompt_right() { printf RIGHT; printf x >> \"$HOME/right-runs\"; }\n")
+    r, w = open_gate(work, 'release')
+    mark = b'# ' if os.geteuid() == 0 else b'> '
+    extras = ['-o', 'friendly']
+    if name == 'plain':
+        extras += ['+o', 'highlight']
+    env = {'PATH': str(bindir) + ':/usr/bin:/bin', 'HOME': str(work), 'PS1': None,
+           'SHELL': '/bin/sh', 'TERM': 'linux', 'HOSTNAME': 'peltprobe',
+           'ENV': str(work / 'startup'), 'COLUMNS': None}
+    sh = None
+    try:
+        sh = Shell(binary, work, extras, tty_out=True, cols=80, env_overrides=env, ready_marker=mark)
+        {'live': active, 'plain': active, 'timeout': timeout, 'enter': enter,
+         'directory': directory, 'exit': exits, 'early-eof': closed_stdout}[name](sh, work, w)
+        return True, ''
+    except AssertionError as exc:
+        return False, str(exc)
+    finally:
+        if sh is not None:
+            sh.close()
+        os.close(w)
+        os.close(r)
+
+
+def main(binary, den):
+    bad = 0
+    for name in ('live', 'plain', 'timeout', 'enter', 'directory', 'exit', 'early-eof'):
+        with tempfile.TemporaryDirectory(prefix='pelt-den-witness-') as home:
+            ok, message = one_case(binary, den, home, name)
+        print(f'{"ok" if ok else "FAIL"} den-async-{name}: {message}', flush=True)
+        bad += not ok
+    return 1 if bad else 0
+
+
+if __name__ == '__main__':
+    sys.path.insert(0, str(Path(sys.argv[1]).resolve() / 'tools'))
+    from lib_shadow import Shell
+    sys.exit(main(Path(sys.argv[2]).resolve(), Path(sys.argv[3]).resolve()))
