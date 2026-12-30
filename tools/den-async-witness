@@ -84,8 +84,8 @@ def enter(sh, work, gate):
         keys = (f"wait {pid}; printf '\\036WAIT:%s:%s\\037' \"$?\" \"${{!:-none}}\"; "
                 "jobs -p; wait; printf '\\036COMMAND\\037'; IFS= read -r release <command-gate")
         command(sh, keys.encode(), b'\x1eCOMMAND\x1f')
-        sh.until(lambda: b'TERM\n' in text(work, 'signals'), timeout=6)
         assert exists(pid), 'stubborn den was killed before the next prompt'
+        sh.until(lambda: b'TERM\n' in text(work, 'signals'), timeout=6)
         raw = sh.data['tty'][begin:]
         assert b'\x1eWAIT:127:none\x1f' in raw and b'[vcs:' not in raw, raw
         os.write(w, b'go\n')
@@ -243,10 +243,16 @@ def one_case(binary, den, home, name):
             os.close(fd)
 
 
-def main(binary, den):
+CASES = ('live', 'plain', 'timeout', 'enter', 'directory', 'exit', 'early-eof',
+         'exec', 'hangup', 'job', 'foreground-wait', 'dumb', 'explicit')
+
+
+def main(binary, den, selected):
+    names = tuple(selected) if selected else CASES
+    if not all(name in CASES for name in names) or len(set(names)) != len(names):
+        sys.exit('unknown or duplicate den witness row')
     bad = 0
-    for name in ('live', 'plain', 'timeout', 'enter', 'directory', 'exit', 'early-eof',
-                 'exec', 'hangup', 'job', 'foreground-wait', 'dumb', 'explicit'):
+    for name in names:
         with tempfile.TemporaryDirectory(prefix='pelt-den-witness-') as home:
             ok, message = one_case(binary, den, home, name)
         print(f'{"ok" if ok else "FAIL"} den-async-{name}: {message}', flush=True)
@@ -257,4 +263,4 @@ def main(binary, den):
 if __name__ == '__main__':
     sys.path.insert(0, str(Path(sys.argv[1]).resolve() / 'tools'))
     from lib_shadow import Shell
-    sys.exit(main(Path(sys.argv[2]).resolve(), Path(sys.argv[3]).resolve()))
+    sys.exit(main(Path(sys.argv[2]).resolve(), Path(sys.argv[3]).resolve(), sys.argv[4:]))
