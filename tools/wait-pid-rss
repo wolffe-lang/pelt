@@ -1,0 +1,54 @@
+#!/usr/bin/env python3
+"""Paired Linux memory guard for a single expanded PID operand to wait.
+
+Both processes run the same child, counter and final operandless wait.
+Only the test performs an additional numeric wait; the control runs `:`
+in its place. Compare incremental Anonymous+Swap, not starting RSS or
+elapsed time. No job notices are retained in either noninteractive loop.
+"""
+import importlib.machinery
+import importlib.util
+from pathlib import Path
+import sys
+import tempfile
+
+TOOLS = Path(__file__).resolve().parent
+sys.path.insert(0, str(TOOLS))
+N = 16000
+EXTRA_KIB = 128  # two 64-KiB arena chunks for checkpoint granularity
+
+
+def shape_module():
+    loader = importlib.machinery.SourceFileLoader('wait_shape_rss', str(TOOLS / 'shape-rss'))
+    spec = importlib.util.spec_from_loader(loader.name, loader)
+    shape = importlib.util.module_from_spec(spec)
+    loader.exec_module(shape)
+    return shape
+
+
+def main(args):
+    if len(args) != 1 or not sys.platform.startswith('linux'):
+        print('usage: tools/wait-pid-rss PELT (Linux Anonymous+Swap)', file=sys.stderr)
+        return 2
+    shell = str(Path(args[0]).resolve())
+    shape = shape_module()
+    growth = {}
+    for name, operand in [('control', ':'), ('numeric', 'wait $!')]:
+        text = 'env true & ' + operand + ' || exit 81; wait || exit 82'
+        with tempfile.TemporaryDirectory(prefix='pelt-wait-pid-rss-') as cwd:
+            points, ok, why = shape.run_file(shell, 'loop', text, N, cwd)
+        if not ok or len(points) != 2 or min(points) < 0:
+            print(f'WAIT-PID-RSS invalid mode={name}: {why}', flush=True)
+            return 2
+        n, twice = points
+        growth[name] = twice - n
+        print(f'WAIT-PID-RSS mode={name} n={N} n-kib={n} 2n-kib={twice} grew-kib={twice-n}',
+              flush=True)
+    extra = growth['numeric'] - growth['control']
+    verdict = 'FAIL' if extra > EXTRA_KIB else 'ok'
+    print(f'WAIT-PID-RSS {verdict} extra-kib={extra} limit-kib={EXTRA_KIB} turns={N}', flush=True)
+    return int(verdict == 'FAIL')
+
+
+if __name__ == '__main__':
+    sys.exit(main(sys.argv[1:]))
