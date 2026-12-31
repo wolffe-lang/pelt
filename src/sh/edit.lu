@@ -2146,6 +2146,7 @@ fn emacs_key(mut e: Ed, k: int) {
         var one = List[int]()
         (mut one).push(k)
         insert(mut e, one)
+        if k == 112 && e.buf.len == 1 { put_s(mut e, "p") }
         if k == 32 { abbr_space(mut e) }
     }
 }
