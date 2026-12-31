@@ -20,6 +20,8 @@ from lib_shadow import Shell
 HOST = 'peltprobe'
 ECHO_PROMPT = re.compile(rb'@peltprobe ~(?:\x1b\[0m)?[#>] ')
 RESULT = b'\x1eEXEC_OK\x1f'
+COMMAND_END = b'\x1eCOMMAND_END\x1f'
+BELL = b'\x07'
 
 
 def echo_trial(binary, home, later):
@@ -89,18 +91,22 @@ def echo_trial(binary, home, later):
                 raise AssertionError(f'no later prompt: {bytes(data)!r}')
         if not wait_for(lambda: not termios.tcgetattr(master)[3] & termios.ICANON):
             raise AssertionError(f'editor did not enter raw mode: {bytes(data)!r}')
-        # A drawing may still be queued after TCSANOW. Drain it without
-        # sending another key, so the snapshot is of the first key alone.
-        until = time.monotonic() + 0.04
-        while time.monotonic() < until:
-            pump(0.005)
-        # Stop at the actual cursor: a suggestion painted to its right
-        # isn't an echo and must not change the count.
+        # Ctrl-G rings the friendly editor's bell without changing the
+        # buffer. Its output follows the preceding key's draw, even if
+        # the shell or terminal was descheduled after painting the prompt.
+        before_bell = len(data)
+        os.write(master, BELL)
+        if not wait_for(lambda: BELL in data[before_bell:]):
+            raise AssertionError(f'no first-key acknowledgement: {bytes(data)!r}')
+        # Stop at the actual cursor: suggestions to its right are not echo.
         shown = ''.join(screen.grid[screen.r][:screen.c]).rstrip()
         suffix = re.search(r'[#>](?: (p*))?$', shown)
         copies = len(suffix.group(1) or '') if suffix else -1
-        os.write(master, b"rintf '\\036EXEC_OK\\037\\n'\r")
-        ran_once = wait_for(lambda: RESULT in data) and data.count(RESULT) == 1
+        # The second command completes even if the first key was lost
+        # and the shell ran `rintf`. That must count as zero executions.
+        os.write(master, b"rintf '\\036EXEC_OK\\037\\n'; printf '\\036COMMAND_END\\037\\n'\r")
+        finished = wait_for(lambda: COMMAND_END in data)
+        ran_once = finished and data.count(RESULT) == 1 and data.count(COMMAND_END) == 1
         os.write(master, b'exit 0\r')
         end = time.monotonic() + 3
         while child.poll() is None and time.monotonic() < end:
