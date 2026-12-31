@@ -124,6 +124,11 @@ fn builtin_args(mut sh: Sh, name: str, args: List[str]) -> int {
     } else if name == "disown" {
         st = bi_disown(mut sh, args)
     }
+    builtin_finish(mut sh, name, st)
+}
+
+fn builtin_finish(mut sh: Sh, name: str, status: int) -> int {
+    var st = status
     if sh.out.len > 0 && fd_get(sh, 1) == FD_CLOSED {
         // output to a closed descriptor is a write error (dash: status 1)
         (mut sh.out).clear()
@@ -2385,44 +2390,57 @@ fn wait_ops(mut sh: Sh, args: List[str]) -> int {
     }
     var st = 0
     for a in args {
-        var j = -1
-        if a.len > 0 && ch(a, 0) == '%' {
-            j = job_index(sh, a)
+        let (code, cut_wait) = if a.len > 0 && ch(a, 0) == '%' {
+            let j = job_index(sh, a)
             if j < 0 {
                 diag(mut sh, "wait: {job_word(a, j)}")
-                st = 2
-                continue
+                (2, false)
+            } else {
+                wait_operand_job(mut sh, j, polled, cut)
             }
         } else {
-            let id = to_int(a) else -1
-            j = job_of(sh, id)
-            if j < 0 {
-                let part = if procsub_children(sh.ext) > 0 || procsub_pid(sh.ext) > 0 {
-                    procsub_wait(mut sh, id)
-                } else {
-                    -1
-                }
-                st = if part >= 0 then part else 127
-                continue
-            }
+            wait_operand_pid(mut sh, to_int(a) else -1, polled, cut)
         }
-        if polled {
-            let got = jc_wait(mut sh, j, cut)
-            if got != 0 {
-                return wait_cut(sh, got)
-            }
-        }
-        let s = jb_state_of(sh, j)
-        if s == JB_STOP || sh.jc_on {
-            st = raw_status(jb_raw(sh, j))
-        } else {
-            st = wait_job(mut sh, j, false)
-            if jb_state_of(sh, j) == JB_DONE {
-                // its status is answered: forgotten when the next job
-                // starts (`jb_new`)
-                set_slot_waited(mut sh, j, true)
-            }
-        }
+        if cut_wait { return code }
+        st = code
     }
     st
+}
+
+/// Same single-PID wait, with the operand already parsed in scratch.
+fn builtin_wait_pid(mut sh: Sh, pid: int) -> int {
+    let was = sh.in_wait
+    sh.in_wait = true
+    flush(mut sh)
+    let cut = sh.sig_mine
+    let (st, _cut_wait) = wait_operand_pid(mut sh, pid, sh.jc_on || cut != 0, cut)
+    sh.in_wait = was
+    builtin_finish(mut sh, "wait", st)
+}
+
+fn wait_operand_pid(mut sh: Sh, pid: int, polled: bool, cut: int) -> (int, bool) {
+    let j = job_of(sh, pid)
+    if j >= 0 { return wait_operand_job(mut sh, j, polled, cut) }
+    let part = if procsub_children(sh.ext) > 0 || procsub_pid(sh.ext) > 0 {
+        procsub_wait(mut sh, pid)
+    } else {
+        -1
+    }
+    (if part >= 0 then part else 127, false)
+}
+
+/// The second result distinguishes a trap cutting the wait short from
+/// a child's own status, which can have the same numeric value.
+fn wait_operand_job(mut sh: Sh, j: int, polled: bool, cut: int) -> (int, bool) {
+    if polled {
+        let got = jc_wait(mut sh, j, cut)
+        if got != 0 { return (wait_cut(sh, got), true) }
+    }
+    if jb_state_of(sh, j) == JB_STOP || sh.jc_on { return (raw_status(jb_raw(sh, j)), false) }
+    let st = wait_job(mut sh, j, false)
+    if jb_state_of(sh, j) == JB_DONE {
+        // its status is answered: forgotten at the next job start
+        set_slot_waited(mut sh, j, true)
+    }
+    (st, false)
 }
