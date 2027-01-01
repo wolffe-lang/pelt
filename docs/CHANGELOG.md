@@ -6,6 +6,8 @@ change, in the history at c34932e) and in the README's status.
 
 ## Unreleased
 
+- **Selected Bash mode:** Compound indexed assignments expand all member values before evaluating any explicit subscript. This includes append lists and local array declarations (#309).
+
 - The friendly prompt paints without waiting for den. A timely result refreshes the current edit, and Enter starts the command without waiting for the probe (#369).
 - Pasted and typed-ahead lines keep their order instead of vanishing after the first (#153).
 - The editor takes the terminal before the prompt appears, so the first key is drawn once (#370). It starts the prompt at column zero by writing output, not by asking the terminal, so a delayed reply to pelt can no longer be mistaken for input (#368).
