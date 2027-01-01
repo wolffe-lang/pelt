@@ -1375,6 +1375,27 @@ fn indexed_resolve(
     }
 }
 
+/// One read-only attempt at a list: the values, then the keys that
+/// waited. The shell copy is used member by member here and not in
+/// `pre_members`, where that cost a few hundred instructions of moving
+/// it about for every member.
+fn indexed_attempt(
+    mut t: Sh,
+    name: str,
+    a: Ast,
+    node: int,
+    first: int,
+    mut pending: List[IndexedSlot],
+) {
+    var order = IndexedOrder { next: first, deferred: -1 }
+    var i = 0
+    while i < a.nodes[node].words.len && !t.bail && t.flow == F_NONE {
+        indexed_member_value(mut t, a.nodes[node].words[i], i, mut order, mut pending)
+        i += 1
+    }
+    if order.deferred >= 0 { indexed_resolve(mut t, name, a, node, order, mut pending) }
+}
+
 /// As in pre_expand_viewed, restart only for a read the view cannot yet
 /// answer. An effect, a diagnostic or a value we cannot encode sends
 /// the entire list to the ordinary path. Only key-NUL-value-NUL pairs
@@ -1387,13 +1408,7 @@ fn pre_members(sh: Sh, a: Ast, name: str, node: int, first: int) -> Pre {
         var t = shadow_read(sh)
         t.ext = Ext.Present(view)
         var pending = List[IndexedSlot]()
-        var order = IndexedOrder { next: first, deferred: -1 }
-        var i = 0
-        while i < a.nodes[node].words.len && !t.bail && t.flow == F_NONE {
-            indexed_member_value(mut t, a.nodes[node].words[i], i, mut order, mut pending)
-            i += 1
-        }
-        if order.deferred >= 0 { indexed_resolve(mut t, name, a, node, order, mut pending) }
+        indexed_attempt(mut t, name, a, node, first, mut pending)
         view = match t.ext {
             Absent => view_new(),
             Present(l) => l,
