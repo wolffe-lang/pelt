@@ -19,6 +19,33 @@ fn want_plain_keys_at_once(mut bad: List[str]) {
     }
 }
 
+/// A read-only attempt cannot keep a list whose subscript assigns, so it
+/// stops at that member: neither its value nor a later one is expanded.
+/// A comparison is not an assignment.
+fn want_early_stop(mut bad: List[str]) {
+    let sh = new_sh_in("early-stop", ShellMode.BashCore1)
+    for (w, stops) in [
+        ("[j=0]=x", true),
+        ("[j+=2]=x", true),
+        ("[j<<=1]=x", true),
+        ("[j++]=x", true),
+        ("[--j]=x", true),
+        ("[j==0]=x", false),
+        ("[j!=0]=x", false),
+        ("[j<=0]=x", false),
+        ("[j>=0]=x", false),
+        ("[j+1]=x", false),
+    ] {
+        var t = shadow_read(sh)
+        var order = IndexedOrder { next: 0, deferred: -1 }
+        var pending = List[IndexedSlot]()
+        indexed_member_value(mut t, w, 0, mut order, mut pending)
+        if t.bail != stops || (pending.len == 0) != stops {
+            (mut bad).push("member-order: {w} stopped={t.bail} expanded={pending.len}")
+        }
+    }
+}
+
 fn want_members(mut bad: List[str], script: str, want: str) {
     var sh = new_sh_in("member-order", ShellMode.BashCore1)
     cap_begin(mut sh)
@@ -32,6 +59,7 @@ fn want_members(mut bad: List[str], script: str, want: str) {
 /// Literal, computed and implicit members in one list.
 fn want_member_order(mut bad: List[str]) {
     want_plain_keys_at_once(mut bad)
+    want_early_stop(mut bad)
     let show = "; printf '<%s>' \"${{!a[@]}}\" \"${{a[@]}}\" \"$i\""
     want_members(
         mut bad,
