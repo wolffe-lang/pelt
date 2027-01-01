@@ -2533,6 +2533,20 @@ fn pre_expand_here(mut sh: Sh, n: int, na: int) -> Pre {
     pre
 }
 
+/// Limit the speculative expansion to decimal literals and $!, whose
+/// retry cannot repeat any effects. Even $! still goes through the usual
+/// expansion and field splitting before we accept one numeric operand.
+fn pre_wait_pid(sh: Sh, n: int) -> (int, int) {
+    let raw = sh.ast.nodes[n].words[1]
+    if raw != "$!" && raw != "\"$!\"" && !is_digits(raw) { return (-1, 0) }
+    let pre = pre_expand(sh, sh.ast, n, 0)
+    if !pre.ok || pre.count != 2 || !pre.enc.starts_with("wait\0") { return (-1, 0) }
+    let operand = pre.enc[5..pre.enc.len - 1]
+    if !is_digits(operand) { return (-1, 0) }
+    let pid = to_int(operand) else -1
+    (pid, pre.reads)
+}
+
 fn run_slow(mut sh: Sh, n: int, nowait: bool) -> int {
     let na = sh.ast.nodes[n].ints[0]
     let nw = sh.ast.nodes[n].words.len
@@ -2560,6 +2574,25 @@ fn run_slow(mut sh: Sh, n: int, nowait: bool) -> int {
     if na == 0 && nw == 1 && !sh.opt_x && sh.ast.nodes[n].words[0] == "jobs" {
         if (sh.funcs["jobs"] else -1) < 0 {
             return run_builtin_enc(mut sh, n, "jobs", "jobs\0")
+        }
+    }
+    if na == 0 &&
+        nw == 2 &&
+        !nowait &&
+        !sh.opt_x &&
+        !sh.shadow &&
+        !bash_core_1(sh.mode) &&
+        sh.ast.nodes[n].words[0] == "wait" &&
+        sh.ast.nodes[n].redirs.len == 0 &&
+        sh.ast.nodes[n].kids.len == 0 &&
+        (sh.funcs["wait"] else -1) < 0 {
+        let (pid, reads) = copy region wp { pre_wait_pid(sh, n) }
+        if pid > 0 {
+            sh.dir_reads += reads
+            begin_frame(mut sh)
+            let st = builtin_wait_pid(mut sh, pid)
+            end_redirs(mut sh)
+            return st
         }
     }
     // the words after the assignments, expanded inside a region when

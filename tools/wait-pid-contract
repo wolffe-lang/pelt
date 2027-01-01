@@ -1,0 +1,38 @@
+#!/usr/bin/env python3
+"""Black-box checks of the scalar PID wait and its unchanged fallbacks."""
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+
+SOURCE = r'''
+wait $!; printf 'empty=%s\n' "$?"
+(exit 37) & wait $!; printf 'pid=%s\n' "$?"
+(exit 43) & wait "$!"; printf 'quoted=%s\n' "$?"
+wait 2147483647; printf 'unknown=%s\n' "$?"
+(exit 29) & wait $! >redirected; printf 'redirected=%s\n' "$?"
+test -f redirected && printf 'file=yes\n'
+(exit 31) & saved=$!; wait "$saved"; printf 'expanded=%s\n' "$?"
+(exit 32) & wait "$!" 2147483647; printf 'multi=%s\n' "$?"
+wait() { printf 'function=yes\n'; }
+wait $!
+'''
+WANT = (b'empty=0\npid=37\nquoted=43\nunknown=127\nredirected=29\nfile=yes\n'
+        b'expanded=31\nmulti=127\nfunction=yes\n')
+
+
+def main():
+    pelt = str(Path(sys.argv[1]).resolve())
+    with tempfile.TemporaryDirectory(prefix='pelt-wait-pid-contract-') as cwd:
+        env = {'PATH': '/usr/bin:/bin', 'HOME': cwd, 'SHELL': '/bin/sh', 'LC_ALL': 'C'}
+        proc = subprocess.run([pelt, '-c', SOURCE], cwd=cwd, env=env,
+                              stdin=subprocess.DEVNULL, capture_output=True, timeout=30)
+    if (proc.returncode, proc.stdout, proc.stderr) != (0, WANT, b''):
+        print(f'WAIT-PID-CONTRACT FAIL rc={proc.returncode} out={proc.stdout!r} err={proc.stderr!r}')
+        return 1
+    print('WAIT-PID-CONTRACT ok scalar and fallbacks')
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())
