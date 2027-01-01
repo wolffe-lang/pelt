@@ -1321,6 +1321,29 @@ fn indexed_member_key(mut sh: Sh, name: str, w: str, slot: int, next: int) -> in
     indexed_number(mut sh, name, w[1..end], true)
 }
 
+/// The keys of a read-only attempt, from the first slot that waited.
+/// A list with nothing waiting runs none of this.
+fn indexed_resolve(
+    mut t: Sh,
+    name: str,
+    a: Ast,
+    node: int,
+    order: IndexedOrder,
+    mut pending: List[IndexedSlot],
+) {
+    var next = order.next
+    var i = order.deferred
+    while i < pending.len && !t.bail && t.flow == F_NONE {
+        let slot = pending[i].key
+        let member = indexed_waiting(slot)
+        let w = if member >= 0 then a.nodes[node].words[member] else ""
+        let key = indexed_member_key(mut t, name, w, slot, next)
+        pending[i].key = key
+        next = indexed_next(key)
+        i += 1
+    }
+}
+
 /// As in pre_expand_viewed, restart only for a read the view cannot yet
 /// answer. An effect, a diagnostic or a value we cannot encode sends
 /// the entire list to the ordinary path. Only key-NUL-value-NUL pairs
@@ -1339,36 +1362,22 @@ fn pre_members(sh: Sh, a: Ast, name: str, node: int, first: int) -> Pre {
             indexed_member_value(mut t, a.nodes[node].words[i], i, mut order, mut pending)
             i += 1
         }
-        if !t.bail && t.flow == F_NONE {
-            var out = buf()
-            i = 0
-            while i < pending.len && !t.bail && t.flow == F_NONE {
-                let value = pending[i].value
-                if value.contains("\0") { return no }
-                var key = pending[i].key
-                if order.deferred >= 0 && i >= order.deferred {
-                    let member = indexed_waiting(key)
-                    let w = if member >= 0 then a.nodes[node].words[member] else ""
-                    key = indexed_member_key(mut t, name, w, key, order.next)
-                    order.next = indexed_next(key)
-                }
-                if !t.bail && t.flow == F_NONE {
-                    put(mut out, "{key}\0")
-                    put(mut out, value)
-                    putb(mut out, 0)
-                }
-                i += 1
-            }
-            if !t.bail && t.flow == F_NONE {
-                t.ext = Ext.Absent
-                return Pre { ok: true, enc: text(out), count: pending.len, reads: t.dir_reads }
-            }
-        }
+        if order.deferred >= 0 { indexed_resolve(mut t, name, a, node, order, mut pending) }
         view = match t.ext {
             Absent => view_new(),
             Present(l) => l,
         }
         t.ext = Ext.Absent
+        if !t.bail && t.flow == F_NONE {
+            var out = buf()
+            for slot in pending {
+                if slot.value.contains("\0") { return no }
+                put(mut out, "{slot.key}\0")
+                put(mut out, slot.value)
+                putb(mut out, 0)
+            }
+            return Pre { ok: true, enc: text(out), count: pending.len, reads: t.dir_reads }
+        }
         if view[0].need_kind == 0 || tries == VIEW_TRIES { return no }
         view_fill(sh.ext, mut view[0])
         tries += 1
