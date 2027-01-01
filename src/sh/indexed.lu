@@ -749,6 +749,32 @@ fn indexed_plain_key(raw: str) -> int {
     to_int(raw) else -1
 }
 
+/// Whether a subscript plainly assigns: `++` or `--` beside a name, or
+/// an `=` that is not part of a comparison. A subscript this misses is
+/// still refused by the read-only attempt when it is evaluated.
+fn indexed_assigns(raw: str) -> bool {
+    var i = 0
+    while i + 1 < raw.len {
+        let c = ch(raw, i)
+        let after = ch(raw, i + 1)
+        if c == '=' {
+            if after == '=' {
+                i += 2
+                continue
+            }
+            let before = if i > 0 then ch(raw, i - 1) else ' '
+            let compares = before == '!' ||
+                (before == '<' || before == '>') && (i < 2 || ch(raw, i - 2) != before)
+            if !compares { return true }
+        } else if (c == '+' || c == '-') && after == c {
+            if i > 0 && is_alnum(ch(raw, i - 1)) { return true }
+            if i + 2 < raw.len && is_alpha(ch(raw, i + 2)) { return true }
+        }
+        i += 1
+    }
+    false
+}
+
 fn indexed_number(mut sh: Sh, name: str, raw: str, writing: bool) -> int {
     if raw.len == 0 {
         diag(mut sh, "{name}: missing array index")
@@ -1281,6 +1307,11 @@ fn indexed_member_value(
     let end = if ch(w, 0) == '[' then indexed_close(w, 0) else -1
     if end > 0 && ch(w, end + 1) == '=' {
         var key = indexed_plain_key(w[1..end])
+        if key < 0 && sh.shadow && indexed_assigns(w[1..end]) {
+            // this attempt cannot be kept: expand nothing more
+            sh.bail = true
+            return
+        }
         let value = indexed_rhs(mut sh, w[end + 2..w.len])
         if sh.flow != F_NONE { return }
         if key < 0 {
