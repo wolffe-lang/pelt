@@ -742,6 +742,13 @@ fn indexed_max(sh: Sh, name: str) -> int {
     if has_var(sh, name) then 0 else -1
 }
 
+/// The key a subscript spells as a plain decimal number, or -1 when it
+/// has to be evaluated. A plain one has no effect and cannot fail.
+fn indexed_plain_key(raw: str) -> int {
+    if !is_digits(raw) || raw.len > 1 && ch(raw, 0) == '0' { return -1 }
+    to_int(raw) else -1
+}
+
 fn indexed_number(mut sh: Sh, name: str, raw: str, writing: bool) -> int {
     if raw.len == 0 {
         diag(mut sh, "{name}: missing array index")
@@ -750,10 +757,8 @@ fn indexed_number(mut sh: Sh, name: str, raw: str, writing: bool) -> int {
     }
     // Keep literals on the allocation-free path. The arithmetic evaluator
     // decides octal, hexadecimal, assignments and short-circuit behavior.
-    if is_digits(raw) && (raw.len == 1 || ch(raw, 0) != '0') {
-        let number = to_int(raw) else -1
-        if number >= 0 { return number }
-    }
+    let plain = indexed_plain_key(raw)
+    if plain >= 0 { return plain }
     var expr = raw
     if !arith_plain(raw) || raw.contains("\"") || raw.contains("'") {
         expr = expand_one(mut sh, raw, 0)
@@ -1212,9 +1217,10 @@ fn indexed_list(mut sh: Sh, name: str, node: int, append: bool, scoped: bool) {
     }
     i = order.deferred
     while i >= 0 && i < pending.len {
-        let member = pending[i].key
+        let slot = pending[i].key
+        let member = indexed_waiting(slot)
         let w = if member >= 0 then sh.ast.nodes[node].words[member] else ""
-        let key = indexed_member_key(mut sh, name, w, order.next)
+        let key = indexed_member_key(mut sh, name, w, slot, order.next)
         if sh.flow != F_NONE { return }
         pending[i].key = key
         order.next = indexed_next(key)
@@ -1242,12 +1248,27 @@ fn indexed_literals(sh: Sh, node: int, first: int) -> bool {
     true
 }
 
-/// Implicit keys before the first explicit subscript need no evaluation.
-/// After that point a slot holds its original word's position, or -1
-/// for an implicit field. The same slot receives the final key later.
+/// Where the next implicit field goes, and the position of the first
+/// slot whose key waits for the values (-1 while none does). From that
+/// slot on, a slot holds a key already known (0 or more), -1 for an
+/// implicit field, or the code of a subscript still to be evaluated.
 struct IndexedOrder {
     next: int,
     deferred: int,
+}
+
+/// A waiting subscript is coded below -1 as its word's position and,
+/// when it fits, where its closing bracket is. That spares a second
+/// search for the bracket and a second list beside the slots. An offset
+/// that does not fit is coded 0 and searched for again.
+fn indexed_wait(member: int, end: int) -> int {
+    let at = if end < 4294967296 then end else 0
+    -2 - (member * 4294967296 + at)
+}
+
+/// The word a waiting subscript is in, or -1 for any other slot.
+fn indexed_waiting(slot: int) -> int {
+    if slot < -1 then (-2 - slot) / 4294967296 else -1
 }
 
 fn indexed_member_value(
@@ -1259,10 +1280,16 @@ fn indexed_member_value(
 ) {
     let end = if ch(w, 0) == '[' then indexed_close(w, 0) else -1
     if end > 0 && ch(w, end + 1) == '=' {
+        var key = indexed_plain_key(w[1..end])
         let value = indexed_rhs(mut sh, w[end + 2..w.len])
         if sh.flow != F_NONE { return }
-        if order.deferred < 0 { order.deferred = pending.len }
-        (mut pending).push(IndexedSlot { key: member, value: value })
+        if key < 0 {
+            if order.deferred < 0 { order.deferred = pending.len }
+            key = indexed_wait(member, end)
+        } else if order.deferred < 0 {
+            order.next = indexed_next(key)
+        }
+        (mut pending).push(IndexedSlot { key: key, value: value })
         return
     }
     var one = List[str]()
@@ -1280,16 +1307,18 @@ fn indexed_member_value(
     }
 }
 
-/// Called only after every value has expanded. An empty word represents
-/// a deferred implicit field; an explicit word has already been checked
-/// for its closing bracket and assignment operator.
-fn indexed_member_key(mut sh: Sh, name: str, w: str, next: int) -> int {
-    if w.len > 0 {
-        let end = indexed_close(w, 0)
-        return indexed_number(mut sh, name, w[1..end], true)
+/// The key of one slot, called only after every value has expanded.
+/// `w` is the slot's word when its subscript waits; an explicit word
+/// has already been checked for its closing bracket and operator.
+fn indexed_member_key(mut sh: Sh, name: str, w: str, slot: int, next: int) -> int {
+    if slot >= 0 { return slot }
+    if slot == -1 {
+        if next < 0 { fatal(mut sh, "{name}: array index overflow", 1) }
+        return next
     }
-    if next < 0 { fatal(mut sh, "{name}: array index overflow", 1) }
-    next
+    var end = (-2 - slot) % 4294967296
+    if end == 0 { end = indexed_close(w, 0) }
+    indexed_number(mut sh, name, w[1..end], true)
 }
 
 /// As in pre_expand_viewed, restart only for a read the view cannot yet
@@ -1318,8 +1347,9 @@ fn pre_members(sh: Sh, a: Ast, name: str, node: int, first: int) -> Pre {
                 if value.contains("\0") { return no }
                 var key = pending[i].key
                 if order.deferred >= 0 && i >= order.deferred {
-                    let w = if key >= 0 then a.nodes[node].words[key] else ""
-                    key = indexed_member_key(mut t, name, w, order.next)
+                    let member = indexed_waiting(key)
+                    let w = if member >= 0 then a.nodes[node].words[member] else ""
+                    key = indexed_member_key(mut t, name, w, key, order.next)
                     order.next = indexed_next(key)
                 }
                 if !t.bail && t.flow == F_NONE {
