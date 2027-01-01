@@ -1,0 +1,74 @@
+//! Laws of compound indexed assignment below the differential row
+//! (pelt#309): which members wait for the second pass, and that a
+//! subscript is evaluated once. Expected members were read off a
+//! black-box run of bash 5.3.20.
+
+/// A member whose subscript is a plain decimal number has nothing to
+/// evaluate, so no key waits until the values have expanded.
+fn want_plain_keys_at_once(mut bad: List[str]) {
+    var sh = new_sh_in("plain-keys", ShellMode.BashCore1)
+    var order = IndexedOrder { next: 0, deferred: -1 }
+    var pending = List[IndexedSlot]()
+    for w in ["[5]=a", "[7]=b", "c"] {
+        indexed_member_value(mut sh, w, 0, mut order, mut pending)
+    }
+    var keys = ""
+    for slot in pending { keys = "{keys} {slot.key}" }
+    if order.deferred != -1 || keys != " 5 7 8" {
+        (mut bad).push("member-order: plain keys waited ({order.deferred}):{keys}")
+    }
+}
+
+/// A read-only attempt cannot keep a list whose subscript assigns, so it
+/// stops at that member: neither its value nor a later one is expanded.
+/// A comparison is not an assignment.
+fn want_early_stop(mut bad: List[str]) {
+    let sh = new_sh_in("early-stop", ShellMode.BashCore1)
+    for (w, stops) in [
+        ("[j=0]=x", true),
+        ("[j+=2]=x", true),
+        ("[j<<=1]=x", true),
+        ("[j++]=x", true),
+        ("[--j]=x", true),
+        ("[j==0]=x", false),
+        ("[j!=0]=x", false),
+        ("[j<=0]=x", false),
+        ("[j>=0]=x", false),
+        ("[j+1]=x", false),
+    ] {
+        var t = shadow_read(sh)
+        var order = IndexedOrder { next: 0, deferred: -1 }
+        var pending = List[IndexedSlot]()
+        indexed_member_value(mut t, w, 0, mut order, mut pending)
+        if t.bail != stops || (pending.len == 0) != stops {
+            (mut bad).push("member-order: {w} stopped={t.bail} expanded={pending.len}")
+        }
+    }
+}
+
+fn want_members(mut bad: List[str], script: str, want: str) {
+    var sh = new_sh_in("member-order", ShellMode.BashCore1)
+    cap_begin(mut sh)
+    let st = eval_from(mut sh, script, 1, false)
+    let out = cap_end(mut sh, false)
+    if st != 0 || out != want {
+        (mut bad).push("member-order: {script} gave {st} {out}")
+    }
+}
+
+/// Literal, computed and implicit members in one list.
+fn want_member_order(mut bad: List[str]) {
+    want_plain_keys_at_once(mut bad)
+    want_early_stop(mut bad)
+    let show = "; printf '<%s>' \"${{!a[@]}}\" \"${{a[@]}}\" \"$i\""
+    want_members(
+        mut bad,
+        "i=5; a=([3]=x y [i]=$((i=7)) z [0]=w){show}",
+        "<0><3><4><7><8><w><x><y><7><z><7>",
+    )
+    want_members(
+        mut bad,
+        "i=2; a=([i+=1]=$i [9]=$i \"$i\" [i+=1]=z){show}",
+        "<3><4><9><10><2><z><2><2><4>",
+    )
+}

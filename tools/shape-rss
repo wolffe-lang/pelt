@@ -177,6 +177,12 @@ SHAPES = [
     # `test` copy them. More turns expose even the single copy in `test`.
     ("bash-array-bracket", "bash", '[ "${#a[@]}" = 4 ] || exit 83', 20000),
     ("bash-array-test", "bash", 'test "${#a[@]}" = 4 || exit 84', 120000),
+    # pelt#309: a compound assignment whose keys are plain numbers, and
+    # one whose keys are computed after the values
+    ("bash-array-keys-plain", "bash",
+     'b=([0]="$i" [2]=x y); [ "${#b[@]}" = 3 ] || exit 87'),
+    ("bash-array-keys-computed", "bash",
+     'b=([i*0]="$i" [1+1]=x y); [ "${#b[@]}" = 3 ] || exit 88'),
 ]
 
 ENV = {"PATH": "/usr/bin:/bin", "HOME": "/", "LC_ALL": "C"}
